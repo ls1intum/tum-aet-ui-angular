@@ -1,16 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
-function observeTransition(element: Locator): Promise<boolean> {
-    return element.evaluate(
-        (node) =>
-            new Promise<boolean>((resolve) => {
-                node.addEventListener('transitionrun', () => resolve(true), { once: true });
-                setTimeout(() => resolve(false), 500);
-            }),
-    );
-}
-
 test('applies the compact viewport to responsive table columns', async ({ page }) => {
     await page.goto('./?path=/story/data-display-table--compact-viewport');
 
@@ -66,8 +56,8 @@ test('keeps tab navigation inside a compact viewport and reveals the focused tab
 
 test('aligns select-like overlays to their trigger', async ({ page }) => {
     for (const story of [
-        { id: 'forms-autocomplete--default', name: 'Assignee', origin: '.tum-ui-autocomplete-container', panel: '.tum-ui-autocomplete-panel' },
-        { id: 'forms-select--default', name: 'Course language', origin: '.tum-ui-select-trigger', panel: '.tum-ui-select-panel' },
+        { id: 'forms-autocomplete--default', name: 'Assignee', origin: '.tumaet-ui-autocomplete-container', panel: '.tumaet-ui-autocomplete-panel' },
+        { id: 'forms-select--default', name: 'Course language', origin: '.tumaet-ui-select-trigger', panel: '.tumaet-ui-select-panel' },
     ]) {
         await page.setViewportSize({ width: 900, height: 700 });
         await page.goto(`./iframe.html?id=${story.id}&viewMode=story`);
@@ -88,7 +78,7 @@ test('ships a viewport backdrop that dismisses connected overlays', async ({ pag
     await page.goto('./iframe.html?id=forms-select--default&viewMode=story');
 
     const trigger = page.getByRole('combobox', { name: 'Course language' });
-    const panel = page.locator('.tum-ui-select-panel');
+    const panel = page.locator('.tumaet-ui-select-panel');
     const backdrop = page.locator('.cdk-overlay-backdrop');
     await trigger.click();
 
@@ -105,7 +95,7 @@ test('keeps select text and controls separate at compact widths in both directio
     await page.setViewportSize({ width: 280, height: 640 });
     await page.goto('./iframe.html?id=forms-select--selected&viewMode=story');
 
-    const root = page.locator('tum-ui-select');
+    const root = page.locator('tumaet-ui-select');
     const trigger = root.getByRole('combobox', { name: 'Course language' });
     const label = trigger.locator('span');
     const clear = root.getByRole('button', { name: 'Clear selection' });
@@ -158,7 +148,7 @@ test('renders the initial radio selection in AutoDocs', async ({ page }) => {
     const checked = page.getByRole('radio', { name: 'Weekly' }).first();
     const box = checked.locator('xpath=following-sibling::*[1]');
     const uncheckedBox = page.getByRole('radio', { name: 'Daily' }).first().locator('xpath=following-sibling::*[1]');
-    const marker = box.locator('.tum-ui-radio-button-icon');
+    const marker = box.locator('.tumaet-ui-radio-button-icon');
 
     await expect(checked).toBeChecked();
     expect(await box.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(
@@ -168,30 +158,32 @@ test('renders the initial radio selection in AutoDocs', async ({ page }) => {
 });
 
 test('preserves component transitions in AutoDocs', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('./iframe.html?id=forms-toggle-switch--docs&viewMode=docs');
     const toggle = page.getByRole('switch').first();
-    const handle = page.locator('.tum-ui-toggle-switch-handle').first();
+    const handle = page.locator('.tumaet-ui-toggle-switch-handle').first();
 
-    const toggleTransition = observeTransition(handle);
+    await expect(handle).toHaveCSS('transition-property', /inset-inline-start/);
+    await expect(handle).toHaveCSS('transition-duration', /0\.2s/);
     await toggle.click();
-    expect(await toggleTransition).toBe(true);
     await expect(toggle).toBeChecked();
 
     await page.goto('./iframe.html?id=navigation-tabs--docs&viewMode=docs');
-    const indicator = page.locator('.tum-ui-tab-indicator').first();
+    const indicator = page.locator('.tumaet-ui-tab-indicator').first();
     const settings = page.getByRole('tab', { name: 'Settings' }).first();
 
-    const tabTransition = observeTransition(indicator);
     await settings.click();
-    expect(await tabTransition).toBe(true);
+    await expect(indicator).toHaveClass(/tumaet-ui-tab-indicator-animated/);
+    await expect(indicator).toHaveCSS('transition-property', /transform/);
+    await expect(indicator).toHaveCSS('transition-duration', /0\.25s/);
     await expect.poll(async () => Math.round((await indicator.boundingBox())?.width ?? 0)).toBe(Math.round((await settings.boundingBox())?.width ?? 0));
     await expect.poll(async () => Math.round((await indicator.boundingBox())?.x ?? 0)).toBe(Math.round((await settings.boundingBox())?.x ?? 0));
 });
 
 test('keeps input-group seams logical in both text directions', async ({ page }) => {
     await page.goto('./iframe.html?id=forms-input-group--default&viewMode=story');
-    const group = page.locator('tum-ui-input-group');
-    const addons = page.locator('tum-ui-input-group-addon');
+    const group = page.locator('tumaet-ui-input-group');
+    const addons = page.locator('tumaet-ui-input-group-addon');
     const input = page.getByRole('textbox', { name: 'Budget' });
 
     const radii = async () =>
@@ -201,15 +193,15 @@ test('keeps input-group seams logical in both text directions', async ({ page })
                 return [style.borderTopLeftRadius, style.borderTopRightRadius];
             }),
         );
-    const groupBorderColor = () =>
-        group.evaluate((element) => {
+    const tokenColor = (token: string) =>
+        group.evaluate((element, name) => {
             const probe = document.createElement('span');
-            probe.style.color = 'var(--tum-ui-input-group-border-color)';
+            probe.style.color = `var(${name})`;
             element.append(probe);
             const color = getComputedStyle(probe).color;
             probe.remove();
             return color;
-        });
+        }, token);
 
     const ltrRadii = await radii();
     expect(ltrRadii[0][0]).not.toBe('0px');
@@ -219,11 +211,13 @@ test('keeps input-group seams logical in both text directions', async ({ page })
     expect(ltrRadii[2][1]).toBe(ltrRadii[0][0]);
 
     await input.hover();
-    await expect(input).toHaveCSS('border-color', await groupBorderColor());
-    await expect(addons.first()).toHaveCSS('border-color', await groupBorderColor());
+    const hoverColor = await tokenColor('--tumaet-ui-control-border-hover-color');
+    await expect(input).toHaveCSS('border-color', hoverColor);
+    await expect(addons.first()).toHaveCSS('border-color', hoverColor);
     await input.focus();
-    await expect(input).toHaveCSS('border-color', await groupBorderColor());
-    await expect(addons.first()).toHaveCSS('border-color', await groupBorderColor());
+    const focusColor = await tokenColor('--tumaet-ui-focus-color');
+    await expect(input).toHaveCSS('border-color', focusColor);
+    await expect(addons.first()).toHaveCSS('border-color', focusColor);
 
     await page.locator('html').evaluate((element) => element.setAttribute('dir', 'rtl'));
     await expect(addons.first()).toBeVisible();
@@ -231,10 +225,10 @@ test('keeps input-group seams logical in both text directions', async ({ page })
     expect(await radii()).toEqual([[ltrRadii[0][1], ltrRadii[0][0]], ltrRadii[1], [ltrRadii[2][1], ltrRadii[2][0]]]);
 
     await page.goto('./iframe.html?id=forms-input-number--in-input-group&viewMode=story');
-    const numberGroup = page.locator('tum-ui-input-group');
+    const numberGroup = page.locator('tumaet-ui-input-group');
     const numberInput = page.getByRole('spinbutton', { name: 'Capacity' });
-    const increment = page.locator('.tum-ui-input-number-increment');
-    const decrement = page.locator('.tum-ui-input-number-decrement');
+    const increment = page.locator('.tumaet-ui-input-number-increment');
+    const decrement = page.locator('.tumaet-ui-input-number-decrement');
     const numberRadii = async () => numberInput.evaluate((element) => [getComputedStyle(element).borderTopLeftRadius, getComputedStyle(element).borderTopRightRadius]);
     const ltrNumberRadii = await numberRadii();
     expect(ltrNumberRadii[0]).toBe('0px');

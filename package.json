@@ -1,12 +1,18 @@
 {
     "name": "@tumaet/ui-angular",
-    "version": "0.1.1",
-    "description": "Signal-first Angular UI components for TUM applications",
+    "version": "0.2.0",
+    "description": "TUM AET UI: Angular components from the Applied Education Technologies research group at TUM",
+    "keywords": [
+        "angular",
+        "components",
+        "design-system",
+        "tumaet"
+    ],
     "license": "MIT",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/ls1intum/Artemis.git",
-        "directory": "packages/tum-ui"
+        "directory": "packages/tum-aet-ui"
     },
     "files": [
         "fesm2022",
@@ -28,22 +34,21 @@
         "lint:fix": "eslint --fix .",
         "pack:check": "pnpm run build:styles && ng-packagr -p ng-package.pack.json -c tsconfig.lib.prod.json && node check-styles.mjs --package-dir dist-pack && node pack.mjs",
         "stylelint": "stylelint \"{src,.storybook}/**/*.{css,scss}\" \"{tailwind,tailwind-theme,themes}.css\"",
-        "test": "ng test tum-ui --no-watch --no-progress",
-        "test:coverage": "ng test tum-ui --no-watch --no-progress --coverage",
-        "test:watch": "ng test tum-ui",
-        "storybook": "pnpm run build:styles -- --development && pnpm run storybook:docs && concurrently --kill-others --names styles,storybook \"node build-styles.mjs --development --watch\" \"storybook dev --port 6006 --no-open\"",
+        "test": "ng test tum-aet-ui --no-watch --no-progress",
+        "test:coverage": "ng test tum-aet-ui --no-watch --no-progress --coverage",
+        "test:watch": "ng test tum-aet-ui",
+        "storybook": "pnpm run build:styles -- --development && concurrently --kill-others --names styles,storybook \"node build-styles.mjs --development --watch\" \"storybook dev --port 6006 --no-open\"",
         "storybook:build": "pnpm run storybook:prepare && pnpm run storybook:build:prepared",
-        "storybook:build:prepared": "storybook build --output-dir ../../build/storybook/tum-ui",
-        "storybook:docs": "compodoc -p tsconfig.lib.json -e json -d . --silent",
+        "storybook:build:prepared": "storybook build --output-dir ../../build/storybook/tum-aet-ui",
         "storybook:docs:test": "pnpm run storybook:build && pnpm run storybook:docs:test:built",
         "storybook:docs:test:built": "playwright test --config .storybook/playwright.config.ts",
-        "storybook:prepare": "pnpm run build:styles -- --development && pnpm run storybook:docs",
+        "storybook:prepare": "pnpm run build:styles -- --development",
         "storybook:test": "pnpm run storybook:prepare && pnpm run storybook:test:prepared",
         "storybook:test:prepared": "vitest run --config vitest.storybook.config.ts",
-        "storybook:typecheck": "pnpm run storybook:docs && pnpm run storybook:typecheck:prepared",
+        "storybook:typecheck": "pnpm run storybook:typecheck:prepared",
         "storybook:typecheck:prepared": "tsc --noEmit --project .storybook/tsconfig.json",
         "storybook:validate": "pnpm run storybook:prepare && pnpm run storybook:typecheck:prepared && pnpm run storybook:test:prepared && pnpm run storybook:build:prepared && pnpm run storybook:docs:test:built",
-        "prepublishOnly": "node --eval \"throw new Error('Publish only the validated tarball in build/tum-ui-package.')\"",
+        "prepublishOnly": "node --eval \"throw new Error('Publish only the validated tarball in build/tum-aet-ui-package.')\"",
         "test:consumer": "tsc --noEmit --project consumer/tsconfig.json && node consumer/run.mjs"
     },
     "exports": {
@@ -80,7 +85,6 @@
         "@angular/localize": "catalog:",
         "@angular/platform-browser": "catalog:",
         "@arethetypeswrong/cli": "catalog:",
-        "@compodoc/compodoc": "catalog:",
         "@fortawesome/angular-fontawesome": "catalog:",
         "@fortawesome/fontawesome-svg-core": "catalog:",
         "@playwright/test": "catalog:",
@@ -118,7 +122,7 @@
     "sideEffects": [
         "./styles.css"
     ],
-    "homepage": "https://docs.artemis.tum.de/developer/tum-ui-reference",
+    "homepage": "https://docs.artemis.tum.de/developer/tum-aet-ui-reference",
     "bugs": {
         "url": "https://github.com/ls1intum/Artemis/issues"
     },

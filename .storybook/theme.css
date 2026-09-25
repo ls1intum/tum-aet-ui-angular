@@ -11,36 +11,36 @@ body {
     font-family: var(--tumaet-ui-font-family);
 }
 
-.tum-ui-story-form {
+.tumaet-ui-story-form {
     display: grid;
     width: min(20rem, calc(100vw - 2rem));
     max-width: 100%;
     gap: calc(var(--tumaet-ui-spacing) * 2);
 }
 
-.tum-ui-story-form > label,
-.tum-ui-story-form legend,
-.tum-ui-story-label {
+.tumaet-ui-story-form > label,
+.tumaet-ui-story-form legend,
+.tumaet-ui-story-label {
     color: var(--tumaet-ui-text-color);
     font-weight: 600;
 }
 
-.tum-ui-story-error {
+.tumaet-ui-story-error {
     color: var(--tumaet-ui-state-danger);
     font-size: 0.875rem;
 }
 
-.tum-ui-story-form > input,
-.tum-ui-story-form > textarea,
-.tum-ui-story-form > tum-ui-autocomplete,
-.tum-ui-story-form > tum-ui-date-picker,
-.tum-ui-story-form > tum-ui-icon-field,
-.tum-ui-story-form > tum-ui-input-group,
-.tum-ui-story-form > tum-ui-select {
+.tumaet-ui-story-form > input,
+.tumaet-ui-story-form > textarea,
+.tumaet-ui-story-form > tumaet-ui-autocomplete,
+.tumaet-ui-story-form > tumaet-ui-date-picker,
+.tumaet-ui-story-form > tumaet-ui-icon-field,
+.tumaet-ui-story-form > tumaet-ui-input-group,
+.tumaet-ui-story-form > tumaet-ui-select {
     width: 100%;
 }
 
-.tum-ui-story-form fieldset {
+.tumaet-ui-story-form fieldset {
     display: grid;
     gap: calc(var(--tumaet-ui-spacing) * 2);
     margin: 0;
@@ -48,13 +48,13 @@ body {
     border: 0;
 }
 
-.tum-ui-story-form legend {
+.tumaet-ui-story-form legend {
     margin-block-end: calc(var(--tumaet-ui-spacing) * 2);
 }
 
-.tum-ui-story-form fieldset label,
-.tum-ui-story-inline-control,
-.tum-ui-story-inline-control > label {
+.tumaet-ui-story-form fieldset label,
+.tumaet-ui-story-inline-control,
+.tumaet-ui-story-inline-control > label {
     display: flex;
     align-items: center;
     gap: calc(var(--tumaet-ui-spacing) * 2);

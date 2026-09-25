@@ -16,7 +16,7 @@ assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './package.json', '
 for (const version of Object.values({ ...manifest.dependencies, ...manifest.peerDependencies })) {
     assert.doesNotMatch(version, /^(?:workspace|catalog|file|link):/);
 }
-const destination = resolve(root, '../../build/tum-ui-package');
+const destination = resolve(root, '../../build/tum-aet-ui-package');
 await rm(destination, { recursive: true, force: true });
 await mkdir(destination, { recursive: true });
 const [packed] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', destination], { cwd: resolve(root, 'dist-pack'), encoding: 'utf8' }));

@@ -1,7 +1,9 @@
-# @tumaet/ui-angular
+# TUM AET UI
 
-Angular components and precompiled styles for the TUM UI design system. See the
-[component reference](https://docs.artemis.tum.de/developer/tum-ui-reference) for examples and APIs.
+Angular components and precompiled styles from the [Applied Education Technologies (AET)
+research group at the Technical University of Munich](https://aet.cit.tum.de/). The library is
+published as [`@tumaet/ui-angular`](https://www.npmjs.com/package/@tumaet/ui-angular). See the
+[component reference](https://docs.artemis.tum.de/developer/tum-aet-ui-reference) for examples and APIs.
 
 ## Getting started
 
@@ -32,17 +34,17 @@ For a minimal standalone application, use this `src/main.ts` with `<app-root></a
 ```ts
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { TumUiButtonComponent, TumUiDialogComponent } from '@tumaet/ui-angular';
+import { TumAetUiButtonComponent, TumAetUiDialogComponent } from '@tumaet/ui-angular';
 
 @Component({
     selector: 'app-root',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [TumUiButtonComponent, TumUiDialogComponent],
+    imports: [TumAetUiButtonComponent, TumAetUiDialogComponent],
     template: `
-        <tum-ui-button (clicked)="dialogOpen.set(true)">Open dialog</tum-ui-button>
-        <tum-ui-dialog header="Welcome" [(visible)]="dialogOpen">
-            <p>Your first TUM UI dialog.</p>
-        </tum-ui-dialog>
+        <tumaet-ui-button (clicked)="dialogOpen.set(true)">Open dialog</tumaet-ui-button>
+        <tumaet-ui-dialog header="Welcome" [(visible)]="dialogOpen">
+            <p>Your first TUM AET UI dialog.</p>
+        </tumaet-ui-dialog>
     `,
 })
 class App {
@@ -54,7 +56,7 @@ void bootstrapApplication(App);
 
 In an existing application, add the components to the consuming component's `imports` instead of
 replacing its bootstrap. Import supported symbols from `@tumaet/ui-angular`; deep imports are
-not supported. See the [component reference](https://docs.artemis.tum.de/developer/tum-ui-reference)
+not supported. See the [component reference](https://docs.artemis.tum.de/developer/tum-aet-ui-reference)
 for forms, tables, charts, and keyboard interactions.
 
 ## Host theme integration
@@ -119,20 +121,20 @@ string-name lookup; see
 ## Translations
 
 Package-owned text defaults to English. To connect an application's translation service,
-implement `TumUiTranslator` and register `provideTumUiTranslator(YourTranslator)` in the
+implement `TumAetUiTranslator` and register `provideTumAetUiTranslator(YourTranslator)` in the
 application's providers.
 
 The adapter replaces the default translator. Its `translate(key, params)` method must resolve
-package `tumUi.*` keys, application-owned keys passed to components, and supplied interpolation
+package `tumAetUi.*` keys, application-owned keys passed to components, and supplied interpolation
 parameters. Optional `translationChanges` and `locale` signals update translated text and
 locale-sensitive formatting. See the
-[translation contract](https://docs.artemis.tum.de/developer/guidelines/tum-ui-kit#translation-contract).
+[translation contract](https://docs.artemis.tum.de/developer/guidelines/tum-aet-ui-kit#translation-contract).
 
 ## Releases and support
 
-[GitHub release notes](https://github.com/ls1intum/Artemis/releases) use
-`@tumaet/ui-angular@<version>` tags and include migration instructions. Before 1.0, incompatible
-changes increment the minor version; compatible changes increment the patch version.
+Releases use `@tumaet/ui-angular@<version>` tags. Check [GitHub Releases](https://github.com/ls1intum/Artemis/releases)
+for version-specific changes and migrations. Before 1.0, incompatible changes increment the minor
+version; compatible changes increment the patch version.
 
 [Report an issue](https://github.com/ls1intum/Artemis/issues) with the package and Angular versions,
 expected behavior, and a minimal reproduction.
@@ -140,9 +142,9 @@ expected behavior, and a minimal reproduction.
 ## Contributing
 
 Contributors working in the Artemis repository should follow the
-[TUM UI package guide](https://docs.artemis.tum.de/developer/guidelines/tum-ui-kit). It covers
+[TUM AET UI package guide](https://docs.artemis.tum.de/developer/guidelines/tum-aet-ui-kit). It covers
 contribution, testing, and publishing.
 
 ## License
 
-[MIT](https://github.com/ls1intum/Artemis/blob/develop/packages/tum-ui/LICENSE).
+[MIT](https://github.com/ls1intum/Artemis/blob/develop/packages/tum-aet-ui/LICENSE).

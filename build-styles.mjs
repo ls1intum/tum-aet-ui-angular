@@ -44,15 +44,15 @@ async function build() {
     // Tailwind does not namespace its internal custom properties or keyframes when a class prefix is configured.
     const keyframes = new Map();
     stylesheet.walkAtRules((atRule) => {
-        atRule.params = atRule.params.replaceAll('--tw-', '--tum-tw-');
-        if (atRule.name.endsWith('keyframes') && !atRule.params.startsWith('tum-')) {
-            keyframes.set(atRule.params, `tum-${atRule.params}`);
-            atRule.params = `tum-${atRule.params}`;
+        atRule.params = atRule.params.replaceAll('--tw-', '--tumaet-tw-');
+        if (atRule.name.endsWith('keyframes') && !atRule.params.startsWith('tumaet-')) {
+            keyframes.set(atRule.params, `tumaet-${atRule.params}`);
+            atRule.params = `tumaet-${atRule.params}`;
         }
     });
     stylesheet.walkDecls((declaration) => {
-        declaration.prop = declaration.prop.replaceAll('--tw-', '--tum-tw-');
-        declaration.value = declaration.value.replaceAll('--tw-', '--tum-tw-');
+        declaration.prop = declaration.prop.replaceAll('--tw-', '--tumaet-tw-');
+        declaration.value = declaration.value.replaceAll('--tw-', '--tumaet-tw-');
         for (const [original, namespaced] of keyframes) {
             declaration.value = declaration.value.replace(new RegExp(`(?<![-\\\\w])${original.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}(?![-\\\\w])`, 'g'), namespaced);
         }

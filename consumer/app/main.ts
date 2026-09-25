@@ -2,19 +2,19 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
-    TumUiButtonComponent,
-    TumUiButtonDirective,
-    TumUiCheckboxComponent,
-    TumUiDialogComponent,
-    TumUiMenuComponent,
-    TumUiMenuItemDirective,
-    TumUiMenuTriggerDirective,
-    TumUiSelectComponent,
-    TumUiTabComponent,
-    TumUiTabListComponent,
-    TumUiTabPanelComponent,
-    TumUiTabPanelsComponent,
-    TumUiTabsComponent,
+    TumAetUiButtonComponent,
+    TumAetUiButtonDirective,
+    TumAetUiCheckboxComponent,
+    TumAetUiDialogComponent,
+    TumAetUiMenuComponent,
+    TumAetUiMenuItemDirective,
+    TumAetUiMenuTriggerDirective,
+    TumAetUiSelectComponent,
+    TumAetUiTabComponent,
+    TumAetUiTabListComponent,
+    TumAetUiTabPanelComponent,
+    TumAetUiTabPanelsComponent,
+    TumAetUiTabsComponent,
 } from '@tumaet/ui-angular';
 
 @Component({
@@ -22,46 +22,46 @@ import {
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ReactiveFormsModule,
-        TumUiButtonComponent,
-        TumUiButtonDirective,
-        TumUiCheckboxComponent,
-        TumUiDialogComponent,
-        TumUiMenuComponent,
-        TumUiMenuItemDirective,
-        TumUiMenuTriggerDirective,
-        TumUiSelectComponent,
-        TumUiTabComponent,
-        TumUiTabListComponent,
-        TumUiTabPanelComponent,
-        TumUiTabPanelsComponent,
-        TumUiTabsComponent,
+        TumAetUiButtonComponent,
+        TumAetUiButtonDirective,
+        TumAetUiCheckboxComponent,
+        TumAetUiDialogComponent,
+        TumAetUiMenuComponent,
+        TumAetUiMenuItemDirective,
+        TumAetUiMenuTriggerDirective,
+        TumAetUiSelectComponent,
+        TumAetUiTabComponent,
+        TumAetUiTabListComponent,
+        TumAetUiTabPanelComponent,
+        TumAetUiTabPanelsComponent,
+        TumAetUiTabsComponent,
     ],
     template: `
         <h1>Package consumer</h1>
-        <label><tum-ui-checkbox [formControl]="accepted" /> Accept terms</label>
-        <tum-ui-button [disabled]="!accepted.value" (clicked)="visible.set(true)">Open dialog</tum-ui-button>
-        <tum-ui-select [options]="['Student', 'Instructor']" [filter]="true" ariaLabel="Role" placeholder="Choose a role" />
-        <tum-ui-dialog header="Published package" [(visible)]="visible">
+        <label><tumaet-ui-checkbox [formControl]="accepted" /> Accept terms</label>
+        <tumaet-ui-button [disabled]="!accepted.value" (clicked)="visible.set(true)">Open dialog</tumaet-ui-button>
+        <tumaet-ui-select [options]="['Student', 'Instructor']" [filter]="true" ariaLabel="Role" placeholder="Choose a role" />
+        <tumaet-ui-dialog header="Published package" [(visible)]="visible">
             <p>Rendered from the npm tarball.</p>
-        </tum-ui-dialog>
-        <button tumUiButton [tumUiMenuTrigger]="actions">Course actions</button>
+        </tumaet-ui-dialog>
+        <button tumAetUiButton [tumAetUiMenuTrigger]="actions">Course actions</button>
         <ng-template #actions>
-            <tum-ui-menu>
-                <button tumUiMenuItem (triggered)="chosen.set('students')">Add students</button>
-                <button tumUiMenuItem (triggered)="chosen.set('tutors')">Add tutors</button>
-            </tum-ui-menu>
+            <tumaet-ui-menu>
+                <button tumAetUiMenuItem (triggered)="chosen.set('students')">Add students</button>
+                <button tumAetUiMenuItem (triggered)="chosen.set('tutors')">Add tutors</button>
+            </tumaet-ui-menu>
         </ng-template>
         <output>Chosen: {{ chosen() }}</output>
-        <tum-ui-tabs [(value)]="tab">
-            <tum-ui-tab-list aria-label="Sections">
-                <tum-ui-tab [value]="1">Overview</tum-ui-tab>
-                <tum-ui-tab [value]="2">Settings</tum-ui-tab>
-            </tum-ui-tab-list>
-            <tum-ui-tab-panels>
-                <tum-ui-tab-panel [value]="1">Overview panel</tum-ui-tab-panel>
-                <tum-ui-tab-panel [value]="2">Settings panel</tum-ui-tab-panel>
-            </tum-ui-tab-panels>
-        </tum-ui-tabs>
+        <tumaet-ui-tabs [(value)]="tab">
+            <tumaet-ui-tab-list aria-label="Sections">
+                <tumaet-ui-tab [value]="1">Overview</tumaet-ui-tab>
+                <tumaet-ui-tab [value]="2">Settings</tumaet-ui-tab>
+            </tumaet-ui-tab-list>
+            <tumaet-ui-tab-panels>
+                <tumaet-ui-tab-panel [value]="1">Overview panel</tumaet-ui-tab-panel>
+                <tumaet-ui-tab-panel [value]="2">Settings panel</tumaet-ui-tab-panel>
+            </tumaet-ui-tab-panels>
+        </tumaet-ui-tabs>
     `,
     styles: `
         :host {

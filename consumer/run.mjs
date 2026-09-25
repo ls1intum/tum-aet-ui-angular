@@ -13,7 +13,7 @@ const root = resolve(directory, '../../..');
 const mode = process.argv[2] ?? 'minimum';
 assert.ok(['minimum', 'latest'].includes(mode), 'Consumer mode must be minimum or latest');
 const { catalog } = parse(await readFile(resolve(root, 'pnpm-workspace.yaml'), 'utf8'));
-const artifactDirectory = resolve(root, 'build/tum-ui-package');
+const artifactDirectory = resolve(root, 'build/tum-aet-ui-package');
 const artifact = JSON.parse(await readFile(resolve(artifactDirectory, 'package.json'), 'utf8'));
 const tarball = resolve(artifactDirectory, artifact.filename);
 assert.equal(
@@ -35,12 +35,12 @@ const devDependencies = {
 };
 if (mode === 'minimum') devDependencies.typescript = catalog.typescript;
 // Keep workspace links and overrides out of consumer dependency resolution.
-const consumer = await mkdtemp(resolve(tmpdir(), 'tum-ui-consumer-'));
-const results = resolve(root, 'build/test-results/tum-ui-consumer', mode);
+const consumer = await mkdtemp(resolve(tmpdir(), 'tum-aet-ui-consumer-'));
+const results = resolve(root, 'build/test-results/tum-aet-ui-consumer', mode);
 await rm(results, { recursive: true, force: true });
 try {
     await cp(resolve(directory, 'app'), consumer, { recursive: true });
-    await writeFile(resolve(consumer, 'package.json'), JSON.stringify({ name: 'tum-ui-consumer', private: true, type: 'module', dependencies, devDependencies }, null, 2));
+    await writeFile(resolve(consumer, 'package.json'), JSON.stringify({ name: 'tum-aet-ui-consumer', private: true, type: 'module', dependencies, devDependencies }, null, 2));
     const options = { cwd: consumer, stdio: 'inherit' };
     execFileSync('npm', ['install', '--ignore-scripts', '--strict-peer-deps', '--no-audit', '--no-fund'], options);
     execFileSync('npm', ['ls', '--depth=0'], options);
@@ -49,7 +49,7 @@ try {
     execFileSync('pnpm', ['exec', 'playwright', 'test', '--config', 'consumer/playwright.config.ts'], {
         cwd: resolve(directory, '..'),
         stdio: 'inherit',
-        env: { ...process.env, TUM_UI_CONSUMER_DIR: consumer, TUM_UI_CONSUMER_RESULTS: results },
+        env: { ...process.env, TUM_AET_UI_CONSUMER_DIR: consumer, TUM_AET_UI_CONSUMER_RESULTS: results },
     });
     console.log(`Validated ${artifact.filename} in an isolated Angular consumer (${mode}).`);
 } catch (error) {

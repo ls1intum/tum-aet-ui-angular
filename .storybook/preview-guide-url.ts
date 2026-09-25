@@ -1,3 +1,3 @@
-const productionGuideUrl = 'https://docs.artemis.tum.de/developer/guidelines/tum-ui-kit';
+const productionGuideUrl = 'https://docs.artemis.tum.de/developer/guidelines/tum-aet-ui-kit';
 
-export const tumUiGuideUrl = import.meta.env.STORYBOOK_TUM_UI_GUIDE_URL || productionGuideUrl;
+export const tumAetUiGuideUrl = import.meta.env.STORYBOOK_TUM_AET_UI_GUIDE_URL || productionGuideUrl;

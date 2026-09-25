@@ -7,15 +7,15 @@ export default defineConfig({
     retries: 0,
     workers: 1,
     reporter: 'list',
-    outputDir: resolve(process.cwd(), '../../build/test-results/tum-ui-storybook'),
+    outputDir: resolve(process.cwd(), '../../build/test-results/tumaet-ui-storybook'),
     use: {
-        baseURL: 'http://127.0.0.1:6106/tum-ui/',
+        baseURL: 'http://127.0.0.1:6106/tum-aet-ui/',
         trace: 'retain-on-failure',
     },
     webServer: {
         command: 'pnpm exec vite preview --outDir ../../build/storybook --host 127.0.0.1 --port 6106 --strictPort',
         cwd: process.cwd(),
-        url: 'http://127.0.0.1:6106/tum-ui/',
+        url: 'http://127.0.0.1:6106/tum-aet-ui/',
         reuseExistingServer: false,
     },
 });

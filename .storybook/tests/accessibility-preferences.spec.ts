@@ -8,9 +8,9 @@ test('preserves native controls and distinguishable states in forced-colors mode
     await page.emulateMedia({ forcedColors: 'active' });
 
     for (const control of [
-        ['forms-checkbox--default', '.tum-ui-checkbox-input', '.tum-ui-checkbox-box'],
-        ['forms-radio-button--default', '.tum-ui-radio-button-input', '.tum-ui-radio-button-box'],
-        ['forms-toggle-switch--default', '.tum-ui-toggle-switch-input', '.tum-ui-toggle-switch-handle'],
+        ['forms-checkbox--default', '.tumaet-ui-checkbox-input', '.tumaet-ui-checkbox-box'],
+        ['forms-radio-button--default', '.tumaet-ui-radio-button-input', '.tumaet-ui-radio-button-box'],
+        ['forms-toggle-switch--default', '.tumaet-ui-toggle-switch-input', '.tumaet-ui-toggle-switch-handle'],
     ]) {
         await openStory(page, control[0]);
         await expect(page.locator(control[1]).first()).toHaveCSS('opacity', '1');
@@ -27,6 +27,6 @@ test('preserves native controls and distinguishable states in forced-colors mode
 
     await openStory(page, 'feedback-progress-bar--default');
     const progress = page.getByRole('progressbar');
-    const value = progress.locator('.tum-ui-progress-bar-value');
+    const value = progress.locator('.tumaet-ui-progress-bar-value');
     expect(await value.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(await progress.evaluate((element) => getComputedStyle(element).backgroundColor));
 });

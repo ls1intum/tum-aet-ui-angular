@@ -39,7 +39,7 @@ if (runtimeSources.some((source) => source.includes('--artemis-')) || artifactRu
 }
 
 const forbiddenAtRules = new Set(['custom-variant', 'import', 'source', 'theme']);
-const allowedLayers = new Set(['properties', 'tum-ui-cdk', 'tum-ui-theme']);
+const allowedLayers = new Set(['properties', 'tumaet-ui-cdk', 'tumaet-ui-theme']);
 stylesheet.walkAtRules((atRule) => {
     if (forbiddenAtRules.has(atRule.name)) {
         errors.push(`the compiled stylesheet contains @${atRule.name}`);
@@ -47,7 +47,7 @@ stylesheet.walkAtRules((atRule) => {
     if (atRule.name === 'layer' && !allowedLayers.has(atRule.params)) {
         errors.push(`the compiled stylesheet contains unexpected @layer ${atRule.params}`);
     }
-    if (atRule.name.endsWith('keyframes') && !atRule.params.startsWith('tum-')) {
+    if (atRule.name.endsWith('keyframes') && !atRule.params.startsWith('tumaet-')) {
         errors.push(`the compiled stylesheet contains unnamespaced keyframes ${atRule.params}`);
     }
 });
@@ -65,7 +65,7 @@ for (const className of cdkOverlayClasses) {
         errors.push(`CDK overlay selector .${className} is missing`);
     }
 }
-const runtimeClasses = new Set(runtimeSources.flatMap((source) => [...source.matchAll(/tum:[^\s"'`$]+/g)].map((match) => match[0])));
+const runtimeClasses = new Set(runtimeSources.flatMap((source) => [...source.matchAll(/tumaet:[^\s"'`$]+/g)].map((match) => match[0])));
 for (const className of runtimeClasses) {
     if (!compiledClasses.has(className)) {
         errors.push(`runtime utility .${className} is missing`);
@@ -86,15 +86,15 @@ function declarationValue(rule, property) {
     return rule?.nodes.find((node) => node.type === 'decl' && node.prop === property)?.value;
 }
 
-const contrastRule = ruleFor('tum:text-primary-contrast');
+const contrastRule = ruleFor('tumaet:text-primary-contrast');
 if (declarationValue(contrastRule, 'color') !== 'var(--tumaet-ui-primary-contrast-color)') {
     errors.push('the primary contrast selector does not use its package token');
 }
-const controlBackgroundRule = ruleFor('tum:bg-control-background');
+const controlBackgroundRule = ruleFor('tumaet:bg-control-background');
 if (declarationValue(controlBackgroundRule, 'background-color') !== 'var(--tumaet-ui-control-background)') {
     errors.push('the control background selector does not use its semantic package token');
 }
-const buttonFontRule = ruleFor('tum-ui-btn');
+const buttonFontRule = ruleFor('tumaet-ui-btn');
 if (
     declarationValue(buttonFontRule, 'font-family') !== 'var(--tumaet-ui-font-family)' ||
     declarationValue(buttonFontRule, 'font-size') !== 'var(--tumaet-ui-font-size-base)' ||
@@ -104,21 +104,21 @@ if (
 }
 let nativeControlsInheritTypography = false;
 stylesheet.walkDecls('font', (declaration) => {
-    if (declaration.value === 'inherit' && declaration.parent.selector.includes('tum-ui-')) {
+    if (declaration.value === 'inherit' && declaration.parent.selector.includes('tumaet-ui-')) {
         nativeControlsInheritTypography = true;
     }
 });
 if (!nativeControlsInheritTypography) {
     errors.push('native package controls do not inherit package typography');
 }
-const focusRule = ruleFor('tum:focus-visible:outline-focus');
+const focusRule = ruleFor('tumaet:focus-visible:outline-focus');
 if (declarationValue(focusRule, 'outline-color') !== 'var(--tumaet-ui-focus-color)') {
     errors.push('the focus selector does not use its semantic package token');
 }
 if (css.includes('--tumaet-ui-surface-')) {
     errors.push('the compiled stylesheet exposes a primitive surface token');
 }
-if ([...compiledClasses].some((className) => className.startsWith('tum:dark:'))) {
+if ([...compiledClasses].some((className) => className.startsWith('tumaet:dark:'))) {
     errors.push('the compiled stylesheet contains a theme-specific utility');
 }
 
@@ -127,7 +127,7 @@ stylesheet.walkRules((rule) => {
         return;
     }
 
-    if (rule.parent.type === 'atrule' && rule.parent.name === 'layer' && rule.parent.params === 'tum-ui-theme') {
+    if (rule.parent.type === 'atrule' && rule.parent.name === 'layer' && rule.parent.params === 'tumaet-ui-theme') {
         const validThemeSelector = rule.selector
             .split(',')
             .map((selector) => selector.trim())
@@ -145,7 +145,7 @@ stylesheet.walkRules((rule) => {
 
     const selectorClasses = classNames(rule);
     for (const className of selectorClasses) {
-        if (!className.startsWith('tum:') && !className.startsWith('tum-ui-') && !cdkOverlayClasses.has(className)) {
+        if (!className.startsWith('tumaet:') && !className.startsWith('tumaet-ui-') && !cdkOverlayClasses.has(className)) {
             errors.push(`unscoped class selector .${className}`);
         }
     }
@@ -156,11 +156,11 @@ stylesheet.walkRules((rule) => {
         .every((selector) => ['*', ':before', ':after', '::before', '::after', '::backdrop', ':root', ':host'].includes(selector));
     if (globalSelector) {
         rule.walkDecls((declaration) => {
-            if (!declaration.prop.startsWith('--tum-')) {
+            if (!declaration.prop.startsWith('--tumaet-')) {
                 errors.push(`global selector ${rule.selector} sets ${declaration.prop}`);
             }
         });
-    } else if (selectorClasses.length === 0 && !rule.selector.includes('tum-ui-')) {
+    } else if (selectorClasses.length === 0 && !rule.selector.includes('tumaet-ui-')) {
         errors.push(`unexpected element selector ${rule.selector}`);
     }
 });
@@ -171,9 +171,9 @@ stylesheet.walkAtRules((atRule) => {
         keyframes.add(atRule.params);
     }
 });
-stylesheet.walkDecls(/^--tum-animate-/, (declaration) => {
+stylesheet.walkDecls(/^--tumaet-animate-/, (declaration) => {
     const name = declaration.value.split(/\s+/, 1)[0];
-    if (!name.startsWith('tum-') || !keyframes.has(name)) {
+    if (!name.startsWith('tumaet-') || !keyframes.has(name)) {
         errors.push(`the animation token ${declaration.prop} references invalid keyframes ${name}`);
     }
 });
@@ -190,7 +190,7 @@ if (manifest.peerDependencies?.tailwindcss) {
 }
 
 if (errors.length > 0) {
-    throw new Error(`Invalid TUM UI stylesheet:\n- ${[...new Set(errors)].join('\n- ')}`);
+    throw new Error(`Invalid TUM AET UI stylesheet:\n- ${[...new Set(errors)].join('\n- ')}`);
 }
 
 console.log(`Validated ${stylesheetPath}`);
