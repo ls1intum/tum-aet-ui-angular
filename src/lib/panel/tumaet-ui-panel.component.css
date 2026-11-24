@@ -18,7 +18,7 @@
         line-height: 1;
         font-weight: 600;
 
-        // Let projected `[tumAetUiPanelHeader]` markup use the full row width.
+        /* Let projected `[tumAetUiPanelHeader]` markup use the full row width. */
         flex: 1;
         min-width: 0;
     }
@@ -36,15 +36,15 @@
         color: inherit;
         cursor: pointer;
         transition: background-color 0.15s ease-in-out;
+    }
 
-        &:hover {
-            background-color: color-mix(in srgb, currentcolor 8%, transparent);
-        }
+    .tumaet-ui-panel-toggler:hover {
+        background-color: color-mix(in srgb, currentcolor 8%, transparent);
+    }
 
-        &:focus-visible {
-            outline: 2px solid var(--tumaet-ui-focus-color);
-            outline-offset: 1px;
-        }
+    .tumaet-ui-panel-toggler:focus-visible {
+        outline: 2px solid var(--tumaet-ui-focus-color);
+        outline-offset: 1px;
     }
 
     .tumaet-ui-panel-content-container {

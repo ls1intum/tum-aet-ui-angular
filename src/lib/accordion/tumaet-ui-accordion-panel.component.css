@@ -1,6 +1,6 @@
 @layer tumaet-ui {
     :host {
-        // Keeps the header's focus ring and the collapsing content inside the rounded border.
+        /* Keeps the header's focus ring and the collapsing content inside the rounded border. */
         overflow: clip;
     }
 
@@ -17,16 +17,16 @@
         font: inherit;
         text-align: start;
         cursor: pointer;
+    }
 
-        &:focus-visible {
-            outline: 2px solid var(--tumaet-ui-focus-color);
-            outline-offset: -2px;
-        }
+    .tumaet-ui-accordion-header:focus-visible {
+        outline: 2px solid var(--tumaet-ui-focus-color);
+        outline-offset: -2px;
+    }
 
-        &[aria-disabled='true'] {
-            color: var(--tumaet-ui-disabled-color);
-            cursor: default;
-        }
+    .tumaet-ui-accordion-header[aria-disabled='true'] {
+        color: var(--tumaet-ui-disabled-color);
+        cursor: default;
     }
 
     .tumaet-ui-accordion-header-label {

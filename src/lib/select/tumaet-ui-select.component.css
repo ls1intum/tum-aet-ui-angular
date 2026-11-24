@@ -7,14 +7,14 @@
     .tumaet-ui-select-trigger {
         border-radius: var(--tumaet-ui-radius-md);
         appearance: none;
+    }
 
-        &:focus-visible {
-            outline: 2px solid var(--tumaet-ui-focus-color);
-            outline-offset: 2px;
-        }
+    .tumaet-ui-select-trigger:focus-visible {
+        outline: 2px solid var(--tumaet-ui-focus-color);
+        outline-offset: 2px;
+    }
 
-        &:disabled {
-            opacity: 1;
-        }
+    .tumaet-ui-select-trigger:disabled {
+        opacity: 1;
     }
 }

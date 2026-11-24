@@ -1,5 +1,5 @@
 @layer tumaet-ui {
-    // Width and height are left to the layout classes of the host on purpose.
+    /* Width and height are left to the layout classes of the host on purpose. */
     :host {
         display: block;
         border-radius: 0.25rem;

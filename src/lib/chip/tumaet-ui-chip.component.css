@@ -6,10 +6,10 @@
 
     .tumaet-ui-chip-remove {
         border-radius: 50%;
+    }
 
-        &:focus-visible {
-            outline: 2px solid var(--tumaet-ui-focus-color);
-            outline-offset: 1px;
-        }
+    .tumaet-ui-chip-remove:focus-visible {
+        outline: 2px solid var(--tumaet-ui-focus-color);
+        outline-offset: 1px;
     }
 }

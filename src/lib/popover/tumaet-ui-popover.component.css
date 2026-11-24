@@ -15,18 +15,18 @@
     .tumaet-ui-popover-panel {
         animation: tumaet-ui-popover-in 160ms ease-out;
         transform-origin: top center;
+    }
 
-        &[data-placement='top'] {
-            transform-origin: bottom center;
-        }
+    .tumaet-ui-popover-panel[data-placement='top'] {
+        transform-origin: bottom center;
+    }
 
-        &[data-placement='left'] {
-            transform-origin: center right;
-        }
+    .tumaet-ui-popover-panel[data-placement='left'] {
+        transform-origin: center right;
+    }
 
-        &[data-placement='right'] {
-            transform-origin: center left;
-        }
+    .tumaet-ui-popover-panel[data-placement='right'] {
+        transform-origin: center left;
     }
 
     @keyframes tumaet-ui-popover-in {

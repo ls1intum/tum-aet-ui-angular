@@ -7,7 +7,7 @@
         border: 1px solid var(--tumaet-ui-border-color);
         border-radius: var(--tumaet-ui-radius-md);
 
-        // Clip the first and last rows so their backgrounds follow the container's corners.
+        /* Clip the first and last rows so their backgrounds follow the container's corners. */
         overflow: hidden;
     }
 }

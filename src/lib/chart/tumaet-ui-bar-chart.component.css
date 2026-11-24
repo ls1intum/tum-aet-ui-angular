@@ -1,5 +1,3 @@
-@use './tumaet-ui-chart.layout';
-
 @layer tumaet-ui {
     .tumaet-ui-bar-chart-bar-interactive {
         cursor: pointer;
