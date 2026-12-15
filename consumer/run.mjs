@@ -6,14 +6,14 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import semver from 'semver';
-import { parse } from 'yaml';
 
 const directory = dirname(fileURLToPath(import.meta.url));
-const root = resolve(directory, '../../..');
+const root = resolve(directory, '..');
 const mode = process.argv[2] ?? 'minimum';
 assert.ok(['minimum', 'latest'].includes(mode), 'Consumer mode must be minimum or latest');
-const { catalog } = parse(await readFile(resolve(root, 'pnpm-workspace.yaml'), 'utf8'));
-const artifactDirectory = resolve(root, 'build/tum-aet-ui-package');
+// The development versions of this repository are the minimum versions of the build tools.
+const catalog = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8')).devDependencies;
+const artifactDirectory = resolve(root, 'build/package');
 const artifact = JSON.parse(await readFile(resolve(artifactDirectory, 'package.json'), 'utf8'));
 const tarball = resolve(artifactDirectory, artifact.filename);
 assert.equal(
@@ -41,11 +41,14 @@ if (mode === 'minimum') devDependencies.typescript = catalog.typescript;
 const overrides = { '@oxc-parser/binding-wasm32-wasi': { '@emnapi/core': '^1.7.1', '@emnapi/runtime': '^1.7.1' } };
 // Install in a temporary directory, so that workspace links and the workspace overrides stay out of consumer dependency resolution.
 const consumer = await mkdtemp(resolve(tmpdir(), 'tum-aet-ui-consumer-'));
-const results = resolve(root, 'build/test-results/tum-aet-ui-consumer', mode);
+const results = resolve(root, 'build/test-results/consumer', mode);
 await rm(results, { recursive: true, force: true });
 try {
     await cp(resolve(directory, 'app'), consumer, { recursive: true });
-    await writeFile(resolve(consumer, 'package.json'), JSON.stringify({ name: 'tum-aet-ui-consumer', private: true, type: 'module', dependencies, devDependencies, overrides }, null, 2));
+    await writeFile(
+        resolve(consumer, 'package.json'),
+        JSON.stringify({ name: 'tum-aet-ui-consumer', private: true, type: 'module', dependencies, devDependencies, overrides }, null, 2),
+    );
     const options = { cwd: consumer, stdio: 'inherit' };
     execFileSync('npm', ['install', '--ignore-scripts', '--strict-peer-deps', '--no-audit', '--no-fund'], options);
     execFileSync('npm', ['ls', '--depth=0'], options);

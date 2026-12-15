@@ -13,7 +13,7 @@ export default defineConfig({
     retries: 0,
     workers: 1,
     reporter: 'list',
-    outputDir: process.env.TUM_AET_UI_CONSUMER_RESULTS ?? resolve(process.cwd(), '../../build/test-results/tum-aet-ui-consumer'),
+    outputDir: process.env.TUM_AET_UI_CONSUMER_RESULTS ?? resolve(process.cwd(), 'build/test-results/consumer'),
     use: { baseURL: 'http://127.0.0.1:6206', trace: 'retain-on-failure' },
     webServer: {
         command: 'pnpm exec vite preview --outDir "$TUM_AET_UI_CONSUMER_DIR/dist/browser" --host 127.0.0.1 --port 6206 --strictPort',

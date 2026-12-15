@@ -1,0 +1,56 @@
+# pnpm settings for this repository. pnpm reads install and resolution settings from this file, not from .npmrc.
+
+# Install peer dependencies automatically: the Angular build fails with "Could not resolve ..." without them.
+autoInstallPeers: true
+
+# The lockfile is authoritative; an install never updates it silently.
+preferFrozenLockfile: true
+
+# Transitive versions pinned for security fixes or compatibility. They came with the kit from Artemis; an entry for a package
+# that is no longer in the dependency tree does nothing, and can go. React and react-dom must resolve to one version each, and to
+# the same one: react-dom throws "Incompatible React versions" otherwise. Only Storybook renders React here.
+overrides:
+  '@angular/platform-browser>@angular/animations': '-'
+  '@napi-rs/wasm-runtime>@emnapi/core:peer': '^1.7.1 || 2.0.0-alpha.6 || 2.0.0-beta.2 || 2.0.0-beta.3'
+  '@napi-rs/wasm-runtime>@emnapi/runtime:peer': '^1.7.1 || 2.0.0-alpha.6 || 2.0.0-beta.2 || 2.0.0-beta.3'
+  '@babel/core': '7.29.19'
+  'ajv@6': '6.15.0'
+  'ajv@8': '8.20.0'
+  'brace-expansion': '5.1.4'
+  'cross-spawn@>=7.0.0 <7.1.0': '7.1.2'
+  'css-what': '8.1.0'
+  'debug': '4.4.3'
+  'diff': '9.0.0'
+  'esbuild': '0.28.2'
+  'fast-uri': '4.2.4'
+  'globals': '17.15.0'
+  'immutable': '5.2.1'
+  'js-yaml': '5.6.0'
+  'jsdom': '31.2.0'
+  'less': '4.9.1'
+  'minimatch': '11.0.12'
+  'nanoid': '6.0.2'
+  'piscina': '5.4.0'
+  'postcss': '8.5.35'
+  'punycode': '2.3.1'
+  'react': '19.3.1'
+  'react-dom': '19.3.1'
+  'semver': '7.8.6'
+  'shell-quote': '1.12.0'
+  'tar': '7.5.24'
+  'tmp': '0.2.7'
+  'tough-cookie': '6.1.1'
+  'undici': '8.14.1'
+  'word-wrap': '1.2.5'
+  'ws': '8.23.2'
+  'yargs-parser': '22.0.0'
+
+# Dependencies allowed to run install scripts (native bindings of the Angular build).
+allowBuilds:
+  '@parcel/watcher': true
+  'esbuild': true
+  'lmdb': true
+  'msgpackr-extract': true
+
+minimumReleaseAgeExclude:
+  - '@storybook/addon-a11y@11.0.5'

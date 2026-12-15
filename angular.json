@@ -1,0 +1,61 @@
+{
+    "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+    "version": 1,
+    "cli": {
+        "analytics": false,
+        "packageManager": "pnpm",
+        "cache": {
+            "enabled": true,
+            "path": "./build/angular/",
+            "environment": "all"
+        }
+    },
+    "newProjectRoot": "projects",
+    "projects": {
+        "tum-aet-ui": {
+            "projectType": "library",
+            "root": "",
+            "sourceRoot": "src",
+            "prefix": "tumaet-ui",
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:library",
+                    "options": {
+                        "tsConfig": "tsconfig.lib.prod.json",
+                        "outputPath": "dist",
+                        "assets": ["styles.css"],
+                        "allowedNonPeerDependencies": ["@fortawesome/free-solid-svg-icons", "dayjs", "lodash-es"]
+                    },
+                    "configurations": {
+                        "production": {},
+                        "development": {
+                            "tsConfig": "tsconfig.lib.json",
+                            "deleteOutputPath": false
+                        },
+                        "pack": {
+                            "outputPath": "dist-pack"
+                        }
+                    },
+                    "defaultConfiguration": "production"
+                },
+                "test": {
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "tsConfig": "tsconfig.spec.json",
+                        "providersFile": "test-providers.ts",
+                        "setupFiles": ["test-setup.ts"],
+                        "coverageInclude": ["src/lib/**/*.ts"],
+                        "coverageExclude": ["src/**/*.spec.ts", "src/**/*.stories.ts"],
+                        "coverageReporters": ["text", "json-summary"],
+                        "coverageThresholds": {
+                            "lines": 90,
+                            "statements": 90,
+                            "functions": 90,
+                            "branches": 75
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

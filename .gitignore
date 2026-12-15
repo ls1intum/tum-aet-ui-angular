@@ -1,5 +1,12 @@
-documentation.json
-coverage
-dist
-dist-pack
+node_modules/
+build/
+coverage/
+dist/
+dist-pack/
+out-tsc/
 styles.css
+documentation.json
+.DS_Store
+.idea/
+.vscode/
+*.log
