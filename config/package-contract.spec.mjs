@@ -204,7 +204,6 @@ describe('@tumaet/ui-angular package contract', () => {
             // nothing else: every statement of the public API belongs to the entry point of a directory
             expect(exportedNames(publicApi, 'public-api.ts', (specifier) => !componentDirectories.some((directory) => specifier === `./lib/${directory}`))).toEqual([]);
         });
-
     });
 
     it('keeps Tailwind generation scoped to package runtime sources', () => {
@@ -317,4 +316,5 @@ describe('@tumaet/ui-angular package contract', () => {
                 expect(contrastRatio(foreground, tint), `${theme}: ${state} foreground on tint`).toBeGreaterThanOrEqual(4.5);
             }
         }
-    });});
+    });
+});
