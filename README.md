@@ -3,7 +3,7 @@
 Angular components and precompiled styles from the [Applied Education Technologies (AET)
 research group at the Technical University of Munich](https://aet.cit.tum.de/). The library is
 published as [`@tumaet/ui-angular`](https://www.npmjs.com/package/@tumaet/ui-angular). See the
-[component reference](https://docs.artemis.tum.de/developer/tum-aet-ui-reference) for examples and APIs.
+[component reference](https://ls1intum.github.io/tum-aet-ui-angular/) for examples and APIs.
 
 ## Getting started
 
@@ -60,7 +60,7 @@ replacing its bootstrap. Import each component from its own entry point (`@tumae
 component directory): a bundler that splits code per file, such as esbuild in the Angular build, then loads only the components
 that a route uses. The package root `@tumaet/ui-angular` exports every component, for applications that import a few of them or
 do not split their code. Paths below an entry point are not supported. See the
-[component reference](https://docs.artemis.tum.de/developer/tum-aet-ui-reference) for forms, tables, charts, and keyboard interactions.
+[component reference](https://ls1intum.github.io/tum-aet-ui-angular/) for forms, tables, charts, and keyboard interactions.
 
 ## Cascade layers
 
@@ -186,31 +186,26 @@ application's providers.
 The adapter replaces the default translator. Its `translate(key, params)` method must resolve
 package `tumAetUi.*` keys, application-owned keys passed to components, and supplied interpolation
 parameters. Optional `translationChanges` and `locale` signals update translated text and
-locale-sensitive formatting. See the
-[translation contract](https://docs.artemis.tum.de/developer/guidelines/tum-aet-ui-kit#translation-contract).
+locale-sensitive formatting.
 
 ## Releases and support
 
-Releases use `@tumaet/ui-angular@<version>` tags. Check [GitHub Releases](https://github.com/ls1intum/Artemis/releases)
+Releases use `@tumaet/ui-angular@<version>` tags. Check [GitHub Releases](https://github.com/ls1intum/tum-aet-ui-angular/releases)
 for version-specific changes and migrations. Before 1.0, incompatible changes increment the minor
 version; compatible changes increment the patch version.
 
-[Report an issue](https://github.com/ls1intum/Artemis/issues) with the package and Angular versions,
+[Report an issue](https://github.com/ls1intum/tum-aet-ui-angular/issues) with the package and Angular versions,
 expected behavior, and a minimal reproduction.
 
 ## Contributing
 
-Contributors working in the Artemis repository should follow the
-[TUM AET UI package guide](https://docs.artemis.tum.de/developer/guidelines/tum-aet-ui-kit). It covers
-contribution, testing, and publishing.
-
-Consumer checks install minimum and latest compatible library peers with strict npm peer
-validation. Both modes use the workspace catalog version of `@angular/build`, keeping the
-build tool and its transitive dependencies separate from the library peer matrix.
+See [CONTRIBUTING.md](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CONTRIBUTING.md) for how to change the
+package and run its checks, and [RELEASING.md](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/RELEASING.md) for
+releases.
 
 ## License
 
-[MIT](https://github.com/ls1intum/Artemis/blob/develop/packages/tum-aet-ui/LICENSE).
+[MIT](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/LICENSE).
 
 ### Splitter
 
