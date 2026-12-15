@@ -1,0 +1,65 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": ["config:recommended"],
+    "timezone": "Europe/Berlin",
+    "schedule": ["* 0-6 * * 1"],
+    "prConcurrentLimit": 3,
+    "major": {
+        "dependencyDashboardApproval": true
+    },
+    "customManagers": [
+        {
+            "customType": "regex",
+            "description": "Versions of tools that a script runs with pnpm dlx, declared as a constant below a '// renovate:' comment",
+            "managerFilePatterns": ["/^pack\\.mjs$/"],
+            "matchStrings": ["// renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\r?\\n\\s*const \\w+ = '(?<currentValue>[^']+)';"]
+        }
+    ],
+    "packageRules": [
+        {
+            "matchManagers": ["npm"],
+            "minimumReleaseAge": "1 day"
+        },
+        {
+            "description": "Peer ranges are the minimum versions consumers need, and a development upgrade does not raise them. Change them by hand.",
+            "matchManagers": ["npm"],
+            "matchDepTypes": ["peerDependencies"],
+            "enabled": false
+        },
+        {
+            "description": "Angular, its CDK and Aria move together; @angular/aria requires the exact @angular/cdk version it was released with",
+            "matchManagers": ["npm"],
+            "matchDepTypes": ["devDependencies"],
+            "matchPackageNames": ["@angular/**", "@angular-devkit/**"],
+            "groupName": "Angular",
+            "groupSlug": "angular"
+        },
+        {
+            "matchManagers": ["npm"],
+            "matchDepTypes": ["devDependencies"],
+            "matchPackageNames": ["storybook", "@storybook/**", "eslint-plugin-storybook"],
+            "groupName": "Storybook",
+            "groupSlug": "storybook"
+        },
+        {
+            "matchManagers": ["npm"],
+            "matchDepTypes": ["devDependencies"],
+            "matchPackageNames": ["vitest", "@vitest/**"],
+            "groupName": "Vitest",
+            "groupSlug": "vitest"
+        },
+        {
+            "matchManagers": ["npm"],
+            "matchDepTypes": ["devDependencies"],
+            "matchPackageNames": ["playwright", "@playwright/test"],
+            "groupName": "Playwright",
+            "groupSlug": "playwright"
+        },
+        {
+            "matchManagers": ["github-actions"],
+            "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+            "groupName": "GitHub Actions",
+            "groupSlug": "github-actions"
+        }
+    ]
+}
