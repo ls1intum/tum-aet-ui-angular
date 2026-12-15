@@ -1,0 +1,13 @@
+printWidth: 180
+singleQuote: true
+tabWidth: 4
+trailingComma: all
+endOfLine: auto
+
+overrides:
+    - files: '*.html'
+      options:
+          parser: angular
+    - files: ['*.yml', '*.yaml']
+      options:
+          tabWidth: 2

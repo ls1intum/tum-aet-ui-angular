@@ -103,9 +103,7 @@ for (const [index, path] of runtimePaths.entries()) {
     const source = runtimeSources[index];
     const name = path.slice(packageRoot.length + 1);
     if (path.endsWith('.css')) {
-        const styles = source
-            .replace(/\/\*[\s\S]*?\*\//g, '')
-            .trim();
+        const styles = source.replace(/\/\*[\s\S]*?\*\//g, '').trim();
         if (styles && !isOneLayerBlock(styles)) {
             errors.push(`${name} has styles outside the cascade layer tumaet-ui`);
         }

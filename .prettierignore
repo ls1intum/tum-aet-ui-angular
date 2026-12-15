@@ -1,0 +1,9 @@
+build
+coverage
+dist
+dist-pack
+node_modules
+pnpm-lock.yaml
+styles.css
+documentation.json
+CHANGELOG.md
