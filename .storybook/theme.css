@@ -59,3 +59,35 @@ body {
     align-items: center;
     gap: calc(var(--tumaet-ui-spacing) * 2);
 }
+
+/* Keep the four examples in pairs while each control has room to fit. */
+.tumaet-ui-story-samples {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 45%)), 1fr));
+    gap: calc(var(--tumaet-ui-spacing) * 3);
+}
+
+.tumaet-ui-story-samples > div {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    min-inline-size: 0;
+    padding: clamp(0.75rem, 4%, 1.5rem);
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-xl);
+    background: var(--tumaet-ui-content-background);
+}
+
+.tumaet-ui-story-samples > div > p:first-child {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-base);
+    font-weight: 600;
+}
+
+.tumaet-ui-story-samples > div > p:nth-child(2) {
+    margin-block: var(--tumaet-ui-spacing) calc(var(--tumaet-ui-spacing) * 4);
+}
+
+.tumaet-ui-story-samples > div > :last-child {
+    align-self: center;
+    min-inline-size: 0;
+}

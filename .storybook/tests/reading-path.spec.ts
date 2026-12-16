@@ -4,19 +4,44 @@ import { themes } from 'storybook/theming';
 
 test.use({ colorScheme: 'light' });
 
-test('reaches the pattern from the introduction without losing the selected theme', async ({ page }) => {
+test('the welcome examples work independently and keep the selected theme on navigation', async ({ page }) => {
     await page.goto('./?path=/docs/introduction--docs&globals=theme:dark');
     const docs = page.frameLocator('#storybook-preview-iframe');
-    const example = docs.getByRole('region', { name: 'Course exercises' });
-    await expect(example.getByRole('searchbox', { name: 'Search exercises' })).toHaveValue('');
-    await expect(example.getByRole('listitem')).toHaveCount(3);
-    const link = docs.getByRole('link', { name: 'Explore this pattern' });
+    const week = docs.getByRole('button', { name: 'Week', exact: true });
+    await week.click();
+    await expect(week).toHaveAttribute('aria-pressed', 'true');
+    const trigger = docs.getByRole('button', { name: 'Open confirmation' });
+    await trigger.click();
+    await expect(docs.getByRole('dialog', { name: 'Confirm enrollment' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await expect(week).toHaveAttribute('aria-pressed', 'true');
+    const link = docs.getByRole('link', { name: 'Find an exercise' });
     await link.focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/path=\/docs\/patterns-find-an-exercise--docs/);
     await expect(docs.getByRole('heading', { level: 1, name: 'Find an exercise' })).toBeVisible();
     await expect(docs.locator('html')).toHaveAttribute('data-theme', 'dark');
+    const example = docs.getByRole('region', { name: 'Course exercises' });
+    await expect(example.getByRole('searchbox', { name: 'Search exercises' })).toHaveValue('');
+    await expect(example.getByRole('listitem')).toHaveCount(3);
     await expect(example.getByRole('status')).toHaveText('3 of 3 exercises');
+});
+
+test('the welcome examples fit a narrow screen and lead to the matching Angular recipe', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('./?path=/docs/introduction--docs');
+    const docs = page.frameLocator('#storybook-preview-iframe');
+    const notifications = docs.getByRole('switch', { name: 'Email notifications' });
+    await notifications.focus();
+    await page.keyboard.press('Space');
+    await expect(notifications).toBeChecked();
+    await expect(docs.getByRole('button', { name: 'Month', exact: true })).toBeVisible();
+    await expect(docs.getByRole('button', { name: 'Open confirmation' })).toBeVisible();
+    expect(await docs.locator('html').evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1);
+    await docs.getByRole('link', { name: 'Toggle Switch', exact: true }).click();
+    await expect(page).toHaveURL(/path=\/docs\/forms-toggle-switch--docs/);
+    await expect(docs.getByRole('switch', { name: 'Show code' }).first()).toBeVisible();
 });
 
 test('direct Docs links use the requested theme for prose and live controls', async ({ page }) => {

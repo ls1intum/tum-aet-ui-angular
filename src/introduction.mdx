@@ -1,37 +1,70 @@
-import { Canvas, Meta, Subtitle } from '@storybook/addon-docs/blocks';
+import { Meta, Story, Subtitle } from '@storybook/addon-docs/blocks';
 import { tumAetUiGuideUrl } from '../.storybook/preview-guide-url';
 import * as Introduction from './introduction.stories';
-import * as Exercises from './guides/find-an-exercise.stories';
+import * as Intervals from './lib/select-button/tumaet-ui-select-button.component.stories';
+import * as Notifications from './lib/toggle-switch/tumaet-ui-toggle-switch.component.stories';
+import * as Dialog from './lib/dialog/tumaet-ui-dialog.component.stories';
+import * as Foundations from './guides/foundations.stories';
 
 <Meta of={Introduction} name="Docs" />
 
 # TUM AET UI
 
-<Subtitle>Angular components for teaching and learning at TUM.</Subtitle>
+<Subtitle>Angular components for Artemis and other learning tools at the Technical University of Munich.</Subtitle>
 
-## Find the exercise due soon
+[Install for Angular](./?path=/docs/introduction--install) · [Choose a control](./?path=/docs/foundations--choosing-controls) · [Contribute](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CONTRIBUTING.md)
 
-Type **graph** in **Search exercises**. Which exercise is due soon?
-Now add an **s**. When the list goes empty, press Tab and then Enter to clear the search.
+## Explore the components
 
-<Canvas of={Exercises.Search} meta={Exercises} sourceState="none" story={{ autoplay: false }} />
+Try the controls here. Follow a component link to explore its variants and copy a working Angular example.
 
-The **Due soon** tag tells you what needs attention even without color.
-Clearing the search brings back all three exercises and puts focus back in the field.
+<div className="tumaet-ui-story-samples">
+    <div>
 
-[Explore this pattern](./?path=/docs/patterns-find-an-exercise--docs) · [Install for Angular](./?path=/docs/introduction--install)
+[Select Button](./?path=/docs/forms-select-button--docs)
 
-## Design a course page
+Switch between related views.
 
-- [Compare selection controls](./?path=/docs/foundations--choosing-controls) for a course language or a set of event types.
-- [Choose a button or a link](./?path=/docs/actions-button--usage) for enrollment and course details.
-- [Try a keyboard walkthrough](./?path=/docs/foundations--accessible-interaction) with a login field, a dialog and tabs.
-- Adapt [color and type](./?path=/docs/foundations--color-and-type) and [words and translation](./?path=/docs/foundations--words-and-translation) to your application.
+<Story of={Intervals.Default} meta={Intervals} />
 
-## About this reference
+    </div>
+    <div>
 
-These examples follow the development build. Check the [release notes](https://github.com/ls1intum/tum-aet-ui-angular/releases)
-for the version installed in your application.
+[Toggle Switch](./?path=/docs/forms-toggle-switch--docs)
 
-The <a href={tumAetUiGuideUrl} target="_top">package README</a> covers requirements and host integration.
-[Contributing](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CONTRIBUTING.md) explains how to add a story and check it in both themes.
+Turn a setting on or off immediately.
+
+<Story of={Notifications.Default} meta={Notifications} />
+
+    </div>
+    <div>
+
+[Tag](./?path=/docs/data-display-tag--docs)
+
+Make status clear in words and color.
+
+<Story of={Foundations.StatusLabels} meta={Foundations} />
+
+    </div>
+    <div>
+
+[Dialog](./?path=/docs/overlays-dialog--docs)
+
+Review an action before confirming.
+
+<Story of={Dialog.Default} meta={Dialog} />
+
+    </div>
+
+</div>
+
+## From components to a page
+
+- [Find an exercise](./?path=/docs/patterns-find-an-exercise--docs) shows how a search field, status tags and an empty state work together.
+- Compare [buttons and links](./?path=/docs/actions-button--usage), then [check the keyboard interaction](./?path=/docs/foundations--accessible-interaction).
+- Explore [color and type](./?path=/docs/foundations--color-and-type) in both themes and [translate labels and messages](./?path=/docs/foundations--words-and-translation).
+
+## Using the package
+
+The Applied Education Technologies group at TUM publishes <a href={tumAetUiGuideUrl} target="_top">`@tumaet/ui-angular`</a>.
+This Storybook follows development. Check the [release notes](https://github.com/ls1intum/tum-aet-ui-angular/releases) for the version in your app.
