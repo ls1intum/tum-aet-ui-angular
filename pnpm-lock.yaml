@@ -183,8 +183,8 @@ settings:
 
 overrides:
   '@angular/platform-browser>@angular/animations': '-'
-  '@napi-rs/wasm-runtime>@emnapi/core:peer': ^1.7.1 || 2.0.0-alpha.6 || 2.0.0-beta.2 || 2.0.0-beta.3
-  '@napi-rs/wasm-runtime>@emnapi/runtime:peer': ^1.7.1 || 2.0.0-alpha.6 || 2.0.0-beta.2 || 2.0.0-beta.3
+  '@napi-rs/wasm-runtime>@emnapi/core@*:peer': ^1.7.1 || 2.0.0-alpha.6 || 2.0.0-beta.2 || 2.0.0-beta.3
+  '@napi-rs/wasm-runtime>@emnapi/runtime@*:peer': ^1.7.1 || 2.0.0-alpha.6 || 2.0.0-beta.2 || 2.0.0-beta.3
   '@babel/core': 7.29.19
   ajv@6: 6.15.0
   ajv@8: 8.20.0
