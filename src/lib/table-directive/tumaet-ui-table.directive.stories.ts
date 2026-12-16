@@ -1,17 +1,26 @@
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { useArgs } from 'storybook/preview-api';
-import { expect, fn } from 'storybook/test';
+import preview from '../../../.storybook/preview';
+import { computed, signal } from '@angular/core';
+import { expect, fn, waitFor } from 'storybook/test';
 import { TumAetUiTableSortableColumnComponent } from './tumaet-ui-table-sortable-column.component';
 import { TumAetUiTableDirective, TumAetUiTableSortEvent } from './tumaet-ui-table.directive';
 
-const meta = {
+const participants = [
+    { name: 'Ada Lovelace', score: 98, status: 'Submitted' },
+    { name: 'Grace Hopper', score: 94, status: 'Submitted' },
+    { name: 'Margaret Hamilton', score: 91, status: 'In review' },
+];
+
+const meta = preview.meta({
     title: 'Data Display/Native Table',
     component: TumAetUiTableDirective,
     subcomponents: {
         SortableColumn: TumAetUiTableSortableColumnComponent,
     },
     argTypes: {
+        sortChange: { control: false },
+        sortField: { control: 'inline-radio', options: ['name', 'score'] },
+        defaultSortOrder: { control: 'inline-radio', options: [1, -1] },
         size: {
             control: 'inline-radio',
             options: ['small', 'normal', 'large'],
@@ -34,20 +43,29 @@ const meta = {
         sortOrder: 1,
         striped: true,
     },
-    render: function Render(args) {
-        const [, updateArgs] = useArgs<{ sortField: string | undefined; sortOrder: number }>();
+    render: (args) => {
+        const sort = signal<TumAetUiTableSortEvent>({ field: args.sortField ?? 'name', order: Number(args.sortOrder ?? 1) });
+        const ordered = computed(() => {
+            const { field, order } = sort();
+            return [...participants].sort((a, b) => order * (field === 'score' ? a.score - b.score : a.name.localeCompare(b.name)));
+        });
         return {
             props: {
                 ...args,
+                sort,
+                ordered,
                 handleSort: (event: TumAetUiTableSortEvent) => {
-                    updateArgs({ sortField: event.field, sortOrder: event.order });
-                    args.sortChange(event);
+                    sort.set(event);
+                    args.sortChange?.(event);
                 },
             },
             template: `
                 <table
                     tumAetUiTable
-                    ${argsToTemplate(args, { exclude: ['sortChange'] })}
+                    ${argsToTemplate(args, { exclude: ['sortChange', 'sortField', 'sortOrder'] })}
+                    aria-label="Participant scores"
+                    [sortField]="sort().field"
+                    [sortOrder]="sort().order"
                     (sortChange)="handleSort($event)"
                 >
                     <thead>
@@ -58,26 +76,77 @@ const meta = {
                         </tr>
                     </thead>
                     <tbody>
-                        <tr><td>Ada Lovelace</td><td>98</td><td>Submitted</td></tr>
-                        <tr><td>Grace Hopper</td><td>94</td><td>Submitted</td></tr>
-                        <tr><td>Margaret Hamilton</td><td>91</td><td>In review</td></tr>
+                        @for (participant of ordered(); track participant.name) {
+                            <tr><td>{{ participant.name }}</td><td>{{ participant.score }}</td><td>{{ participant.status }}</td></tr>
+                        }
                     </tbody>
                 </table>
             `,
         };
     },
     parameters: {
+        docs: { source: { code: '' } },
         layout: 'padded',
     },
-} satisfies Meta<TumAetUiTableDirective>;
+});
 
-export default meta;
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component, computed, signal } from '@angular/core';
+import { TumAetUiTableDirective, TumAetUiTableSortableColumnComponent, type TumAetUiTableSortEvent } from '@tumaet/ui-angular/table-directive';
 
-type Story = StoryObj<TumAetUiTableDirective>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiTableDirective, TumAetUiTableSortableColumnComponent],
+    template:
+        '<table tumAetUiTable striped rowHover aria-label="Participant scores"' +
+        ' [sortField]="sort().field" [sortOrder]="sort().order" (sortChange)="sort.set($event)">' +
+        '<thead><tr><th tumAetUiSortableColumn="name">Participant</th>' +
+        '<th tumAetUiSortableColumn="score">Score</th><th>Status</th></tr></thead>' +
+        '<tbody>@for (row of ordered(); track row.name) {' +
+        '<tr><td>{{ row.name }}</td><td>{{ row.score }}</td><td>{{ row.status }}</td></tr>' +
+        '}</tbody>' +
+        '</table>',
+})
+export class ExampleComponent {
+    readonly participants = [
+        { name: 'Ada Lovelace', score: 98, status: 'Submitted' },
+        { name: 'Grace Hopper', score: 94, status: 'Submitted' },
+        { name: 'Margaret Hamilton', score: 91, status: 'In review' },
+    ];
+    readonly sort = signal<TumAetUiTableSortEvent>({ field: 'name', order: 1 });
+    readonly ordered = computed(() => {
+        const { field, order } = this.sort();
+        return [...this.participants].sort((a, b) =>
+            order * (field === 'score' ? a.score - b.score : a.name.localeCompare(b.name))
+        );
+    });
+}`,
+            },
+        },
+    },
 
-export const Default: Story = {
     play: async ({ canvas }) => {
         const participantHeader = canvas.getByRole('columnheader', { name: /Participant/ });
         await expect(participantHeader).toHaveAttribute('aria-sort', 'ascending');
     },
-};
+});
+
+export const SortByKeyboard = meta.story({
+    tags: ['!dev', '!autodocs', '!manifest'],
+    play: async ({ args, canvas, userEvent }) => {
+        await userEvent.tab();
+        const button = canvas.getByRole('button', { name: 'Participant' });
+        await expect(button).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await expect(args.sortChange).toHaveBeenCalledWith({ field: 'name', order: -1 });
+        await waitFor(async () => {
+            await expect(canvas.getByRole('columnheader', { name: 'Participant' })).toHaveAttribute('aria-sort', 'descending');
+            await expect(canvas.getAllByRole('row')[1]).toHaveTextContent('Margaret Hamilton');
+        });
+        await expect(button).toHaveFocus();
+    },
+});

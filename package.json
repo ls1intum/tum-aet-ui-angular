@@ -57,7 +57,7 @@
         "storybook:typecheck": "pnpm run storybook:typecheck:prepared",
         "storybook:typecheck:prepared": "tsc --noEmit --project .storybook/tsconfig.json",
         "storybook:validate": "pnpm run storybook:prepare && pnpm run storybook:typecheck:prepared && pnpm run storybook:test:prepared && pnpm run storybook:build:prepared && pnpm run storybook:docs:test:built",
-        "validate": "pnpm run format:check && pnpm run lint && pnpm run lint:css && pnpm run test:rules && pnpm run test:coverage && pnpm run storybook:validate && pnpm run pack:check && pnpm run test:consumer minimum && pnpm run test:consumer latest",
+        "validate": "pnpm run format:check && pnpm run lint && pnpm run lint:css && pnpm run test:rules && pnpm run test:coverage && pnpm run storybook:validate && pnpm run pack:check && pnpm run test:consumer minimum --storybook && pnpm run test:consumer latest --storybook",
         "prepublishOnly": "node --eval \"throw new Error('Publish only the validated tarball in build/package (see RELEASING.md).')\""
     },
     "exports": {

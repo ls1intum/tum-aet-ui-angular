@@ -1,22 +1,26 @@
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleQuestion } from '@fortawesome/free-solid-svg-icons';
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 import dayjs from 'dayjs/esm';
-import { expect, screen, waitForElementToBeRemoved, within } from 'storybook/test';
+import { expect, fn, screen, waitForElementToBeRemoved, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 import { formStoryDecorator } from '../../../.storybook/story-decorators';
 import { TumAetUiTooltipDirective } from '../tooltip/tumaet-ui-tooltip.directive';
 import { TumAetUiDatePickerComponent } from './tumaet-ui-date-picker.component';
 
-const meta = {
+const meta = preview.meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Forms/Date Picker',
     component: TumAetUiDatePickerComponent,
     args: {
         ariaLabel: 'Deadline',
         labelName: 'Deadline',
         value: dayjs('2026-06-13T08:30:00'),
+        valueChange: fn(),
     },
     argTypes: {
+        size: { control: 'inline-radio', options: [undefined, 'small', 'large'] },
+        inputId: { control: false },
         value: {
             control: false,
         },
@@ -28,16 +32,35 @@ const meta = {
         touch: { control: false },
     },
     decorators: [formStoryDecorator],
-} satisfies Meta<TumAetUiDatePickerComponent>;
+});
 
-export default meta;
+/** Set a local deadline with a date and a time. Open the calendar with the button and use Escape to return without choosing another day. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import dayjs from 'dayjs/esm';
+import { TumAetUiDatePickerComponent } from '@tumaet/ui-angular/date-picker';
 
-type Story = StoryObj<TumAetUiDatePickerComponent>;
-
-export const Default: Story = {};
+@Component({
+    selector: 'app-example',
+    standalone: true,
+    imports: [TumAetUiDatePickerComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: '<tumaet-ui-date-picker labelName="Deadline" ariaLabel="Deadline" [(value)]="deadline" />',
+})
+export class ExampleComponent {
+    readonly deadline = signal<dayjs.Dayjs | undefined>(dayjs('2026-06-13T08:30:00'));
+}`,
+            },
+        },
+    },
+});
 
 /** A compact date field for a table toolbar of 40px: the label is hidden, and the field is about 34px high and 10rem wide at least. */
-export const SmallDateOnly: Story = {
+export const SmallDateOnly = meta.story({
     args: {
         size: 'small',
         dateOnly: true,
@@ -45,33 +68,38 @@ export const SmallDateOnly: Story = {
         hideValidationMessage: true,
         shouldDisplayTimeZoneWarning: false,
     },
-};
+});
 
-export const CalendarInteraction: Story = {
+export const CalendarInteraction = meta.story({
     tags: ['!dev', '!autodocs'],
-    play: async ({ canvas, userEvent }) => {
+    play: async ({ args, canvas, userEvent }) => {
         const trigger = canvas.getByRole('button', { name: 'Open calendar' });
         await userEvent.click(trigger);
 
         const dialog = await screen.findByRole('dialog', { name: 'Choose date and time' });
         await expect(within(dialog).getByRole('grid')).toBeVisible();
-        const selectedDay = within(dialog).getByRole('gridcell', { selected: true }).querySelector('button');
+        const selectedDay = within(within(dialog).getByRole('gridcell', { selected: true })).getByRole('button');
+        await expect(selectedDay).toHaveAttribute('data-date', '2026-06-13');
         await expect(selectedDay).toHaveFocus();
 
         const dialogRemoved = waitForElementToBeRemoved(dialog);
         await userEvent.keyboard('{Escape}');
         await dialogRemoved;
         await expect(trigger).toHaveFocus();
+        await expect(args.valueChange).not.toHaveBeenCalled();
 
         await userEvent.click(canvas.getByRole('button', { name: 'Clear date' }));
         const input = canvas.getByRole('combobox', { name: 'Deadline' });
         await expect(input).toHaveFocus();
+        await expect(input).toHaveValue('');
+        await expect(args.valueChange).toHaveBeenCalledOnce();
+        await expect(args.valueChange).toHaveBeenCalledWith(undefined);
         await expect(getComputedStyle(input).outlineWidth).toBe('2px');
     },
-};
+});
 
 /** An element marked `tumAetUiDatePickerLabelAddon`, here a help icon that explains the range, follows the label on its line. */
-export const LimitedRange: Story = {
+export const LimitedRange = meta.story({
     args: {
         value: dayjs('2026-06-15T08:30:00'),
         min: dayjs('2026-06-10'),
@@ -102,9 +130,9 @@ export const LimitedRange: Story = {
         await expect(before).toHaveAttribute('aria-disabled', 'true');
         await expect(inside).not.toHaveAttribute('aria-disabled');
     },
-};
+});
 
-export const TimeOnly: Story = {
+export const TimeOnly = meta.story({
     args: {
         ariaLabel: 'Session start',
         labelName: 'Session start',
@@ -127,9 +155,9 @@ export const TimeOnly: Story = {
 
         await expect(field).toHaveValue('10:30');
     },
-};
+});
 
-export const TimeOnlyInvalid: Story = {
+export const TimeOnlyInvalid = meta.story({
     args: {
         ariaLabel: 'Session start',
         labelName: 'Session start',
@@ -143,14 +171,15 @@ export const TimeOnlyInvalid: Story = {
 
         await expect(canvas.getByRole('alert')).toHaveTextContent('Enter a valid time.');
     },
-};
+});
 
-export const InlineTime: Story = {
+export const InlineTime = meta.story({
     args: {
         ariaLabel: 'Session start',
         labelName: 'Session start',
         timeOnly: true,
         inline: true,
+        hideLabelName: true,
     },
     play: async ({ canvas, userEvent }) => {
         // No field to open: the steppers are the control, shown in place.
@@ -161,17 +190,17 @@ export const InlineTime: Story = {
         await userEvent.click(canvas.getByRole('button', { name: 'Increment hour' }));
         await expect(hour).toHaveValue('09');
     },
-};
+});
 
-export const Invalid: Story = {
+export const Invalid = meta.story({
     args: {
         invalid: true,
         value: undefined,
     },
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
     args: {
         disabled: true,
     },
-};
+});

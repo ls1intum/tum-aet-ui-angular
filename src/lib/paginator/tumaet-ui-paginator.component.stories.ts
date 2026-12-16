@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import preview from '../../../.storybook/preview';
 import { useArgs } from 'storybook/preview-api';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 import { TumAetUiPaginatorComponent } from './tumaet-ui-paginator.component';
 
 interface PaginatorStoryArgs {
@@ -12,10 +12,11 @@ interface PaginatorStoryArgs {
     totalRecords: number;
 }
 
-const meta = {
+const meta = preview.meta({
     title: 'Data Display/Paginator',
     component: TumAetUiPaginatorComponent,
     args: {
+        ariaLabel: 'Participants',
         page: 2,
         pageChange: fn(),
         pageSize: 20,
@@ -39,35 +40,73 @@ const meta = {
                 pageSize,
                 pageChange: (nextPage: number) => {
                     updateArgs({ page: nextPage });
-                    args.pageChange(nextPage);
+                    args.pageChange?.(nextPage);
                 },
                 pageSizeChange: (nextPageSize: number) => {
                     updateArgs({ page: 0, pageSize: nextPageSize });
-                    args.pageSizeChange(nextPageSize);
+                    args.pageSizeChange?.(nextPageSize);
                 },
             },
         };
     },
     parameters: {
+        docs: { source: { code: '' } },
         layout: 'padded',
     },
-} satisfies Meta<PaginatorStoryArgs>;
+});
 
-export default meta;
+/** Page indices start at zero. Changing the page size returns to the first result. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component, signal } from '@angular/core';
+import { TumAetUiPaginatorComponent } from '@tumaet/ui-angular/paginator';
 
-type Story = StoryObj<PaginatorStoryArgs>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiPaginatorComponent],
+    template:
+        '<tumaet-ui-paginator ariaLabel="Participants" [totalRecords]="128"' +
+        ' [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)"' +
+        ' (pageSizeChange)="resize($event)" />',
+})
+export class ExampleComponent {
+    readonly page = signal(2);
+    readonly pageSize = signal(20);
 
-export const Default: Story = {};
+    resize(size: number): void {
+        this.pageSize.set(size);
+        this.page.set(0);
+    }
+}`,
+            },
+        },
+    },
+});
 
-export const Empty: Story = {
+export const Empty = meta.story({
     args: {
         page: 0,
         totalRecords: 0,
     },
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    },
     args: {
         disabled: true,
     },
-};
+});
+
+export const AdvancePage = meta.story({
+    tags: ['!dev', '!autodocs', '!manifest'],
+    play: async ({ args, canvas, userEvent }) => {
+        await expect(canvas.getByRole('navigation', { name: 'Participants' })).toBeVisible();
+        await userEvent.click(canvas.getByRole('button', { name: 'Next page' }));
+        await expect(args.pageChange).toHaveBeenCalledWith(3);
+    },
+});

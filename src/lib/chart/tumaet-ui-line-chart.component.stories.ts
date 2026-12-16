@@ -1,11 +1,12 @@
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { componentWrapperDecorator } from '@storybook/angular-vite';
+import preview from '../../../.storybook/preview';
 import { expect, fn } from 'storybook/test';
 
 import { TumAetUiLineChartComponent } from './tumaet-ui-line-chart.component';
 
 const weeks = ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'];
 
-const meta = {
+const meta = preview.meta({
     title: 'Data/Line Chart',
     component: TumAetUiLineChartComponent,
     args: {
@@ -15,39 +16,67 @@ const meta = {
         config: { yAxis: { label: 'Students' }, monotone: true },
     },
     parameters: {
+        docs: { source: { code: '' } },
         layout: 'padded',
     },
-    decorators: [
-        (story) => ({
-            ...story(),
-            template: `<div style="height: 320px">${story().template ?? ''}</div>`,
-        }),
-    ],
-} satisfies Meta<TumAetUiLineChartComponent>;
+    argTypes: {
+        ariaLabel: { control: 'text' },
+        config: { control: false },
+        dataSelect: { control: false },
+        labels: { control: 'object' },
+        series: { control: 'object' },
+    },
+    decorators: [componentWrapperDecorator((story) => `<div style="height: 320px">${story}</div>`)],
+});
 
-export default meta;
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component } from '@angular/core';
+import { TumAetUiLineChartComponent, type TumAetUiLineChartConfig } from '@tumaet/ui-angular/chart';
 
-type Story = StoryObj<TumAetUiLineChartComponent>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiLineChartComponent],
+    template:
+        '<div style="height: 320px">' +
+        '<tumaet-ui-line-chart ariaLabel="Active students" [labels]="labels" [series]="series" [config]="config" />' +
+        '</div>',
+})
+export class ExampleComponent {
+    readonly labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'];
+    readonly series = [{ label: 'Active students', data: [42, 51, 47, 63, 58, 71], color: 'var(--tumaet-ui-primary-color)' }];
+    readonly config: TumAetUiLineChartConfig = { yAxis: { label: 'Students' }, monotone: true };
+}`,
+            },
+        },
+    },
 
-export const Default: Story = {};
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('img', { name: 'Active students' })).toBeVisible();
+    },
+});
 
 /** Interactive points are buttons in the tab order, named by category and value; Enter or Space selects one through `dataSelect`. */
-export const Interactive: Story = {
+export const Interactive = meta.story({
     args: {
         dataSelect: fn(),
         interactive: true,
     },
     play: async ({ args, canvas, userEvent }) => {
         const firstPoint = await canvas.findByRole('button', { name: 'Week 1: 42' });
+        await expect(canvas.getByRole('group', { name: 'Active students' })).toBeVisible();
         await userEvent.tab();
         await expect(firstPoint).toHaveFocus();
 
         await userEvent.keyboard(' ');
         await expect(args.dataSelect).toHaveBeenCalledWith(expect.objectContaining({ seriesIndex: 0, index: 0, label: 'Week 1', value: 42 }));
     },
-};
+});
 
-export const MultipleSeriesWithReferenceLine: Story = {
+export const MultipleSeriesWithReferenceLine = meta.story({
     args: {
         ariaLabel: 'Exercise scores',
         series: [
@@ -61,20 +90,20 @@ export const MultipleSeriesWithReferenceLine: Story = {
             yAxis: { label: 'Score', min: 0, max: 100, tickFormatter: (value) => `${value}%` },
         },
     },
-};
+});
 
-export const WithGaps: Story = {
+export const WithGaps = meta.story({
     args: {
         ariaLabel: 'Submissions with missing weeks',
         series: [{ label: 'Submissions', data: [30, undefined, 55, 60, undefined, 72], color: 'var(--tumaet-ui-primary-color)' }],
         config: { yAxis: { label: 'Submissions' } },
     },
-};
+});
 
-export const SpanningGaps: Story = {
+export const SpanningGaps = meta.story({
     args: {
         ariaLabel: 'Submissions spanning missing weeks',
         series: [{ label: 'Submissions', data: [30, undefined, 55, 60, undefined, 72], color: 'var(--tumaet-ui-primary-color)' }],
         config: { yAxis: { label: 'Submissions' }, spanGaps: true, monotone: true },
     },
-};
+});

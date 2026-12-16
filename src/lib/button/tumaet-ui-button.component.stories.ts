@@ -1,28 +1,14 @@
 import { argsToTemplate } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { faDownload } from '@fortawesome/free-solid-svg-icons';
-import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 import { TumAetUiButtonComponent } from './tumaet-ui-button.component';
-import { TumAetUiButtonSeverity, TumAetUiButtonSize, TumAetUiButtonVariant } from './tumaet-ui-button.variants';
+import type { TumAetUiButtonSeverity, TumAetUiButtonVariant } from './tumaet-ui-button.variants';
 
 const severities: TumAetUiButtonSeverity[] = ['primary', 'secondary', 'success', 'info', 'warn', 'danger', 'contrast'];
 const variants: TumAetUiButtonVariant[] = ['solid', 'outlined', 'text'];
 
-interface ButtonStoryArgs {
-    label: string;
-    severity: TumAetUiButtonSeverity;
-    size: TumAetUiButtonSize;
-    variant: TumAetUiButtonVariant;
-    disabled: boolean;
-    rounded: boolean;
-    loading: boolean;
-    icon: IconProp | undefined;
-    ariaLabel: string | undefined;
-    clicked: (event: MouseEvent) => void;
-}
-
-const meta = {
+const meta = preview.type<{ args: { label: string } }>().meta({
     id: 'actions-button',
     title: 'Actions/Button',
     component: TumAetUiButtonComponent,
@@ -35,10 +21,11 @@ const meta = {
         disabled: false,
         rounded: false,
         loading: false,
-        icon: undefined,
         ariaLabel: undefined,
     },
     argTypes: {
+        label: { control: 'text', description: 'Visible text projected into the button.' },
+        ariaLabel: { control: 'text' },
         severity: {
             control: 'select',
             options: severities,
@@ -67,51 +54,93 @@ const meta = {
         `,
     }),
     parameters: {
+        docs: { source: { code: '' } },
         layout: 'centered',
+        controls: { include: ['label', 'severity', 'size', 'variant', 'disabled', 'rounded', 'loading', 'ariaLabel'] },
     },
-} satisfies Meta<ButtonStoryArgs>;
+});
 
-export default meta;
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component, signal } from '@angular/core';
+import { TumAetUiButtonComponent } from '@tumaet/ui-angular/button';
 
-type Story = StoryObj<ButtonStoryArgs>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiButtonComponent],
+    template:
+        '<tumaet-ui-button (clicked)="goToNextStep()">Continue</tumaet-ui-button>' +
+        '<p role="status">{{ status() }}</p>',
+})
+export class ExampleComponent {
+    readonly status = signal('');
 
-export const Default: Story = {};
+    goToNextStep(): void {
+        this.status.set('Ready for the next step');
+    }
+}`,
+            },
+        },
+    },
+    play: async ({ args, canvas, userEvent }) => {
+        const button = canvas.getByRole('button', { name: 'Continue' });
+        await userEvent.tab();
+        await expect(button).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await expect(args.clicked).toHaveBeenCalledOnce();
+    },
+});
 
-export const Outlined: Story = {
+export const Outlined = meta.story({
     args: {
         variant: 'outlined',
     },
-};
+});
 
-export const Text: Story = {
+export const Text = meta.story({
     args: {
         variant: 'text',
     },
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
     args: {
         disabled: true,
     },
-};
+});
 
-export const Loading: Story = {
+export const Loading = meta.story({
     args: {
         loading: true,
     },
-};
+    play: async ({ canvas }) => {
+        const button = canvas.getByRole('button', { name: 'Continue' });
+        await expect(button).toBeDisabled();
+        await expect(button).toHaveAttribute('aria-busy', 'true');
+    },
+});
 
-export const IconOnly: Story = {
+export const IconOnly = meta.story({
+    render: ({ label, ...args }) => ({
+        props: { ...args, icon: faDownload },
+        template: `<tumaet-ui-button ${argsToTemplate(args)} [icon]="icon" />`,
+    }),
     args: {
         ariaLabel: 'Download results',
-        icon: faDownload,
         label: '',
         rounded: true,
     },
-};
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('button', { name: 'Download results' })).toBeVisible();
+    },
+});
 
 /** Every action family and emphasis level, for comparing the shared light/dark button palette. */
-export const Palette: Story = {
+export const Palette = meta.story({
+    parameters: { controls: { disable: true } },
     render: () => ({
         props: { severities, variants },
         template: `
@@ -126,4 +155,4 @@ export const Palette: Story = {
             </div>
         `,
     }),
-};
+});

@@ -1,0 +1,51 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as Foundations from './foundations.stories';
+import * as Radio from '../lib/radio-button/tumaet-ui-radio-button.component.stories';
+import * as Select from '../lib/select/tumaet-ui-select.component.stories';
+import * as MultiSelect from '../lib/multi-select/tumaet-ui-multi-select.component.stories';
+
+<Meta of={Foundations} name="Choosing controls" />
+
+# Choosing controls
+
+Start with two questions. Can someone choose more than one answer? Do they need to compare all the options at a glance?
+
+## Compare a few answers
+
+Use [Radio Button](./?path=/docs/forms-radio-button--docs) to keep a few mutually exclusive answers visible.
+Here, **Weekly** is a saved preference. Leave the group unselected when you need a fresh decision.
+
+<Canvas of={Radio.Default} meta={Radio} sourceState="none" />
+
+For a compact view switch such as day, week or month, use [Select Button](./?path=/docs/forms-select-button--docs).
+Pressing the selected option clears it by default. Set `[allowEmpty]="false"` to keep a view selected.
+
+## Choose a single value
+
+Use [Select](./?path=/docs/forms-select--docs) when a long list would crowd the page.
+Try the keyboard behavior with this short language list.
+
+<Canvas of={Select.Default} meta={Select} sourceState="none" />
+
+1. Choose **English**. Press Enter to reopen the list, then Down Arrow to highlight **German**.
+2. Press Escape. **English** remains selected.
+3. Press Enter and Down Arrow again, then Tab. This time you select **German** and move on.
+
+With `optionLabel="label"` and `optionValue="code"`, the field displays **German** and writes `de` to the form.
+When refreshing the options, keep the selected language in the list so the field can still display its name.
+
+## Keep several answers
+
+Use [Multi Select](./?path=/docs/forms-multi-select--docs) for several values in one field.
+For a few independent decisions, [Checkbox](./?path=/docs/forms-checkbox--docs) keeps every choice visible.
+
+<Canvas of={MultiSelect.Default} meta={MultiSelect} sourceState="none" />
+
+Tab to **Event types** and press Down Arrow to open the list. Press Space to select **Lectures**,
+then End and Space to select **Exams**. Escape closes the list and keeps both choices.
+
+## Search or select?
+
+- Use [Autocomplete](./?path=/docs/forms-autocomplete--docs) to offer suggestions as someone types.
+- Use a [filterable Select](./?path=/story/forms-select--filterable) to narrow a list of allowed values.
+- Use [Search Field](./?path=/docs/patterns-find-an-exercise--docs) to filter results on the page without requiring a selection.

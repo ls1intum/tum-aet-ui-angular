@@ -1,12 +1,13 @@
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect } from 'storybook/test';
-import { formStoryDecorator } from '../../../.storybook/story-decorators';
+import preview from '../../../.storybook/preview';
+import { formStoryDecorator, storyId } from '../../../.storybook/story-decorators';
 import { TumAetUiInputGroupAddonComponent } from '../input-group/tumaet-ui-input-group-addon.component';
 import { TumAetUiInputGroupComponent } from '../input-group/tumaet-ui-input-group.component';
 import { TumAetUiInputNumberComponent } from './tumaet-ui-input-number.component';
 
-const meta = {
+const meta = preview.meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Forms/Input Number',
     component: TumAetUiInputNumberComponent,
     args: {
@@ -20,25 +21,54 @@ const meta = {
         step: 1,
         useGrouping: true,
     },
+    argTypes: {
+        locale: { control: 'select', options: ['en-US', 'de-DE', 'fr-FR'] },
+        maxFractionDigits: { control: { type: 'number', min: 0, max: 6, step: 1 } },
+        step: { control: { type: 'number', min: 0.1 } },
+    },
     decorators: [formStoryDecorator],
-} satisfies Meta<TumAetUiInputNumberComponent>;
+});
 
-export default meta;
+/** Enter 1234 for a group capacity, then use Arrow Up to add one place. The locale controls the thousands separator. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TumAetUiInputNumberComponent } from '@tumaet/ui-angular/input-number';
 
-type Story = StoryObj<TumAetUiInputNumberComponent>;
+@Component({
+    selector: 'app-example',
+    standalone: true,
+    imports: [FormsModule, TumAetUiInputNumberComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template:
+        '<tumaet-ui-input-number ariaLabel="Capacity" placeholder="Capacity" locale="en-US" [min]="1" ' +
+        '[max]="5000" [showButtons]="true" [fluid]="true" [(ngModel)]="capacity" />',
+})
+export class ExampleComponent {
+    capacity?: number;
+}`,
+            },
+        },
+    },
+});
 
-export const Default: Story = {};
-
-export const FormatsTypedValue: Story = {
+export const FormatsTypedValue = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ canvas, userEvent }) => {
         const input = canvas.getByRole('spinbutton', { name: 'Capacity' });
         await userEvent.type(input, '1234');
         await expect(input).toHaveValue('1,234');
+        await userEvent.keyboard('{ArrowUp}');
+        await expect(input).toHaveValue('1,235');
+        await expect(input).toHaveAttribute('aria-valuenow', '1235');
     },
-};
+});
 
-export const WithAffixes: Story = {
+export const WithAffixes = meta.story({
     args: {
         ariaLabel: 'Repetition frequency',
         max: 48,
@@ -46,36 +76,34 @@ export const WithAffixes: Story = {
         prefix: 'every ',
         suffix: ' week(s)',
     },
-};
+});
 
-export const InInputGroup: Story = {
+export const InInputGroup = meta.story({
     decorators: [
         moduleMetadata({
             imports: [TumAetUiInputGroupComponent, TumAetUiInputGroupAddonComponent],
         }),
     ],
     args: {
-        ariaDescribedBy: 'capacity-help',
         ariaLabel: undefined,
-        inputId: 'grouped-capacity',
         min: 0,
     },
     render: (args) => ({
-        props: args,
+        props: { ...args, fieldId: storyId('grouped-capacity') },
         template: `
-            <label for="grouped-capacity">Capacity</label>
+            <label [for]="fieldId">Capacity</label>
             <tumaet-ui-input-group>
                 <tumaet-ui-input-group-addon>#</tumaet-ui-input-group-addon>
-                <tumaet-ui-input-number ${argsToTemplate(args)} />
+                <tumaet-ui-input-number [inputId]="fieldId" [ariaDescribedBy]="fieldId + '-help'" ${argsToTemplate(args, { exclude: ['inputId', 'ariaDescribedBy'] })} />
                 <tumaet-ui-input-group-addon>places</tumaet-ui-input-group-addon>
             </tumaet-ui-input-group>
-            <small id="capacity-help">Maximum tutorial group size</small>
+            <small [id]="fieldId + '-help'">Maximum tutorial group size</small>
         `,
     }),
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
     args: {
         disabled: true,
     },
-};
+});

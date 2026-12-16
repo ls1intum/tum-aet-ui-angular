@@ -31,6 +31,9 @@ export default definePreview({
         },
         docs: {
             container: ThemedDocsContainer,
+            // Only stories with a standalone Angular recipe offer Show code.
+            canvas: { sourceState: 'none' },
+            source: { type: 'code', language: 'typescript' },
             controls: {
                 sort: 'requiredFirst',
             },

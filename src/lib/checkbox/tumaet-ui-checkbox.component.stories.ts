@@ -1,43 +1,47 @@
 import { argsToTemplate } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fn } from 'storybook/test';
 
-import { inlineControlStoryDecorator } from '../../../.storybook/story-decorators';
+import preview from '../../../.storybook/preview';
+import { inlineControlStoryDecorator, storyId } from '../../../.storybook/story-decorators';
 import { TumAetUiCheckboxChangeEvent, TumAetUiCheckboxComponent } from './tumaet-ui-checkbox.component';
 
 interface CheckboxStoryArgs {
     label: string;
+    inputId?: string;
     checked: boolean;
+    indeterminate: boolean;
     disabled: boolean;
     changed: (event: TumAetUiCheckboxChangeEvent) => void;
     checkedChange: (checked: boolean) => void;
 }
 
-const meta = {
+const meta = preview.meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Forms/Checkbox',
     component: TumAetUiCheckboxComponent,
     args: {
         label: 'Accept the terms and conditions',
         checked: false,
+        indeterminate: false,
         disabled: false,
         changed: fn(),
         checkedChange: fn(),
     },
     argTypes: {
+        inputId: { control: false },
         changed: { control: false },
         checkedChange: { control: false },
     },
     decorators: [inlineControlStoryDecorator],
-    render: (args) => {
+    render: (args: CheckboxStoryArgs) => {
         return {
-            props: { ...args },
+            props: { ...args, fieldId: storyId('terms') },
             template: `
-                <label for="terms">
+                <label [for]="fieldId">
                     <tumaet-ui-checkbox
-                        inputId="terms"
-                        name="terms"
+                        [inputId]="fieldId"
                         [checked]="checked"
-                        ${argsToTemplate(args, { exclude: ['checked', 'label', 'changed'] })}
+                        ${argsToTemplate(args, { exclude: ['checked', 'label', 'changed', 'inputId'] })}
                         (changed)="checked = $event.checked; changed($event)"
                     />
                     {{ label }}
@@ -45,26 +49,66 @@ const meta = {
             `,
         };
     },
-} satisfies Meta<CheckboxStoryArgs>;
+});
 
-export default meta;
+/** Press Space to toggle consent. Bind checked for the current state and listen to changed for user actions. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { TumAetUiCheckboxComponent } from '@tumaet/ui-angular/checkbox';
 
-type Story = StoryObj<CheckboxStoryArgs>;
+@Component({
+    selector: 'app-example',
+    standalone: true,
+    imports: [TumAetUiCheckboxComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template:
+        '<label for="terms"><tumaet-ui-checkbox inputId="terms" [(checked)]="accepted" /> ' +
+        'Accept the terms and conditions</label>',
+})
+export class ExampleComponent {
+    readonly accepted = signal(false);
+}`,
+            },
+        },
+    },
+});
 
-export const Default: Story = {};
+export const KeyboardToggle = meta.story({
+    tags: ['!dev', '!autodocs'],
+    play: async ({ args, canvas, userEvent }) => {
+        const checkbox = canvas.getByRole('checkbox', { name: 'Accept the terms and conditions' });
+        await userEvent.tab();
+        await expect(checkbox).toHaveFocus();
+        await userEvent.keyboard(' ');
+        await expect(checkbox).toBeChecked();
+        await expect(args.checkedChange).toHaveBeenCalledWith(true);
+        await expect(args.changed).toHaveBeenCalledWith(expect.objectContaining({ checked: true }));
+    },
+});
 
-export const Checked: Story = {
+export const Checked = meta.story({
     args: {
         checked: true,
     },
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
     args: {
         checked: true,
         disabled: true,
     },
-};
+    play: async ({ args, canvas, userEvent }) => {
+        const checkbox = canvas.getByRole('checkbox', { name: 'Accept the terms and conditions' });
+        await expect(checkbox).toBeDisabled();
+        await userEvent.click(canvas.getByText('Accept the terms and conditions'));
+        await expect(checkbox).toBeChecked();
+        await expect(args.changed).not.toHaveBeenCalled();
+    },
+});
 
 /**
  * A checkbox stays square beside a label that wraps onto several lines.
@@ -77,23 +121,23 @@ export const Disabled: Story = {
  * <p>
  * The box is measured rather than the host, because the box is what a reader actually sees.
  */
-export const StaysSquareBesideAWrappingLabel: Story = {
+export const StaysSquareBesideAWrappingLabel = meta.story({
     tags: ['!dev', '!autodocs'],
     render: (args) => ({
-        props: { ...args },
+        props: { ...args, fixtureId: storyId('checkbox') },
         template: `
             <div style="width: 420px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                    <tumaet-ui-checkbox inputId="wrap-centered" name="wrap-centered" data-testid="wrap-centered" />
-                    <label for="wrap-centered">Alle Passkeys löschen. Du musst deine Geräte erneut registrieren, bevor du dich das nächste Mal mit einem Passkey anmeldest.</label>
+                    <tumaet-ui-checkbox [inputId]="fixtureId + '-wrap-centered'" [name]="fixtureId + '-wrap-centered'" data-testid="wrap-centered" />
+                    <label [for]="fixtureId + '-wrap-centered'">Alle Passkeys löschen. Du musst deine Geräte erneut registrieren, bevor du dich das nächste Mal mit einem Passkey anmeldest.</label>
                 </div>
                 <div style="display: flex; gap: 8px;">
-                    <tumaet-ui-checkbox inputId="wrap-stretched" name="wrap-stretched" data-testid="wrap-stretched" />
-                    <label for="wrap-stretched">Alle Passkeys löschen. Du musst deine Geräte erneut registrieren, bevor du dich das nächste Mal mit einem Passkey anmeldest.</label>
+                    <tumaet-ui-checkbox [inputId]="fixtureId + '-wrap-stretched'" [name]="fixtureId + '-wrap-stretched'" data-testid="wrap-stretched" />
+                    <label [for]="fixtureId + '-wrap-stretched'">Alle Passkeys löschen. Du musst deine Geräte erneut registrieren, bevor du dich das nächste Mal mit einem Passkey anmeldest.</label>
                 </div>
                 <div style="--tumaet-ui-spacing: initial; display: flex; gap: 8px;">
-                    <tumaet-ui-checkbox inputId="wrap-untokened" name="wrap-untokened" data-testid="wrap-untokened" />
-                    <label for="wrap-untokened">Alle Passkeys löschen. Du musst deine Geräte erneut registrieren, bevor du dich das nächste Mal mit einem Passkey anmeldest.</label>
+                    <tumaet-ui-checkbox [inputId]="fixtureId + '-wrap-untokened'" [name]="fixtureId + '-wrap-untokened'" data-testid="wrap-untokened" />
+                    <label [for]="fixtureId + '-wrap-untokened'">Alle Passkeys löschen. Du musst deine Geräte erneut registrieren, bevor du dich das nächste Mal mit einem Passkey anmeldest.</label>
                 </div>
             </div>
         `,
@@ -106,16 +150,16 @@ export const StaysSquareBesideAWrappingLabel: Story = {
             await expect(box.width, `${id} is square`).toBeCloseTo(box.height, 1);
         }
     },
-};
+});
 
-export const StaysSquareInATightRow: Story = {
+export const StaysSquareInATightRow = meta.story({
     tags: ['!dev', '!autodocs'],
     render: (args) => ({
-        props: { ...args },
+        props: { ...args, fixtureId: storyId('checkbox') },
         template: `
             <div style="display: flex; align-items: center; gap: 8px; width: 120px;">
-                <tumaet-ui-checkbox inputId="tight" name="tight" data-testid="tight-checkbox" />
-                <label for="tight">A label far too long to fit beside the box in this row</label>
+                <tumaet-ui-checkbox [inputId]="fixtureId + '-tight'" [name]="fixtureId + '-tight'" data-testid="tight-checkbox" />
+                <label [for]="fixtureId + '-tight'">A label far too long to fit beside the box in this row</label>
             </div>
         `,
     }),
@@ -126,4 +170,4 @@ export const StaysSquareInATightRow: Story = {
         await expect(width).toBeGreaterThan(0);
         await expect(width).toBeCloseTo(height, 1);
     },
-};
+});

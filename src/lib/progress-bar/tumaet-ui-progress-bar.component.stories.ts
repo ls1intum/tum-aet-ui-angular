@@ -1,8 +1,9 @@
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
 import { TumAetUiProgressBarComponent } from './tumaet-ui-progress-bar.component';
 
-const meta = {
+const meta = preview.meta({
     title: 'Feedback/Progress Bar',
     component: TumAetUiProgressBarComponent,
     args: {
@@ -14,6 +15,7 @@ const meta = {
         unit: '%',
     },
     argTypes: {
+        unit: { control: 'text', if: { arg: 'showValue' } },
         severity: {
             control: 'select',
             options: ['primary', 'success', 'warn', 'danger', 'info'],
@@ -32,31 +34,48 @@ const meta = {
         },
     },
     parameters: {
+        docs: { source: { code: '' } },
         layout: 'padded',
     },
-} satisfies Meta<TumAetUiProgressBarComponent>;
+});
 
-export default meta;
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component } from '@angular/core';
+import { TumAetUiProgressBarComponent } from '@tumaet/ui-angular/progress-bar';
 
-type Story = StoryObj<TumAetUiProgressBarComponent>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiProgressBarComponent],
+    template: '<tumaet-ui-progress-bar ariaLabel="Course completion" [value]="60" />',
+})
+export class ExampleComponent {}`,
+            },
+        },
+    },
+});
 
-export const Default: Story = {};
-
-export const Empty: Story = {
+export const Empty = meta.story({
     args: {
         value: 0,
     },
-};
+});
 
-export const Complete: Story = {
+export const Complete = meta.story({
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('progressbar', { name: 'Course completion' })).toHaveAttribute('aria-valuenow', '100');
+    },
     args: {
         value: 100,
     },
-};
+});
 
-export const Small: Story = {
+export const Small = meta.story({
     args: {
         size: 'small',
         severity: 'success',
     },
-};
+});

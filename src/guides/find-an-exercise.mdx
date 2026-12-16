@@ -1,0 +1,35 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as Exercises from './find-an-exercise.stories';
+
+<Meta of={Exercises} name="Docs" />
+
+# Find an exercise
+
+When a student remembers only part of a title, show the format and status alongside each match
+so they can recognize the exercise without opening it.
+
+<Canvas of={Exercises.Search} sourceState="none" story={{ autoplay: false }} />
+
+## Follow the state changes
+
+1. Type **graph**. The count reads **1 of 3 exercises** and only **Graph traversal** remains.
+2. Add **s**. The message **No matching exercises** replaces the list. You can still edit the query.
+3. Tab to **Clear search** and press Enter. All three exercises return and you can type again immediately.
+4. Type **quiz**. Why is the list empty? **Quiz** is the format of **Sorting algorithms**, and this search checks titles only.
+
+If students also expect to search by format, state that scope in the label and include the format in the filter.
+
+## Build the pattern
+
+- Bind [Search Field](./?path=/docs/forms-search-field--docs) to a string signal with `[(value)]`. The control returns focus to the input after clearing.
+- In the host component, use `computed` to compare lowercase titles with the trimmed, lowercase query.
+- Keep the count in one persistent `role="status"` region outside the conditional list. Let screen readers announce changes while focus stays in the field.
+- Give each [Tag](./?path=/docs/data-display-tag--docs) a status in words, such as **Submitted**.
+- Use [Empty State](./?path=/docs/data-display-empty-state--docs) to suggest a shorter query. If the course has no exercises yet, explain when to expect the first one.
+
+For a server search, debounce requests, discard stale responses and distinguish a failed request from an empty result.
+
+## Check it in your page
+
+Keep a long exercise title and a translated status readable at narrow widths. With a screen reader,
+listen for the changed count once. Check that the input still has a useful name when its placeholder disappears.

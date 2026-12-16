@@ -1,22 +1,13 @@
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fn, screen, waitFor, waitForElementToBeRemoved, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import type { TumAetUiOverlayAlignment, TumAetUiOverlayPlacement } from '../overlay/tumaet-ui-overlay.service';
 import { TumAetUiPopoverTriggerDirective } from './tumaet-ui-popover-trigger.directive';
 import { TumAetUiPopoverComponent, type TumAetUiPopoverOpenOn, type TumAetUiPopoverPaddingOption } from './tumaet-ui-popover.component';
 
-interface PopoverStoryArgs {
-    alignment: TumAetUiOverlayAlignment;
-    ariaLabel: string;
-    openOn: TumAetUiPopoverOpenOn;
-    padding: TumAetUiPopoverPaddingOption;
-    openChange: (open: boolean) => void;
-    placement: TumAetUiOverlayPlacement;
-    triggerLabel: string;
-}
-
-const meta = {
+const meta = preview.type<{ args: { triggerLabel: string } }>().meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Overlays/Popover',
     component: TumAetUiPopoverComponent,
     subcomponents: { PopoverTrigger: TumAetUiPopoverTriggerDirective },
@@ -30,6 +21,8 @@ const meta = {
         triggerLabel: 'More actions',
     },
     argTypes: {
+        openChange: { control: false },
+        triggerLabel: { control: 'text', description: 'Visible text on the button that opens the popover.' },
         alignment: {
             control: 'inline-radio',
             options: ['center', 'start', 'end'] satisfies TumAetUiOverlayAlignment[],
@@ -67,15 +60,37 @@ const meta = {
             </tumaet-ui-popover>
         `,
     }),
-} satisfies Meta<PopoverStoryArgs>;
+});
 
-export default meta;
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component } from '@angular/core';
+import { TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
+import { TumAetUiPopoverComponent, TumAetUiPopoverTriggerDirective } from '@tumaet/ui-angular/popover';
 
-type Story = StoryObj<PopoverStoryArgs>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiButtonDirective, TumAetUiPopoverComponent, TumAetUiPopoverTriggerDirective],
+    template:
+        '<button type="button" tumAetUiButton [tumAetUiPopoverTrigger]="actions">More actions</button>' +
+        '<tumaet-ui-popover #actions ariaLabel="Exercise actions">' +
+        '  <div style="display: grid; gap: 0.5rem;">' +
+        '    <button type="button" tumAetUiButton severity="secondary" variant="outlined">Edit</button>' +
+        '    <button type="button" tumAetUiButton severity="secondary" variant="outlined">Duplicate</button>' +
+        '    <button type="button" tumAetUiButton severity="danger" variant="outlined">Delete</button>' +
+        '  </div>' +
+        '</tumaet-ui-popover>',
+})
+export class ExampleComponent {}`,
+            },
+        },
+    },
+});
 
-export const Default: Story = {};
-
-export const NoPadding: Story = {
+export const NoPadding = meta.story({
     args: {
         ariaLabel: 'No-padding popover',
         padding: 'none',
@@ -94,9 +109,9 @@ export const NoPadding: Story = {
             </tumaet-ui-popover>
         `,
     }),
-};
+});
 
-export const OpensAndTrapsFocus: Story = {
+export const OpensAndTrapsFocus = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ args, canvas, userEvent }) => {
         const trigger = canvas.getByRole('button', { name: 'More actions' });
@@ -106,17 +121,21 @@ export const OpensAndTrapsFocus: Story = {
 
         const panel = await screen.findByRole('dialog', { name: 'Exercise actions' });
         await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-        await expect(panel).toContainElement(document.activeElement as HTMLElement);
+        await expect(panel).toHaveAttribute('aria-modal', 'true');
+        await waitFor(() => expect(panel.contains(panel.ownerDocument.activeElement)).toBe(true));
+        await userEvent.tab();
+        await expect(panel.contains(panel.ownerDocument.activeElement)).toBe(true);
         // Waited for: the panel grows into place from transparent, so it is not yet visible on the frame it opens.
         await waitFor(() => expect(within(panel).getByRole('button', { name: 'Delete' })).toBeVisible());
         await expect(args.openChange).toHaveBeenCalledWith(true);
     },
-};
+});
 
-export const ClosesOnEscape: Story = {
+export const ClosesOnEscape = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ args, canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('button', { name: 'More actions' }));
+        const trigger = canvas.getByRole('button', { name: 'More actions' });
+        await userEvent.click(trigger);
 
         const panel = await screen.findByRole('dialog', { name: 'Exercise actions' });
         const panelRemoved = waitForElementToBeRemoved(panel);
@@ -124,15 +143,16 @@ export const ClosesOnEscape: Story = {
         await panelRemoved;
 
         await expect(args.openChange).toHaveBeenLastCalledWith(false);
-        await expect(canvas.getByRole('button', { name: 'More actions' })).toHaveAttribute('aria-expanded', 'false');
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await waitFor(() => expect(trigger).toHaveFocus());
     },
-};
+});
 
 /**
  * A companion of a trigger that keeps its own click action: the popover opens while the trigger is hovered or
  * focused and does not block the page.
  */
-export const OpensOnHover: Story = {
+export const OpensOnHover = meta.story({
     args: {
         ariaLabel: 'Notification options',
         openOn: 'hover',
@@ -155,6 +175,7 @@ export const OpensOnHover: Story = {
         await expect(trigger).toHaveAttribute('aria-expanded', 'true');
         await expect(args.openChange).toHaveBeenCalledWith(true);
 
+        await expect(panel).not.toHaveAttribute('aria-modal');
         // The pointer may cross onto the panel without the popover closing.
         const option = within(panel).getByRole('button', { name: 'Mute for one hour' });
         await userEvent.hover(option);
@@ -165,4 +186,4 @@ export const OpensOnHover: Story = {
         await panelRemoved;
         await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     },
-};
+});

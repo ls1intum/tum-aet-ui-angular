@@ -1,0 +1,55 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as Foundations from './foundations.stories';
+import * as Dialog from '../lib/dialog/tumaet-ui-dialog.component.stories';
+import * as FormField from '../lib/form-field/tumaet-ui-form-field.component.stories';
+import * as Tabs from '../lib/tabs/tumaet-ui-tabs.component.stories';
+
+<Meta of={Foundations} name="Accessible interaction" />
+
+# Accessible interaction
+
+Try these three examples with just the keyboard. You can practice without signing in or enrolling.
+
+## Identify the login field
+
+Tab to **Login** and start typing `ab12cde`. When the placeholder disappears,
+can you still tell which identifier to use?
+
+<Canvas of={FormField.WithHint} meta={FormField} sourceState="none" />
+
+Keep the label and hint visible. With a screen reader, check that the field has the name **Login**
+and that its description includes the TUM identifier example.
+
+## Back out of enrollment
+
+Tab to **Open confirmation** and press Enter. The dialog title should read **Confirm enrollment**
+and its description should name **Advanced Software Engineering**.
+
+<Canvas of={Dialog.Default} meta={Dialog} sourceState="none" />
+
+Focus starts on **Close**. Use Tab and Shift+Tab to cycle through **Close**, **Cancel** and **Enroll**
+without leaving the dialog. Press Escape to return to **Open confirmation**.
+
+## Find the exercises
+
+Tab to **Overview**. Press End to select **Settings**, then Left Arrow once.
+Can you tell which tab has focus and which panel is still open?
+
+<Canvas of={Tabs.Default} meta={Tabs} sourceState="none" />
+
+**Grading** receives focus even though it’s disabled. **Settings** stays selected
+and **Course settings** remains visible. Press Left Arrow again to select **Exercises**
+and reveal **Exercise list**.
+
+Switch themes and return to the tab list. Press End, then Left Arrow. Can you still follow
+the focus indicator as it moves away from the selected tab?
+
+## In your course page
+
+Repeat the sequence with the real page header, validation messages and course data.
+If the enrollment button disappears after success, move focus to a useful next step,
+such as the link to the course.
+
+See the W3C guidance on [form instructions](https://www.w3.org/WAI/tutorials/forms/instructions/),
+[modal dialogs](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) and
+[keyboard focus and selection](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/).

@@ -7,6 +7,11 @@ import { defineConfig } from 'oxlint';
 
 // Every block of `no-restricted-imports` overrides the rule rather than extending it, so it repeats these paths.
 const baseRestrictedImportPaths = [
+    {
+        name: '@storybook/angular-vite',
+        importNames: ['Meta', 'StoryObj', 'StoryFn'],
+        message: 'Define CSF 4 stories with the shared preview.meta() and meta.story().',
+    },
     { name: 'dayjs', message: "Import from 'dayjs/esm' instead." },
     { name: 'lodash', message: "Import from 'lodash-es' instead." },
     {

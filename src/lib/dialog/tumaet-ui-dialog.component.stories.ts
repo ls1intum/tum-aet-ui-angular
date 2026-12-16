@@ -1,31 +1,14 @@
-import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { useArgs } from 'storybook/preview-api';
-import { expect, fn, screen, waitForElementToBeRemoved, within } from 'storybook/test';
+import { moduleMetadata } from '@storybook/angular-vite';
+import { expect, fn, screen, waitFor, waitForElementToBeRemoved, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
+import { storyId } from '../../../.storybook/story-decorators';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiDialogComponent, type TumAetUiDialogSize } from './tumaet-ui-dialog.component';
 
-interface DialogStoryArgs {
-    ariaDescribedBy: string;
-    cancelLabel: string;
-    closable: boolean;
-    closeOnEscape: boolean;
-    confirmLabel: string;
-    contentPadding: 'default' | 'none';
-    description: string;
-    header: string;
-    hidden: () => void;
-    shown: () => void;
-    openLabel: string;
-    size: TumAetUiDialogSize;
-    visible: boolean;
-}
-
-const meta = {
+const meta = preview.type<{ args: { cancelLabel: string; confirmLabel: string; description: string; openLabel: string } }>().meta({
     title: 'Overlays/Dialog',
     component: TumAetUiDialogComponent,
     args: {
-        ariaDescribedBy: 'enrollment-dialog-description',
         cancelLabel: 'Cancel',
         closable: true,
         closeOnEscape: true,
@@ -39,48 +22,80 @@ const meta = {
         size: 'medium',
         visible: false,
     },
-    argTypes: { contentPadding: { control: 'inline-radio', options: ['default', 'none'] } },
+    parameters: {
+        docs: { source: { code: '' } },
+        controls: { include: ['header', 'description', 'openLabel', 'cancelLabel', 'confirmLabel', 'size', 'contentPadding', 'closable', 'closeOnEscape'] },
+    },
+    argTypes: {
+        size: { control: 'inline-radio', options: ['small', 'medium', 'large', 'full'] satisfies TumAetUiDialogSize[] },
+        contentPadding: { control: 'inline-radio', options: ['default', 'none'] },
+        visible: { control: false },
+        hidden: { control: false },
+        shown: { control: false },
+    },
     decorators: [
         moduleMetadata({
             imports: [TumAetUiButtonDirective],
         }),
     ],
-    render: function Render(args) {
-        const [{ visible }, updateArgs] = useArgs<DialogStoryArgs>();
-        return {
-            props: {
-                ...args,
-                visible,
-                setVisible(this: DialogStoryArgs, nextVisible: boolean) {
-                    this.visible = nextVisible;
-                    updateArgs({ visible: nextVisible });
-                },
+    // Keep visibility on the Angular host so opening a dialog never replaces its focus return target.
+    render: (args) => ({
+        props: { ...args, descriptionId: storyId('enrollment-dialog-description') },
+        template: `
+            <button type="button" tumAetUiButton (click)="visible = true">{{ openLabel }}</button>
+            <tumaet-ui-dialog
+                [(visible)]="visible"
+                [header]="header"
+                [size]="size"
+                [closable]="closable"
+                [closeOnEscape]="closeOnEscape"
+                [contentPadding]="contentPadding"
+                [ariaDescribedBy]="descriptionId"
+                (shown)="shown()"
+                (hidden)="hidden()"
+            >
+                <p [id]="descriptionId">{{ description }}</p>
+                <ng-template #footer>
+                    <button type="button" tumAetUiButton severity="secondary" variant="outlined" (click)="visible = false">{{ cancelLabel }}</button>
+                    <button type="button" tumAetUiButton (click)="visible = false">{{ confirmLabel }}</button>
+                </ng-template>
+            </tumaet-ui-dialog>
+        `,
+    }),
+});
+
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component, signal } from '@angular/core';
+import { TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
+import { TumAetUiDialogComponent } from '@tumaet/ui-angular/dialog';
+
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiButtonDirective, TumAetUiDialogComponent],
+    template:
+        '<button type="button" tumAetUiButton (click)="visible.set(true)">Open confirmation</button>' +
+        '<tumaet-ui-dialog [(visible)]="visible" header="Confirm enrollment" size="medium" [ariaDescribedBy]="descriptionId">' +
+        '  <p [id]="descriptionId">Enroll in Advanced Software Engineering?</p>' +
+        '  <ng-template #footer>' +
+        '    <button type="button" tumAetUiButton severity="secondary" variant="outlined" (click)="visible.set(false)">Cancel</button>' +
+        '    <button type="button" tumAetUiButton (click)="visible.set(false)">Enroll</button>' +
+        '  </ng-template>' +
+        '</tumaet-ui-dialog>',
+})
+export class ExampleComponent {
+    readonly visible = signal(false);
+    readonly descriptionId = 'enrollment-' + crypto.randomUUID();
+}`,
             },
-            template: `
-                <button tumAetUiButton (click)="setVisible(true)">{{ openLabel }}</button>
-                <tumaet-ui-dialog
-                    [visible]="visible"
-                    ${argsToTemplate(args, { exclude: ['cancelLabel', 'confirmLabel', 'description', 'openLabel', 'visible'] })}
-                    (visibleChange)="setVisible($event)"
-                >
-                    <p [id]="ariaDescribedBy">{{ description }}</p>
-                    <ng-template #footer>
-                        <button tumAetUiButton severity="secondary" variant="outlined" (click)="setVisible(false)">{{ cancelLabel }}</button>
-                        <button tumAetUiButton (click)="setVisible(false)">{{ confirmLabel }}</button>
-                    </ng-template>
-                </tumaet-ui-dialog>
-            `,
-        };
+        },
     },
-} satisfies Meta<DialogStoryArgs>;
+});
 
-export default meta;
-
-type Story = StoryObj<DialogStoryArgs>;
-
-export const Default: Story = {};
-
-export const Open: Story = {
+export const Open = meta.story({
     args: {
         visible: true,
     },
@@ -91,9 +106,9 @@ export const Open: Story = {
         await expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus();
         await expect(args.shown).toHaveBeenCalledOnce();
     },
-};
+});
 
-export const ClosesDialog: Story = {
+export const ClosesDialog = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ args, canvas, userEvent }) => {
         const launcher = canvas.getByRole('button', { name: 'Open confirmation' });
@@ -104,15 +119,21 @@ export const ClosesDialog: Story = {
         await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
         await dialogRemoved;
         await expect(args.hidden).toHaveBeenCalledOnce();
-        await expect(canvas.queryByText('Enroll in Advanced Software Engineering?')).not.toBeInTheDocument();
+        await waitFor(() => expect(launcher).toHaveFocus());
+
+        await userEvent.keyboard('{Enter}');
+        const reopened = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
+        await waitFor(() => expect(within(reopened).getByRole('button', { name: 'Close' })).toHaveFocus());
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(reopened).not.toBeInTheDocument());
+        await expect(args.hidden).toHaveBeenCalledTimes(2);
         await expect(launcher).toHaveFocus();
     },
-};
+});
 
-export const RequiredDecision: Story = {
+export const RequiredDecision = meta.story({
     tags: ['!autodocs'],
     args: {
-        ariaDescribedBy: 'assessment-dialog-description',
         closable: false,
         closeOnEscape: false,
         confirmLabel: 'Submit assessment',
@@ -126,14 +147,16 @@ export const RequiredDecision: Story = {
         await userEvent.keyboard('{Escape}');
         await expect(dialog).toBeVisible();
     },
-};
+});
 
 /** An edge-to-edge body uses the same header, footer, focus and dismissal contracts as a padded dialog. */
-export const EdgeToEdge: Story = {
-    args: { contentPadding: 'none', visible: true },
+export const EdgeToEdge = meta.story({
+    args: { contentPadding: 'none', header: 'Course preview' },
+    parameters: { controls: { include: ['header', 'size', 'contentPadding'] } },
     render: (args) => ({
         props: args,
         template: `
+            <button type="button" tumAetUiButton (click)="visible = true">Open illustration</button>
             <tumaet-ui-dialog [(visible)]="visible" [header]="header" [size]="size" [contentPadding]="contentPadding">
                 <div class="tumaet:bg-hover-background tumaet:p-8">Course illustration</div>
                 <ng-template #footer>
@@ -142,8 +165,9 @@ export const EdgeToEdge: Story = {
             </tumaet-ui-dialog>
         `,
     }),
-    play: async ({ userEvent }) => {
-        const dialog = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole('button', { name: 'Open illustration' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Course preview' });
         const illustration = within(dialog).getByText('Course illustration');
         await expect(illustration).toBeVisible();
         const panelBounds = dialog.getBoundingClientRect();
@@ -151,6 +175,6 @@ export const EdgeToEdge: Story = {
         await expect(Math.abs(bodyBounds.left - panelBounds.left)).toBeLessThanOrEqual(2);
         await expect(Math.abs(bodyBounds.right - panelBounds.right)).toBeLessThanOrEqual(2);
         await userEvent.click(within(dialog).getByRole('button', { name: 'Close illustration' }));
-        await expect(dialog).not.toBeInTheDocument();
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
     },
-};
+});

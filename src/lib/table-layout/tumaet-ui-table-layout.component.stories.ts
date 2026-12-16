@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { expect, waitFor } from 'storybook/test';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faFilter, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faFilter } from '@fortawesome/free-solid-svg-icons';
 import { moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiInputDirective } from '../input/tumaet-ui-input.directive';
 import { TumAetUiPaginatorComponent } from '../paginator/tumaet-ui-paginator.component';
@@ -57,42 +58,44 @@ const USERS: ExampleUser[] = Array.from({ length: TOTAL_USERS }, (_, index) => {
         <div style="display: flex; flex-direction: column; height: 520px">
             <tumaet-ui-table-layout
                 [loading]="loading()"
-                [empty]="empty()"
-                emptyTitle="No users yet"
-                emptyDescription="Create the first user or import users from a CSV file."
+                [empty]="!loading() && filtered().length === 0"
+                [emptyTitle]="users().length ? 'No matching users' : 'No users yet'"
+                [emptyDescription]="users().length ? 'Try another name, login or email address.' : 'Load sample users to explore this table.'"
                 fill
             >
                 <div tumAetUiTableToolbar style="display: flex; flex: 1; min-width: 0; align-items: center; gap: 0.5rem">
                     <input
                         tumAetUiInput
                         tumAetUiInputSize="small"
+                        #search
                         type="search"
+                        [value]="query()"
+                        [disabled]="loading()"
+                        (input)="onSearch(search.value)"
                         placeholder="Search users"
                         aria-label="Search users"
                         style="flex: 1; min-width: 4rem; max-width: 18rem"
                     />
                     <span style="flex: 1"></span>
-                    <button tumAetUiButton type="button" size="small" severity="danger" variant="outlined" aria-label="Delete selected users" disabled>
-                        <fa-icon [icon]="faTrash" />
-                        @if (!compact()) {
-                            <span>Delete</span>
-                        }
-                    </button>
-                    <button tumAetUiButton type="button" size="small" severity="secondary" variant="outlined" aria-label="Filter users">
+                    <button
+                        tumAetUiButton
+                        type="button"
+                        size="small"
+                        severity="secondary"
+                        variant="outlined"
+                        aria-label="German speakers only"
+                        [attr.aria-pressed]="germanOnly()"
+                        [disabled]="loading()"
+                        (click)="toggleLanguage()"
+                    >
                         <fa-icon [icon]="faFilter" />
                         @if (!compact()) {
-                            <span>Filter</span>
-                        }
-                    </button>
-                    <button tumAetUiButton type="button" size="small" aria-label="Create user">
-                        <fa-icon [icon]="faPlus" />
-                        @if (!compact()) {
-                            <span>Create user</span>
+                            <span>German speakers only</span>
                         }
                     </button>
                 </div>
 
-                <table tumAetUiTable size="small" [sortField]="sortField()" [sortOrder]="sortOrder()" (sortChange)="onSort($event)" style="min-width: 44rem">
+                <table tumAetUiTable aria-label="Users" size="small" [sortField]="sortField()" [sortOrder]="sortOrder()" (sortChange)="onSort($event)" style="min-width: 44rem">
                     <thead>
                         <tr>
                             <th tumAetUiSortableColumn="id">ID</th>
@@ -117,13 +120,15 @@ const USERS: ExampleUser[] = Array.from({ length: TOTAL_USERS }, (_, index) => {
                     </tbody>
                 </table>
 
-                <button tumAetUiButton tumAetUiTableEmptyLayoutActions type="button" size="small" severity="secondary" variant="outlined">Import users</button>
+                <button tumAetUiButton tumAetUiTableEmptyLayoutActions type="button" size="small" severity="secondary" variant="outlined" (click)="reset(); search.focus()">
+                    {{ users().length ? 'Clear filters' : 'Load sample users' }}
+                </button>
 
                 <tumaet-ui-paginator
                     tumAetUiTableFooter
                     [page]="page()"
                     [pageSize]="pageSize()"
-                    [totalRecords]="total"
+                    [totalRecords]="filtered().length"
                     [disabled]="loading()"
                     (pageChange)="page.set($event)"
                     (pageSizeChange)="onPageSizeChange($event)"
@@ -141,9 +146,14 @@ class TableLayoutExampleComponent {
     readonly empty = input(false);
 
     protected readonly faFilter = faFilter;
-    protected readonly faPlus = faPlus;
-    protected readonly faTrash = faTrash;
-    protected readonly total = TOTAL_USERS;
+    protected readonly users = linkedSignal(() => (this.empty() ? [] : USERS));
+    protected readonly query = signal('');
+    protected readonly germanOnly = signal(false);
+    protected readonly filtered = computed(() => {
+        const term = this.query().trim().toLowerCase();
+        const germanOnly = this.germanOnly();
+        return this.users().filter((user) => (!germanOnly || user.language === 'de') && [user.name, user.login, user.email].some((value) => value.toLowerCase().includes(term)));
+    });
 
     protected readonly page = signal(0);
     protected readonly pageSize = signal(50);
@@ -151,14 +161,27 @@ class TableLayoutExampleComponent {
     protected readonly sortOrder = signal(1);
 
     protected readonly pageRows = computed(() => {
-        if (this.empty()) {
-            return [];
-        }
         const field = this.sortField();
         const order = this.sortOrder();
-        const sorted = [...USERS].sort((a, b) => (a[field] < b[field] ? -1 : a[field] > b[field] ? 1 : 0) * order);
+        const sorted = [...this.filtered()].sort((a, b) => (a[field] < b[field] ? -1 : a[field] > b[field] ? 1 : 0) * order);
         return sorted.slice(this.page() * this.pageSize(), (this.page() + 1) * this.pageSize());
     });
+
+    protected onSearch(term: string): void {
+        this.query.set(term);
+        this.page.set(0);
+    }
+
+    protected toggleLanguage(): void {
+        this.germanOnly.update((selected) => !selected);
+        this.page.set(0);
+    }
+
+    protected reset(): void {
+        this.users.set(USERS);
+        this.germanOnly.set(false);
+        this.onSearch('');
+    }
 
     protected onSort(event: TumAetUiTableSortEvent): void {
         this.sortField.set(event.field as keyof ExampleUser);
@@ -172,15 +195,7 @@ class TableLayoutExampleComponent {
     }
 }
 
-/** The other inputs of the frame are fixed by the example: they keep their API documentation but offer no control. */
-interface TableLayoutStoryArgs extends Pick<TumAetUiTableLayoutComponent, 'fill' | 'striped' | 'emptyTitle' | 'emptyDescription'> {
-    loading: boolean;
-    compact: boolean;
-    empty: boolean;
-    width: string;
-}
-
-const meta = {
+const meta = preview.type<{ args: { compact: boolean; width: string } }>().meta({
     title: 'Data Display/Table Layout',
     component: TumAetUiTableLayoutComponent,
     subcomponents: {
@@ -203,22 +218,79 @@ const meta = {
         template: `<div [style.width]="width" style="max-width: 100%"><tumaet-ui-table-layout-example [loading]="loading" [compact]="compact" [empty]="empty" /></div>`,
     }),
     parameters: {
+        docs: { source: { code: '' } },
         layout: 'padded',
     },
-} satisfies Meta<TableLayoutStoryArgs>;
+});
 
-export default meta;
+/** Search by name, login or email. The toolbar, column headers and footer stay in view as you scroll through results. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component, computed, linkedSignal, signal } from '@angular/core';
+import { TumAetUiInputDirective } from '@tumaet/ui-angular/input';
+import { TumAetUiPaginatorComponent } from '@tumaet/ui-angular/paginator';
+import { TumAetUiTableDirective } from '@tumaet/ui-angular/table-directive';
+import { TumAetUiTableLayoutComponent } from '@tumaet/ui-angular/table-layout';
 
-type Story = StoryObj<TableLayoutStoryArgs>;
-
-/** Toolbar, 30px header and footer stay in view while the body scrolls; sorting and paging work. */
-export const Default: Story = {};
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiTableLayoutComponent, TumAetUiInputDirective, TumAetUiTableDirective, TumAetUiPaginatorComponent],
+    template:
+        '<tumaet-ui-table-layout [empty]="filtered().length === 0" emptyTitle="No matching users">' +
+        '<input tumAetUiTableToolbar tumAetUiInput #search type="search" aria-label="Search users"' +
+        ' (input)="query.set(search.value)" />' +
+        '<table tumAetUiTable aria-label="Users" size="small">' +
+        '<thead><tr><th>Name</th><th>Email</th></tr></thead>' +
+        '<tbody>@for (user of pageRows(); track user.email) {' +
+        '<tr><td>{{ user.name }}</td><td>{{ user.email }}</td></tr>' +
+        '}</tbody>' +
+        '</table>' +
+        '<tumaet-ui-paginator tumAetUiTableFooter [page]="page()" [pageSize]="10" [showRowsPerPage]="false"' +
+        ' [totalRecords]="filtered().length" (pageChange)="page.set($event)" />' +
+        '</tumaet-ui-table-layout>',
+})
+export class ExampleComponent {
+    readonly users = Array.from({ length: 50 }, (_, i) => ({
+        name: 'Participant ' + (i + 1),
+        email: 'participant' + (i + 1) + '@example.org',
+    }));
+    readonly query = signal('');
+    readonly filtered = computed(() => {
+        const term = this.query().trim().toLowerCase();
+        return this.users.filter((user) => user.name.toLowerCase().includes(term) || user.email.includes(term));
+    });
+    readonly page = linkedSignal({ source: this.filtered, computation: () => 0 });
+    readonly pageRows = computed(() => this.filtered().slice(this.page() * 10, (this.page() + 1) * 10));
+}`,
+            },
+        },
+    },
+});
 
 /** Below 28rem the footer shrinks to the total and "page / pages", and the toolbar keeps to icons. */
-export const Phone: Story = { args: { compact: true, width: '390px' } };
+export const Phone = meta.story({ args: { compact: true, width: '390px' } });
 
 /** While rows load, the body is dimmed, the frame is announced as busy and the pager is disabled by the page. */
-export const Loading: Story = { args: { loading: true } };
+export const Loading = meta.story({ args: { loading: true } });
 
 /** A table without rows shows an empty state under its column header, with the wording and actions of the page. */
-export const Empty: Story = { args: { empty: true } };
+export const Empty = meta.story({ args: { empty: true } });
+
+export const RecoverFromEmptySearch = meta.story({
+    tags: ['!dev', '!autodocs', '!manifest'],
+    play: async ({ canvas, userEvent }) => {
+        const search = canvas.getByRole('searchbox', { name: 'Search users' });
+        await userEvent.type(search, 'zzz');
+        const clear = await canvas.findByRole('button', { name: 'Clear filters' });
+        await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
+        await userEvent.click(clear);
+        await waitFor(async () => {
+            await expect(search).toHaveValue('');
+            await expect(search).toHaveFocus();
+            await expect(canvas.getByRole('cell', { name: 'lovelac0' })).toBeVisible();
+        });
+    },
+});

@@ -1,10 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import preview from '../../../.storybook/preview';
 
 import { TumAetUiSkeletonComponent, type TumAetUiSkeletonShape } from './tumaet-ui-skeleton.component';
 
 const shapes: TumAetUiSkeletonShape[] = ['rectangle', 'circle'];
 
-const meta = {
+const meta = preview.meta({
     title: 'Feedback/Skeleton',
     component: TumAetUiSkeletonComponent,
     args: {
@@ -18,21 +18,41 @@ const meta = {
     },
     render: (args) => ({
         props: args,
-        template: `<tumaet-ui-skeleton [shape]="shape" style="width: 12rem; height: 3rem" />`,
+        template: `<div role="status" aria-busy="true" aria-label="Loading results">
+            <tumaet-ui-skeleton [shape]="shape" [style.width]="shape === 'circle' ? '3rem' : '12rem'" style="height: 3rem" />
+        </div>`,
     }),
-} satisfies Meta<TumAetUiSkeletonComponent>;
+    parameters: { docs: { source: { code: '' } } },
+});
 
-export default meta;
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component } from '@angular/core';
+import { TumAetUiSkeletonComponent } from '@tumaet/ui-angular/skeleton';
 
-type Story = StoryObj<TumAetUiSkeletonComponent>;
-
-export const Default: Story = {};
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiSkeletonComponent],
+    template:
+        '<div role="status" aria-busy="true" aria-label="Loading results">' +
+        '<tumaet-ui-skeleton shape="rectangle" style="width: 12rem; height: 3rem" />' +
+        '</div>',
+})
+export class ExampleComponent {}`,
+            },
+        },
+    },
+});
 
 /** Several skeletons sketch the row that is loading; the container announces the busy state. */
-export const ListRow: Story = {
+export const ListRow = meta.story({
+    parameters: { controls: { disable: true } },
     render: () => ({
         template: `
-            <div role="status" aria-busy="true" aria-label="Loading results" style="display: flex; gap: 1rem; align-items: flex-start; width: 24rem">
+            <div role="status" aria-busy="true" aria-label="Loading results" style="display: flex; gap: 1rem; align-items: flex-start; width: min(24rem, 90vw)">
                 <tumaet-ui-skeleton shape="circle" style="width: 2.5rem; height: 2.5rem; flex-shrink: 0" />
                 <div style="display: flex; flex-direction: column; gap: 0.5rem; flex-grow: 1">
                     <tumaet-ui-skeleton style="width: 45%; height: 1rem" />
@@ -42,4 +62,4 @@ export const ListRow: Story = {
             </div>
         `,
     }),
-};
+});

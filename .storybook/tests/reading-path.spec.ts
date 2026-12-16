@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { themes } from 'storybook/theming';
+
+test.use({ colorScheme: 'light' });
+
+test('reaches the pattern from the introduction without losing the selected theme', async ({ page }) => {
+    await page.goto('./?path=/docs/introduction--docs&globals=theme:dark');
+    const docs = page.frameLocator('#storybook-preview-iframe');
+    const example = docs.getByRole('region', { name: 'Course exercises' });
+    await expect(example.getByRole('searchbox', { name: 'Search exercises' })).toHaveValue('');
+    await expect(example.getByRole('listitem')).toHaveCount(3);
+    const link = docs.getByRole('link', { name: 'Explore this pattern' });
+    await link.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/path=\/docs\/patterns-find-an-exercise--docs/);
+    await expect(docs.getByRole('heading', { level: 1, name: 'Find an exercise' })).toBeVisible();
+    await expect(docs.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(example.getByRole('status')).toHaveText('3 of 3 exercises');
+});
+
+test('direct Docs links use the requested theme for prose and live controls', async ({ page }) => {
+    await page.goto('./iframe.html?id=foundations--color-and-type&viewMode=docs&globals=theme:dark');
+    await expect(page.getByRole('heading', { level: 1, name: 'Color and type' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'primary solid', exact: true })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    const background = await page.evaluate((color) => {
+        const sample = document.createElement('span');
+        sample.style.backgroundColor = color;
+        document.body.append(sample);
+        const result = getComputedStyle(sample).backgroundColor;
+        sample.remove();
+        return result;
+    }, themes.dark.appContentBg);
+    await expect(page.locator('.sbdocs-wrapper')).toHaveCSS('background-color', background);
+});
+
+test('each Checkbox label acts on its own example in the assembled Docs page', async ({ page }) => {
+    await page.goto('./iframe.html?id=forms-checkbox--docs&viewMode=docs');
+    const name = 'Accept the terms and conditions';
+    const labels = page.locator('label').filter({ has: page.getByRole('checkbox'), hasText: name });
+    const first = labels.first().getByRole('checkbox');
+    const second = labels.nth(1).getByRole('checkbox');
+    await expect(first).toHaveAccessibleName(name);
+    await expect(second).toHaveAccessibleName(name);
+    await expect(first).not.toBeChecked();
+    await expect(second).toBeEnabled();
+    await expect(second).not.toBeChecked();
+    await labels.nth(1).click();
+    await expect(second).toBeChecked();
+    await expect(first).not.toBeChecked();
+});
+
+// Exercise the same public asset and copy action a reader gets on every generated component page.
+const { entries } = JSON.parse(readFileSync('build/storybook/index.json', 'utf8')) as {
+    entries: Record<string, { type: string; id: string; importPath: string; tags: string[] }>;
+};
+for (const entry of Object.values(entries)) {
+    if (entry.type !== 'docs' || !entry.tags.includes('autodocs') || !entry.importPath.startsWith('./src/lib/')) continue;
+    test(`${entry.id} copies the primary example compiled in the packed app`, async ({ page, context }) => {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        const id = entry.id.split('--')[0];
+        const primary = Object.values(entries).find((story) => story.type === 'story' && story.importPath === entry.importPath);
+        if (!primary) throw new Error(`No primary story in ${entry.importPath}`);
+        const response = await page.request.get(`./services/core/story-docs/${id}.json`);
+        await expect(response).toBeOK();
+        const { components } = await response.json();
+        const { snippet } = components[id].stories[primary.id];
+        expect(snippet).toBeTruthy();
+        await page.goto(`./iframe.html?id=${entry.id}&viewMode=docs`);
+        const showCode = page.getByRole('switch', { name: 'Show code' }).first();
+        await expect(showCode).not.toBeChecked();
+        await showCode.click();
+        await expect(page.getByRole('switch', { name: 'Hide code' }).first()).toBeChecked();
+        await page.getByRole('button', { name: 'Copy code' }).first().click();
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(snippet);
+    });
+}

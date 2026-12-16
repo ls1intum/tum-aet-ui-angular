@@ -1,9 +1,10 @@
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { fn } from 'storybook/test';
+import preview from '../../../.storybook/preview';
+import { computed, signal } from '@angular/core';
+import { expect, fn, waitFor } from 'storybook/test';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiTableComponent } from './tumaet-ui-table.component';
-import { ColumnDef } from './tumaet-ui-table.types';
+import type { ColumnDef, TumAetUiTableQueryEvent } from './tumaet-ui-table.types';
 
 interface Participant {
     id: number;
@@ -22,23 +23,70 @@ const rows: Participant[] = [
     { id: 1, name: 'Ada Lovelace', score: 98, status: 'Submitted' },
     { id: 2, name: 'Grace Hopper', score: 94, status: 'Submitted' },
     { id: 3, name: 'Margaret Hamilton', score: 91, status: 'In review' },
+    ...Array.from({ length: 20 }, (_, i) => ({
+        id: i + 4,
+        name: 'Participant ' + (i + 4),
+        score: 60 + ((i * 13) % 40),
+        status: i % 3 === 0 ? 'In review' : 'Submitted',
+    })),
 ];
 
-const meta = {
+// The host answers each request. Keeping the data in memory makes the example usable offline.
+function createPage(participants: Participant[], pageSize: number, onRequest?: (event: TumAetUiTableQueryEvent) => void) {
+    const query = signal<TumAetUiTableQueryEvent>({ pageIndex: 0, pageSize });
+    const matches = computed(() => {
+        const { searchTerm, sort } = query();
+        const term = searchTerm?.toLowerCase() ?? '';
+        const result = participants.filter((row) => row.name.toLowerCase().includes(term));
+        if (sort) {
+            const direction = sort.direction === 'asc' ? 1 : -1;
+            result.sort((a, b) => direction * (sort.field === 'score' ? a.score - b.score : a.name.localeCompare(b.name)));
+        }
+        return result;
+    });
+    const pageRows = computed(() => {
+        const { pageIndex, pageSize } = query();
+        return matches().slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
+    });
+    return {
+        matches,
+        pageRows,
+        request(event: TumAetUiTableQueryEvent) {
+            query.set(event);
+            onRequest?.(event);
+        },
+    };
+}
+
+const meta = preview.meta({
     title: 'Data Display/Table',
     component: TumAetUiTableComponent<Participant>,
     args: {
         columns,
         dataRequest: fn(),
-        pageSize: 20,
+        pageSize: 10,
         rows,
         striped: true,
-        totalRecords: 128,
+        showSearch: true,
     },
     parameters: {
+        docs: { source: { code: '' } },
         layout: 'padded',
     },
+    render: (args) => ({
+        props: { ...args, ...createPage(args.rows ?? [], Number(args.pageSize), args.dataRequest) },
+        template: `<tumaet-ui-table
+            ${argsToTemplate(args, { exclude: ['rows', 'totalRecords', 'dataRequest', 'rowActions', 'rowHighlighted', 'trackBy'] })}
+            [rows]="pageRows()" [totalRecords]="matches().length" (dataRequest)="request($event)" />`,
+    }),
     argTypes: {
+        rows: { control: false },
+        columns: { control: false },
+        pageSize: { control: 'select', options: [10, 20, 50] },
+        dataRequest: { control: false },
+        totalRecords: { control: false },
+        initialSortField: { control: 'inline-radio', options: ['name', 'score'] },
+        initialSortDirection: { control: 'inline-radio', options: ['asc', 'desc'] },
         rowActions: {
             control: false,
         },
@@ -49,58 +97,104 @@ const meta = {
             control: false,
         },
     },
-} satisfies Meta<TumAetUiTableComponent<Participant>>;
+});
 
-export default meta;
+/** The host answers each `dataRequest` with one page and the full count of matching participants. Try searching for Ada, sorting by score, or advancing a page. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component, signal } from '@angular/core';
+import { TumAetUiTableComponent, type ColumnDef, type TumAetUiTableQueryEvent } from '@tumaet/ui-angular/table';
 
-type Story = StoryObj<TumAetUiTableComponent<Participant>>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiTableComponent],
+    template:
+        '<tumaet-ui-table [rows]="rows()" [columns]="columns" [totalRecords]="total()"' +
+        ' [pageSize]="10" striped (dataRequest)="load($event)" />',
+})
+export class ExampleComponent {
+    readonly participants = [
+        { name: 'Ada Lovelace', score: 98, status: 'Submitted' },
+        { name: 'Grace Hopper', score: 94, status: 'Submitted' },
+        { name: 'Margaret Hamilton', score: 91, status: 'In review' },
+        ...Array.from({ length: 20 }, (_, i) => ({
+            name: 'Participant ' + (i + 4),
+            score: 60 + (i * 13) % 40,
+            status: i % 3 === 0 ? 'In review' : 'Submitted',
+        })),
+    ];
+    readonly columns: ColumnDef<(typeof this.participants)[number]>[] = [
+        { field: 'name', header: 'Participant', sort: true, width: '14rem' },
+        { field: 'score', header: 'Score', sort: true },
+        { field: 'status', header: 'Status', hideBelow: 'sm' },
+    ];
+    readonly rows = signal(this.participants.slice(0, 10));
+    readonly total = signal(this.participants.length);
 
-export const Default: Story = {};
+    load({ pageIndex, pageSize, sort, searchTerm }: TumAetUiTableQueryEvent): void {
+        const term = searchTerm?.toLowerCase() ?? '';
+        const result = this.participants.filter((row) => row.name.toLowerCase().includes(term));
+        if (sort) {
+            const direction = sort.direction === 'asc' ? 1 : -1;
+            result.sort((a, b) => direction * (sort.field === 'score' ? a.score - b.score : a.name.localeCompare(b.name)));
+        }
+        this.total.set(result.length);
+        this.rows.set(result.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize));
+    }
+}`,
+            },
+        },
+    },
+});
 
 /**
  * Row actions get a trailing column with a visually hidden "Actions" header. Controls for the whole table go into the toolbar, next to
  * the search field, with `[tumAetUiTableToolbar]`.
  */
-export const RowActions: Story = {
+export const RowActions = meta.story({
     decorators: [
         moduleMetadata({
             imports: [TumAetUiButtonDirective],
         }),
     ],
     render: (args) => ({
-        props: args,
+        props: { ...args, ...createPage(args.rows ?? [], Number(args.pageSize), args.dataRequest), selected: signal<Participant | undefined>(undefined) },
         template: `
-            <tumaet-ui-table ${argsToTemplate(args, { exclude: ['rowActions', 'rowHighlighted', 'trackBy'] })} [rowActions]="actions">
-                <button tumAetUiButton tumAetUiTableToolbar size="small" severity="secondary" variant="outlined" type="button">Export</button>
+            <tumaet-ui-table ${argsToTemplate(args, { exclude: ['rows', 'totalRecords', 'dataRequest', 'rowActions', 'rowHighlighted', 'trackBy'] })}
+                [rows]="pageRows()" [totalRecords]="matches().length" (dataRequest)="request($event)" [rowActions]="actions">
+                <button tumAetUiButton tumAetUiTableToolbar size="small" severity="secondary" variant="outlined" type="button" [disabled]="!selected()" (click)="selected.set(undefined)">Clear selection</button>
                 <ng-template #actions let-participant>
-                    <button tumAetUiButton size="small" type="button" [attr.aria-label]="'Inspect ' + participant.name">Inspect</button>
+                    <button tumAetUiButton size="small" type="button" (click)="selected.set(participant)" [attr.aria-label]="'Inspect ' + participant.name">Inspect</button>
                 </ng-template>
             </tumaet-ui-table>
+            <p role="status">@if (selected(); as row) { {{ row.name }} · {{ row.score }} points · {{ row.status }} }</p>
         `,
     }),
-};
+});
 
-export const InitiallySorted: Story = {
+export const InitiallySorted = meta.story({
     args: {
         initialSortDirection: 'asc',
         initialSortField: 'name',
     },
-};
+});
 
-export const Loading: Story = {
+export const Loading = meta.story({
     args: {
         loading: true,
     },
-};
+});
 
-export const Empty: Story = {
+export const Empty = meta.story({
     args: {
         rows: [],
-        totalRecords: 0,
     },
-};
+});
 
-export const CompactViewport: Story = {
+export const CompactViewport = meta.story({
     parameters: {
         viewport: {
             options: {
@@ -120,4 +214,19 @@ export const CompactViewport: Story = {
             isRotated: false,
         },
     },
-};
+});
+
+export const SearchFromSecondPage = meta.story({
+    tags: ['!dev', '!autodocs', '!manifest'],
+    play: async ({ args, canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole('button', { name: 'Next page' }));
+        await expect(await canvas.findByRole('cell', { name: 'Participant 11' })).toBeVisible();
+        await userEvent.type(canvas.getByRole('searchbox', { name: 'Search' }), 'Ada');
+        await waitFor(async () => {
+            await expect(args.dataRequest).toHaveBeenLastCalledWith(expect.objectContaining({ pageIndex: 0, searchTerm: 'Ada' }));
+            await expect(canvas.getByRole('cell', { name: 'Ada Lovelace' })).toBeVisible();
+            await expect(canvas.queryByRole('cell', { name: 'Grace Hopper' })).not.toBeInTheDocument();
+            await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
+        });
+    },
+});

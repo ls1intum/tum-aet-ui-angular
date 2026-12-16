@@ -18,7 +18,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing a component and [RELEASI
 - Template classes use the `tumaet:` Tailwind prefix and logical utilities (`ms-2`, not `ml-2`); colours come from tokens.
 - Every public entry point is a component directory listed in the `exports` of `package.json`, with explicit exports in its
   `index.ts`, repeated in `src/public-api.ts`. `pnpm test:rules` checks this.
-- Stories are colocated, use CSF3 with `satisfies Meta<...>`, query by role and name in `play` functions, and never disable
+- Stories are colocated, use CSF 4 with `preview.meta()` and `meta.story()`, query by role and name in `play` functions, and never disable
   accessibility rules to pass. Class JSDoc is the description on the docs page; member JSDoc describes inputs and outputs.
 - Add a line to `CHANGELOG.md` under `Unreleased` for every change a consumer notices.
 

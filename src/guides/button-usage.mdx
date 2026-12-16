@@ -1,0 +1,49 @@
+import { Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as Buttons from '../lib/button/tumaet-ui-button.component.stories';
+import * as Dialog from '../lib/dialog/tumaet-ui-dialog.component.stories';
+
+<Meta of={Buttons} name="Usage" />
+
+# Choose a button or a link
+
+Use a link for **Course details** so students can copy the address or open it in a new tab.
+Use a button for **Enroll** so they can perform the action with Enter or Space.
+
+## Give the next step emphasis
+
+Open the confirmation. The solid **Enroll** button draws attention to the main action.
+The outlined **Cancel** button offers a way out. In this demo, both buttons simply close the dialog.
+
+<Canvas of={Dialog.Default} meta={Dialog} sourceState="none" />
+
+For an irreversible action, name what will be lost. **Delete exercise** makes the consequence clearer than **Yes**.
+
+## Try a label
+
+Change **Continue** to **Submit solution**. Try the `outlined` variant, then turn on `loading`.
+
+<Canvas of={Buttons.Default} />
+
+<Controls of={Buttons.Default} include={['label', 'variant', 'severity', 'size', 'loading', 'disabled']} />
+
+The `label` control belongs to this playground. In Angular, put the text between the
+`<tumaet-ui-button>` tags. **Show code** gives you a standalone example with the initial label
+and a status message. Changes to Controls affect only the preview.
+
+Bind `(clicked)` to your action. A disabled or loading button does not emit it.
+When work finishes, show the result in the page so someone returning to the task can tell what happened.
+
+## When space is tight
+
+<Canvas of={Buttons.IconOnly} sourceState="none" />
+
+The icon button has the accessible name **Download results**. Pass `ariaLabel` to the component
+so the name reaches the inner button. Keep visible words for unfamiliar actions.
+
+## When the native element matters
+
+Apply the [Button Directive](./?path=/docs/actions-button-directive--docs) as `tumAetUiButton` on an existing
+anchor or button. Keep the link’s `href` and use the native button’s `(click)` event.
+Inside a form, set `type="button"` on native buttons that should skip submission. The Angular button component already defaults to this type.
+
+[All Button inputs and events](./?path=/docs/actions-button--docs) · [Compare the palette](./?path=/story/actions-button--palette)

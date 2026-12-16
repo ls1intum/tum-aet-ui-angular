@@ -1,0 +1,54 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as Foundations from './foundations.stories';
+import * as Search from '../lib/search-field/tumaet-ui-search-field.component.stories';
+
+<Meta of={Foundations} name="Words and translation" />
+
+# Words and translation
+
+Label the action **Submit solution**. Once the application accepts the work, show **Submitted**.
+
+<Canvas of={Foundations.StatusLabels} sourceState="none" />
+
+## Write for the moment
+
+- **Before an action**, name the object. “Delete tutorial group” tells the instructor what will disappear.
+- **After an error**, say what to change. “Enter a course title” gives a clearer next step than “Invalid input”.
+- **After an empty search**, keep the query visible. “Try a shorter title or clear the search” offers a way back.
+
+## Translate accessible names
+
+Tab from the search field to the icon button. Its English name is **Clear search**
+(`tumAetUi.searchField.clear`). Press Enter and check that focus returns to the field.
+
+<Canvas of={Search.WithTerm} meta={Search} sourceState="none" />
+
+## Register a translator
+
+The library supplies English defaults. A custom translator replaces them. Implement `TumAetUiTranslator`
+in an injectable class that handles `tumAetUi.*` keys, application keys, interpolation and missing messages.
+For a class named `CourseTranslator`, add this provider to your application configuration.
+
+```ts
+import type { ApplicationConfig } from '@angular/core';
+import { provideTumAetUiTranslator } from '@tumaet/ui-angular/i18n';
+import { CourseTranslator } from './course-translator';
+
+export const appConfig: ApplicationConfig = {
+    providers: [provideTumAetUiTranslator(CourseTranslator)],
+};
+```
+
+Return the translated text from `translate(key, params)`. If users can switch languages,
+update the optional `translationChanges` signal when the catalog changes.
+The separate `locale` signal controls locale-sensitive formatting.
+
+## Check one language change
+
+1. Give [Form Field](./?path=/docs/forms-form-field--docs) a translated label. Pass the same text as `ariaLabel` to the Select inside it.
+2. Switch languages. Check the visible label and the accessible names of the trigger and open list.
+3. Search Field takes translation keys for `ariaLabel` and `placeholder`. Check both translations and the clear button’s name.
+4. In Multi Select, choose more than `maxSelectedLabels` options. Check that `tumAetUi.multiSelect.selected` uses the supplied `count` and the target language’s plural rules.
+5. Check that longer labels and status messages fit on a narrow screen.
+
+A translated date placeholder should still describe the input format the [Date Picker](./?path=/docs/forms-date-picker--docs) accepts.

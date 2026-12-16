@@ -1,7 +1,8 @@
 import { moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 
-import { formStoryDecorator } from '../../../.storybook/story-decorators';
+import { expect } from 'storybook/test';
+import preview from '../../../.storybook/preview';
+import { formStoryDecorator, storyId } from '../../../.storybook/story-decorators';
 import { TumAetUiInputDirective } from '../input/tumaet-ui-input.directive';
 import { TumAetUiInputGroupAddonComponent } from './tumaet-ui-input-group-addon.component';
 import { TumAetUiInputGroupComponent } from './tumaet-ui-input-group.component';
@@ -13,7 +14,8 @@ interface InputGroupStoryArgs {
     suffix: string;
 }
 
-const meta = {
+const meta = preview.meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Forms/Input Group',
     component: TumAetUiInputGroupComponent,
     subcomponents: {
@@ -32,21 +34,48 @@ const meta = {
             imports: [TumAetUiInputDirective, TumAetUiInputGroupAddonComponent],
         }),
     ],
-    render: (args) => ({
-        props: args,
+    render: (args: InputGroupStoryArgs) => ({
+        props: { ...args, fieldId: storyId('budget') },
         template: `
-            <label for="budget">{{ label }}</label>
+            <label [for]="fieldId">{{ label }}</label>
             <tumaet-ui-input-group>
                 <tumaet-ui-input-group-addon>{{ prefix }}</tumaet-ui-input-group-addon>
-                <input id="budget" tumAetUiInput inputmode="decimal" [placeholder]="placeholder" />
-                <tumaet-ui-input-group-addon>{{ suffix }}</tumaet-ui-input-group-addon>
+                <input [tumAetUiInputId]="fieldId" [tumAetUiInputDescribedBy]="fieldId + '-currency'" tumAetUiInput inputmode="decimal" [placeholder]="placeholder" />
+                <tumaet-ui-input-group-addon [id]="fieldId + '-currency'">{{ suffix }}</tumaet-ui-input-group-addon>
             </tumaet-ui-input-group>
         `,
     }),
-} satisfies Meta<InputGroupStoryArgs>;
+});
 
-export default meta;
+/** Currency markers stay outside the editable amount. The suffix also describes the currency to assistive technology. */
+export const Default = meta.story({
+    play: async ({ canvas }) => {
+        const amount = canvas.getByRole('textbox', { name: 'Budget' });
+        await expect(amount).toHaveAccessibleDescription('EUR');
+    },
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { TumAetUiInputGroupComponent, TumAetUiInputGroupAddonComponent } from '@tumaet/ui-angular/input-group';
+import { TumAetUiInputDirective } from '@tumaet/ui-angular/input';
 
-type Story = StoryObj<InputGroupStoryArgs>;
-
-export const Default: Story = {};
+@Component({
+    selector: 'app-example',
+    standalone: true,
+    imports: [TumAetUiInputGroupComponent, TumAetUiInputGroupAddonComponent, TumAetUiInputDirective],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template:
+        '<label for="budget">Budget</label>' +
+        '<tumaet-ui-input-group>' +
+        '<tumaet-ui-input-group-addon>€</tumaet-ui-input-group-addon>' +
+        '<input id="budget" tumAetUiInput inputmode="decimal" placeholder="0" aria-describedby="currency" />' +
+        '<tumaet-ui-input-group-addon id="currency">EUR</tumaet-ui-input-group-addon>' +
+        '</tumaet-ui-input-group>',
+})
+export class ExampleComponent {}`,
+            },
+        },
+    },
+});

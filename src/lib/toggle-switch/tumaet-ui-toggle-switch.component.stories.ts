@@ -1,9 +1,9 @@
 import { FormsModule } from '@angular/forms';
 import { moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 
-import { inlineControlStoryDecorator } from '../../../.storybook/story-decorators';
+import preview from '../../../.storybook/preview';
+import { inlineControlStoryDecorator, storyId } from '../../../.storybook/story-decorators';
 import { TumAetUiToggleSwitchComponent } from './tumaet-ui-toggle-switch.component';
 
 interface ToggleSwitchStoryArgs {
@@ -13,7 +13,8 @@ interface ToggleSwitchStoryArgs {
     changed: (checked: boolean) => void;
 }
 
-const meta = {
+const meta = preview.meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Forms/Toggle Switch',
     component: TumAetUiToggleSwitchComponent,
     args: {
@@ -23,6 +24,9 @@ const meta = {
         changed: fn(),
     },
     argTypes: {
+        inputId: { control: false },
+        ariaLabel: { control: false },
+        ariaLabelledBy: { control: false },
         changed: { control: false },
     },
     decorators: [
@@ -31,38 +35,80 @@ const meta = {
             imports: [FormsModule],
         }),
     ],
-    render: (args) => {
+    render: (args: ToggleSwitchStoryArgs) => {
         return {
-            props: { ...args },
+            props: { ...args, fieldId: storyId('notifications') },
             template: `
-                <span id="notification-label">{{ label }}</span>
-                <tumaet-ui-toggle-switch
-                    inputId="notifications"
-                    aria-labelledby="notification-label"
-                    [(ngModel)]="enabled"
-                    [disabled]="disabled"
-                    (changed)="changed($event)"
-                />
+                <label [for]="fieldId">
+                    {{ label }}
+                    <tumaet-ui-toggle-switch
+                        [inputId]="fieldId"
+                        [(ngModel)]="enabled"
+                        [disabled]="disabled"
+                        (changed)="changed($event)"
+                    />
+                </label>
             `,
         };
     },
-} satisfies Meta<ToggleSwitchStoryArgs>;
+});
 
-export default meta;
+/** Focus the switch and press Space to turn notifications on or off. Bind the setting with ngModel. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TumAetUiToggleSwitchComponent } from '@tumaet/ui-angular/toggle-switch';
 
-type Story = StoryObj<ToggleSwitchStoryArgs>;
+@Component({
+    selector: 'app-example',
+    standalone: true,
+    imports: [FormsModule, TumAetUiToggleSwitchComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template:
+        '<label for="notifications">Email notifications ' +
+        '<tumaet-ui-toggle-switch inputId="notifications" [(ngModel)]="enabled" /></label>',
+})
+export class ExampleComponent {
+    enabled = false;
+}`,
+            },
+        },
+    },
+});
 
-export const Default: Story = {};
+export const KeyboardToggle = meta.story({
+    tags: ['!dev', '!autodocs'],
+    play: async ({ args, canvas, userEvent }) => {
+        const control = canvas.getByRole('switch', { name: 'Email notifications' });
+        await userEvent.tab();
+        await expect(control).toHaveFocus();
+        await userEvent.keyboard(' ');
+        await expect(control).toBeChecked();
+        await expect(args.changed).toHaveBeenCalledWith(true);
+        await userEvent.keyboard(' ');
+        await expect(control).not.toBeChecked();
+        await expect(args.changed).toHaveBeenLastCalledWith(false);
+    },
+});
 
-export const On: Story = {
+export const On = meta.story({
     args: {
         enabled: true,
     },
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
     args: {
         enabled: true,
         disabled: true,
     },
-};
+    play: async ({ canvas }) => {
+        const control = canvas.getByRole('switch', { name: 'Email notifications' });
+        await expect(control).toBeDisabled();
+        await expect(control).toBeChecked();
+    },
+});

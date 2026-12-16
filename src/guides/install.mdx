@@ -1,0 +1,54 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as Introduction from '../introduction.stories';
+import * as Dialog from '../lib/dialog/tumaet-ui-dialog.component.stories';
+
+<Meta of={Introduction} name="Install" />
+
+# Install for Angular
+
+Use this library in a browser application built with the Angular CLI or another build that runs the Angular linker.
+Zone.js is optional. Server-side rendering is unsupported.
+
+## Check the version
+
+Compare your app’s dependencies with the peer requirements of the release you plan to install.
+These commands target the latest release. Keep Angular CDK and Angular Aria at the same version.
+
+```sh
+npm view @tumaet/ui-angular peerDependencies
+npm install @tumaet/ui-angular
+```
+
+## Load the styles
+
+In `angular.json`, append `@tumaet/ui-angular/styles.css` to `projects.<app>.architect.build.options.styles`.
+Keep your existing entries. This example assumes the app already uses `src/styles.css`.
+
+```json
+{
+    "styles": ["src/styles.css", "@tumaet/ui-angular/styles.css"]
+}
+```
+
+The stylesheet includes precompiled component and overlay styles. Built-in controls work without
+Tailwind setup or manual icon registration. If you copy an example that imports its own icon,
+add the icon pack to your app with `npm install @fortawesome/free-solid-svg-icons`.
+
+## Open your first dialog
+
+Press **Open confirmation** and then Escape. Focus should return to the button.
+The enrollment example below does not submit data.
+
+<Canvas of={Dialog.Default} meta={Dialog} />
+
+Open **Show code** and copy the standalone component into your app.
+Add `ExampleComponent` to a parent component’s `imports` and render `<app-example />` in its template.
+The example imports each control from its public entry point, such as `@tumaet/ui-angular/dialog`.
+
+## If the example looks different
+
+- **Missing styles.** Verify that the global stylesheet loads once. Declare reset styles in a lower layer.
+- **Dark page, light dialog.** Set `data-theme="dark"` on the document element. The overlay can sit outside the element that launched it.
+- **Upgrading an existing app.** Check [the migration notes](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CHANGELOG.md) for your version.
+
+Next, [choose a control](./?path=/docs/foundations--choosing-controls) or [adapt the theme](./?path=/docs/foundations--color-and-type).

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { addons, types, useGlobals } from 'storybook/manager-api';
 import { themes } from 'storybook/theming';
 
-const tumAetUiGuideUrl = process.env.STORYBOOK_TUM_AET_UI_GUIDE_URL || 'https://github.com/ls1intum/tum-aet-ui-angular#readme';
+const tumAetUiGuideUrl = process.env.STORYBOOK_TUM_AET_UI_GUIDE_URL || './?path=/docs/introduction--docs';
 
 function managerTheme(theme: unknown) {
     const baseTheme = theme === 'dark' ? themes.dark : theme === 'light' ? themes.light : themes.normal;

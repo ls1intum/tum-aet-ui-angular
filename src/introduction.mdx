@@ -1,14 +1,37 @@
-import { Meta, Subtitle, Title } from '@storybook/addon-docs/blocks';
+import { Canvas, Meta, Subtitle } from '@storybook/addon-docs/blocks';
 import { tumAetUiGuideUrl } from '../.storybook/preview-guide-url';
-import * as IntroductionStories from './introduction.stories';
+import * as Introduction from './introduction.stories';
+import * as Exercises from './guides/find-an-exercise.stories';
 
-<Meta of={IntroductionStories} />
+<Meta of={Introduction} name="Docs" />
 
-<Title />
+# TUM AET UI
 
-<Subtitle>Angular components from the Applied Education Technologies research group at TUM.</Subtitle>
+<Subtitle>Angular components for teaching and learning at TUM.</Subtitle>
 
-TUM AET UI is used by Artemis. Use the sidebar to inspect supported states, controls,
-accessibility results, and generated API documentation. The <a href={tumAetUiGuideUrl} target="_top">README</a> covers
-installation, theming and translations, and <a href="https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CONTRIBUTING.md" target="_top">CONTRIBUTING.md</a>
-the contribution rules and local commands.
+## Find the exercise due soon
+
+Type **graph** in **Search exercises**. Which exercise is due soon?
+Now add an **s**. When the list goes empty, press Tab and then Enter to clear the search.
+
+<Canvas of={Exercises.Search} meta={Exercises} sourceState="none" story={{ autoplay: false }} />
+
+The **Due soon** tag tells you what needs attention even without color.
+Clearing the search brings back all three exercises and puts focus back in the field.
+
+[Explore this pattern](./?path=/docs/patterns-find-an-exercise--docs) · [Install for Angular](./?path=/docs/introduction--install)
+
+## Design a course page
+
+- [Compare selection controls](./?path=/docs/foundations--choosing-controls) for a course language or a set of event types.
+- [Choose a button or a link](./?path=/docs/actions-button--usage) for enrollment and course details.
+- [Try a keyboard walkthrough](./?path=/docs/foundations--accessible-interaction) with a login field, a dialog and tabs.
+- Adapt [color and type](./?path=/docs/foundations--color-and-type) and [words and translation](./?path=/docs/foundations--words-and-translation) to your application.
+
+## About this reference
+
+These examples follow the development build. Check the [release notes](https://github.com/ls1intum/tum-aet-ui-angular/releases)
+for the version installed in your application.
+
+The <a href={tumAetUiGuideUrl} target="_top">package README</a> covers requirements and host integration.
+[Contributing](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CONTRIBUTING.md) explains how to add a story and check it in both themes.

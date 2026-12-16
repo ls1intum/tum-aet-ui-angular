@@ -1,14 +1,11 @@
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import preview from '../.storybook/preview';
 
-const meta = {
+const meta = preview.meta({
+    tags: ['!manifest'],
     title: 'Introduction',
-} satisfies Meta;
+});
 
-export default meta;
-
-type Story = StoryObj<typeof meta>;
-
-export const ThemeContext: Story = {
+export const ThemeContext = meta.story({
     tags: ['!autodocs', '!dev', '!test'],
     render: () => ({ template: '' }),
-};
+});

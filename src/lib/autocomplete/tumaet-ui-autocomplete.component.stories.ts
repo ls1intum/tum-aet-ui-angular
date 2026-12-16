@@ -1,11 +1,12 @@
 import { FormsModule } from '@angular/forms';
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fn, screen, waitForElementToBeRemoved } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 import { formStoryDecorator } from '../../../.storybook/story-decorators';
 import { TumAetUiAutoCompleteComponent } from './tumaet-ui-autocomplete.component';
 
-const meta = {
+const meta = preview.meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Forms/Autocomplete',
     component: TumAetUiAutoCompleteComponent,
     args: {
@@ -33,15 +34,41 @@ const meta = {
             imports: [FormsModule],
         }),
     ],
-} satisfies Meta<TumAetUiAutoCompleteComponent>;
+});
 
-export default meta;
+/** Focus Assignee for the full list. The story uses fixed suggestions and no delay. In a search form, use the requested query to filter the results. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { TumAetUiAutoCompleteComponent } from '@tumaet/ui-angular/autocomplete';
 
-type Story = StoryObj<TumAetUiAutoCompleteComponent>;
+@Component({
+    selector: 'app-example',
+    standalone: true,
+    imports: [TumAetUiAutoCompleteComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template:
+        '<tumaet-ui-autocomplete ariaLabel="Assignee" placeholder="Search people" [completeOnFocus]="true" ' +
+        '[debounceMs]="0" [suggestions]="matches()" (searchRequested)="search($event.query)" />',
+})
+export class ExampleComponent {
+    private readonly people = ['Ada Lovelace', 'Grace Hopper', 'Margaret Hamilton'];
+    readonly matches = signal(this.people);
 
-export const Default: Story = {};
+    search(query: string): void {
+        const term = query.trim().toLowerCase();
+        this.matches.set(this.people.filter(name => name.toLowerCase().includes(term)));
+    }
+}`,
+            },
+        },
+    },
+});
 
-export const SelectsSuggestion: Story = {
+export const SelectsSuggestion = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ args, canvas, userEvent }) => {
         const input = canvas.getByRole('combobox', { name: 'Assignee' });
@@ -56,10 +83,12 @@ export const SelectsSuggestion: Story = {
         await expect(input).toHaveValue('Ada Lovelace');
         await expect(args.optionSelected).toHaveBeenCalledWith({ originalEvent: expect.any(KeyboardEvent), value: 'Ada Lovelace' });
         await listboxRemoved;
+        await expect(input).toHaveFocus();
+        await expect(input).toHaveAttribute('aria-expanded', 'false');
     },
-};
+});
 
-export const NoResults: Story = {
+export const NoResults = meta.story({
     args: {
         suggestions: [],
     },
@@ -68,9 +97,9 @@ export const NoResults: Story = {
         await userEvent.click(canvas.getByRole('combobox', { name: 'Assignee' }));
         await expect(await screen.findByText('No matching people')).toBeVisible();
     },
-};
+});
 
-export const Multiple: Story = {
+export const Multiple = meta.story({
     args: {
         multiple: true,
     },
@@ -81,16 +110,20 @@ export const Multiple: Story = {
         },
         template: `
             <tumaet-ui-autocomplete
-                ${argsToTemplate(args, { exclude: ['multiple'] })}
-                [multiple]="true"
+                ${argsToTemplate(args)}
                 [ngModel]="selected"
             />
         `,
     }),
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
     args: {
         disabled: true,
     },
-};
+    play: async ({ args, canvas }) => {
+        const input = canvas.getByRole('combobox', { name: 'Assignee' });
+        await expect(input).toBeDisabled();
+        await expect(args.searchRequested).not.toHaveBeenCalled();
+    },
+});
