@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 // publint and AreTheTypesWrong are not dependencies of the project: they are fetched on demand with `pnpm dlx` at exactly these
 // versions, so that they stay out of every install (about 46 packages). Bump a version here by hand when a newer tool is wanted.
@@ -32,13 +33,46 @@ await rm(destination, { recursive: true, force: true });
 await mkdir(destination, { recursive: true });
 const [packed] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', destination], { cwd: resolve(root, 'dist-pack'), encoding: 'utf8' }));
 const files = packed.files.map(({ path }) => path);
-const entryFiles = ['.', ...entryPoints].flatMap((subpath) => [manifest.exports[subpath].types.slice(2), manifest.exports[subpath].default.slice(2)]);
+const entries = ['.', ...entryPoints].map((subpath) => ({
+    subpath,
+    source: sourceManifest.exports[subpath],
+    types: manifest.exports[subpath].types.slice(2),
+    runtime: manifest.exports[subpath].default.slice(2),
+}));
+const entryFiles = entries.flatMap(({ types, runtime }) => [types, runtime]);
 for (const required of ['package.json', 'README.md', 'LICENSE', 'styles.css', ...entryFiles]) {
     assert.ok(files.includes(required), `Missing published file: ${required}`);
 }
 for (const path of files) {
     assert.match(path, /^(?:package\.json|README\.md|LICENSE|styles\.css|fesm2022\/[^/]+\.mjs(?:\.map)?|types\/[^/]+\.d\.ts)$/u, `Unexpected published file: ${path}`);
 }
+
+// A subpath can resolve to valid files for the wrong component. Check each published entry against
+// its source barrel, including type-only exports in declarations but excluding them from JavaScript.
+const sources = entries.map(({ source }) => resolve(root, source));
+const program = ts.createProgram([...sources, ...entryFiles.map((file) => resolve(root, 'dist-pack', file))], {
+    allowJs: true,
+    noResolve: true,
+    noLib: true,
+    types: [],
+});
+const checker = program.getTypeChecker();
+function exportNames(file, runtimeOnly = false) {
+    const module = program.getSourceFile(resolve(root, file));
+    assert.ok(module, `Missing entry point: ${file}`);
+    const symbol = checker.getSymbolAtLocation(module);
+    assert.ok(symbol, `Expected an ES module: ${file}`);
+    return checker
+        .getExportsOfModule(symbol)
+        .filter((member) => !runtimeOnly || !member.declarations?.some(ts.isTypeOnlyExportDeclaration))
+        .map((member) => member.name)
+        .sort();
+}
+for (const { subpath, source, types, runtime } of entries) {
+    assert.deepEqual(exportNames('dist-pack/' + types), exportNames(source), `${subpath}: declaration exports differ from ${source}`);
+    assert.deepEqual(exportNames('dist-pack/' + runtime), exportNames(source, true), `${subpath}: JavaScript exports differ from ${source}`);
+}
+
 const tarball = resolve(destination, packed.filename);
 const options = { cwd: root, stdio: 'inherit' };
 execFileSync('pnpm', ['dlx', `publint@${PUBLINT_VERSION}`, '--strict', tarball], options);
