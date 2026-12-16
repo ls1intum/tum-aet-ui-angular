@@ -42,6 +42,7 @@
                     "builder": "@angular/build:unit-test",
                     "options": {
                         "tsConfig": "tsconfig.spec.json",
+                        "polyfills": [],
                         "providersFile": "test-providers.ts",
                         "setupFiles": ["test-setup.ts"],
                         "coverageInclude": ["src/lib/**/*.ts"],

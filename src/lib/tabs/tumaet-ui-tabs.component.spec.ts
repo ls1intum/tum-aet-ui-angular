@@ -11,7 +11,8 @@ import { TumAetUiTabComponent } from './tumaet-ui-tab.component';
 import { TumAetUiTabPanelsComponent } from './tumaet-ui-tab-panels.component';
 import { TumAetUiTabPanelComponent } from './tumaet-ui-tab-panel.component';
 
-const TABS_IMPORTS = [TumAetUiTabsComponent, TumAetUiTabListComponent, TumAetUiTabComponent, TumAetUiTabPanelsComponent, TumAetUiTabPanelComponent];
+const TAB_LIST_IMPORTS = [TumAetUiTabsComponent, TumAetUiTabListComponent, TumAetUiTabComponent];
+const TABS_IMPORTS = [...TAB_LIST_IMPORTS, TumAetUiTabPanelsComponent, TumAetUiTabPanelComponent];
 
 /** Aria reports a broken tab structure, a tab without a panel for example, as a development-mode console warning. */
 function ariaViolations(warn: ReturnType<typeof vi.spyOn>): unknown[][] {
@@ -62,7 +63,6 @@ describe('TumAetUiTabs family', () => {
         fixture = TestBed.createComponent(TabsHostComponent);
         host = fixture.componentInstance;
         element = fixture.nativeElement as HTMLElement;
-        fixture.detectChanges();
         await fixture.whenStable();
     });
 
@@ -78,13 +78,11 @@ describe('TumAetUiTabs family', () => {
 
     async function press(target: HTMLElement, key: string): Promise<void> {
         target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-        fixture.detectChanges();
         await fixture.whenStable();
     }
 
     async function click(target: HTMLElement): Promise<void> {
         target.click();
-        fixture.detectChanges();
         await fixture.whenStable();
     }
 
@@ -139,7 +137,8 @@ describe('TumAetUiTabs family', () => {
         expect(host.changes).not.toContain(4);
         expect(tabs()[3].getAttribute('aria-disabled')).toBe('true');
         expect(tabs()[3].getAttribute('aria-selected')).toBe('false');
-        expect(tabs()[3].classList).toContain('tumaet-ui-tab-disabled');
+        expect(getComputedStyle(tabs()[3]).pointerEvents).toBe('none');
+        expect(getComputedStyle(tabs()[1]).pointerEvents).not.toBe('none');
     });
 
     it('selects the focused tab with ArrowRight / ArrowLeft, wrapping at either end', async () => {
@@ -193,7 +192,6 @@ describe('TumAetUiTabs family', () => {
         list.scrollLeft = 50;
         list.scrollBy = vi.fn();
         list.dispatchEvent(new Event('scroll'));
-        fixture.detectChanges();
         await fixture.whenStable();
 
         expect(scrollButton('start')).not.toBeNull();
@@ -214,7 +212,6 @@ describe('TumAetUiTabs family', () => {
         // Scrolled to the end, only the button at the start remains
         list.scrollLeft = 200;
         list.dispatchEvent(new Event('scroll'));
-        fixture.detectChanges();
         await fixture.whenStable();
         expect(scrollButton('start')).not.toBeNull();
         expect(scrollButton('end')).toBeNull();
@@ -234,7 +231,6 @@ describe('TumAetUiTabs family', () => {
 
     it('reflects an externally changed value (one-way [value] binding)', async () => {
         host.value.set(3);
-        fixture.detectChanges();
         await fixture.whenStable();
 
         expect(tabs()[2].getAttribute('aria-selected')).toBe('true');
@@ -244,7 +240,6 @@ describe('TumAetUiTabs family', () => {
 
     it('selects the first enabled tab when the active value is missing', async () => {
         host.value.set('missing');
-        fixture.detectChanges();
         await fixture.whenStable();
 
         expect(host.value()).toBe(1);
@@ -254,10 +249,8 @@ describe('TumAetUiTabs family', () => {
 
     it('selects the first enabled tab when the active tab becomes disabled', async () => {
         host.value.set(3);
-        fixture.detectChanges();
         await fixture.whenStable();
         host.thirdDisabled.set(true);
-        fixture.detectChanges();
         await fixture.whenStable();
 
         expect(host.value()).toBe(1);
@@ -301,7 +294,6 @@ class StringTabsHostComponent {
 describe('TumAetUiTabs family (string values)', () => {
     it('creates valid, distinct ARIA relationships for string and numeric values', async () => {
         const fixture = TestBed.createComponent(StringTabsHostComponent);
-        fixture.detectChanges();
         await fixture.whenStable();
         const element = fixture.nativeElement as HTMLElement;
         const tabs = fixture.debugElement.queryAll(By.css('tumaet-ui-tab')).map((debug) => debug.nativeElement as HTMLElement);
@@ -316,13 +308,11 @@ describe('TumAetUiTabs family (string values)', () => {
         });
 
         tabs[1].click();
-        fixture.detectChanges();
         await fixture.whenStable();
         expect(fixture.componentInstance.value).toBe(1);
         expect(element.textContent).toContain('Number one panel');
 
         tabs[2].click();
-        fixture.detectChanges();
         await fixture.whenStable();
         expect(fixture.componentInstance.value).toBe('1');
         expect(element.textContent).toContain('String one panel');
@@ -357,7 +347,6 @@ class PanelWithoutTabHostComponent {
 describe('TumAetUiTabs family (panels without a tab)', () => {
     it('shows only the panel of the active value', async () => {
         const fixture = TestBed.createComponent(PanelWithoutTabHostComponent);
-        fixture.detectChanges();
         await fixture.whenStable();
         const panels = () => fixture.debugElement.queryAll(By.css('tumaet-ui-tab-panel [role="tabpanel"]')).map((debug) => debug.nativeElement as HTMLElement);
         const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -368,10 +357,8 @@ describe('TumAetUiTabs family (panels without a tab)', () => {
         expect(text()).not.toContain('Panel String One');
 
         fixture.componentInstance.showTwo.set(true);
-        fixture.detectChanges();
         await fixture.whenStable();
         (fixture.debugElement.queryAll(By.css('tumaet-ui-tab'))[1].nativeElement as HTMLElement).click();
-        fixture.detectChanges();
         await fixture.whenStable();
 
         expect(fixture.componentInstance.value()).toBe(2);
@@ -392,7 +379,7 @@ describe('TumAetUiTabs family (panels without a tab)', () => {
         </tumaet-ui-tabs>
         <p>Showing {{ value() }}</p>
     `,
-    imports: [TumAetUiTabsComponent, TumAetUiTabListComponent, TumAetUiTabComponent],
+    imports: TAB_LIST_IMPORTS,
 })
 class PanellessTabsHostComponent {
     readonly value = signal<number | string>('general');
@@ -403,12 +390,10 @@ describe('TumAetUiTabs family (tabs without panels)', () => {
     it('switches the bound value without reporting a broken tab structure', async () => {
         const warn = vi.spyOn(console, 'warn');
         const fixture = TestBed.createComponent(PanellessTabsHostComponent);
-        fixture.detectChanges();
         await fixture.whenStable();
         const tabs = fixture.debugElement.queryAll(By.css('tumaet-ui-tab')).map((debug) => debug.nativeElement as HTMLElement);
 
         tabs[1].click();
-        fixture.detectChanges();
         await fixture.whenStable();
 
         expect(fixture.componentInstance.value()).toBe('security');
@@ -472,17 +457,11 @@ describe('TumAetUiTabs family (tabs declared with @for / @if)', () => {
         }).compileComponents();
         fixture = TestBed.createComponent(ControlFlowTabsHostComponent);
         host = fixture.componentInstance;
-        fixture.detectChanges();
         await fixture.whenStable();
     });
 
     function tabs(): HTMLElement[] {
         return fixture.debugElement.queryAll(By.css('tumaet-ui-tab')).map((debug) => debug.nativeElement);
-    }
-
-    async function settle(): Promise<void> {
-        fixture.detectChanges();
-        await fixture.whenStable();
     }
 
     it('renders without reporting an error, and does not overwrite the bound value', () => {
@@ -494,7 +473,7 @@ describe('TumAetUiTabs family (tabs declared with @for / @if)', () => {
 
     it('activates a generated tab on click', async () => {
         tabs()[2].click();
-        await settle();
+        await fixture.whenStable();
 
         expect(host.value()).toBe('application');
         expect(tabs()[2].getAttribute('aria-selected')).toBe('true');
@@ -504,7 +483,7 @@ describe('TumAetUiTabs family (tabs declared with @for / @if)', () => {
 
     it('navigates generated tabs with the keyboard', async () => {
         tabs()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-        await settle();
+        await fixture.whenStable();
 
         expect(host.value()).toBe('security');
         expect(document.activeElement).toBe(tabs()[1]);
@@ -512,23 +491,23 @@ describe('TumAetUiTabs family (tabs declared with @for / @if)', () => {
 
     it('picks up a tab added by @if after the first render', async () => {
         host.showExtra.set(true);
-        await settle();
+        await fixture.whenStable();
 
         expect(tabs()).toHaveLength(4);
         expect(errors).toEqual([]);
 
         tabs()[3].click();
-        await settle();
+        await fixture.whenStable();
         expect(host.value()).toBe('extra');
     });
 
     it('falls back to the first remaining tab when the active one is removed', async () => {
         host.value.set('application');
-        await settle();
+        await fixture.whenStable();
         expect(tabs()[2].getAttribute('aria-selected')).toBe('true');
 
         host.tabs.update((tabList) => tabList.filter((tab) => tab.value !== 'application'));
-        await settle();
+        await fixture.whenStable();
 
         expect(tabs()).toHaveLength(2);
         expect(host.value()).toBe('general');
@@ -538,14 +517,14 @@ describe('TumAetUiTabs family (tabs declared with @for / @if)', () => {
 
     it('reorders with the list, so keyboard order follows what is rendered', async () => {
         host.tabs.update((tabList) => [...tabList].reverse());
-        await settle();
+        await fixture.whenStable();
 
         expect(tabs().map((tab) => tab.textContent?.trim())).toEqual(['Application', 'Security', 'General']);
         expect(host.value()).toBe('general');
         expect(tabs()[2].getAttribute('aria-selected')).toBe('true');
 
         tabs()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
-        await settle();
+        await fixture.whenStable();
         expect(host.value()).toBe('security');
         expect(errors).toEqual([]);
     });
@@ -560,7 +539,7 @@ describe('TumAetUiTabs family (tabs declared with @for / @if)', () => {
             </tumaet-ui-tab-list>
         </tumaet-ui-tabs>
     `,
-    imports: TABS_IMPORTS,
+    imports: TAB_LIST_IMPORTS,
 })
 class CompactTabsHostComponent {}
 
@@ -568,7 +547,6 @@ describe('TumAetUiTabs family (appearance)', () => {
     it('shares the size, selected color and surface of the container with its tab list and tabs', async () => {
         await TestBed.configureTestingModule({ imports: [CompactTabsHostComponent] }).compileComponents();
         const fixture = TestBed.createComponent(CompactTabsHostComponent);
-        fixture.detectChanges();
         await fixture.whenStable();
         const element = fixture.nativeElement as HTMLElement;
         const [selected, other] = Array.from(element.querySelectorAll('tumaet-ui-tab'));
@@ -594,7 +572,7 @@ describe('TumAetUiTabs family (appearance)', () => {
             </tumaet-ui-tab-panels>
         </tumaet-ui-tabs>
     `,
-    imports: [TumAetUiTabsComponent, TumAetUiTabListComponent, TumAetUiTabComponent, TumAetUiTabPanelsComponent, TumAetUiTabPanelComponent],
+    imports: TABS_IMPORTS,
 })
 class PreserveContentHostComponent {
     readonly fill = signal(true);
@@ -607,46 +585,46 @@ describe('TumAetUiTabPanelComponent preserveContent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({ imports: [PreserveContentHostComponent] }).compileComponents();
         fixture = TestBed.createComponent(PreserveContentHostComponent);
-        fixture.detectChanges();
+        await fixture.whenStable();
     });
 
     function panel(value: number): HTMLElement {
         return fixture.debugElement.queryAll(By.css('tumaet-ui-tab-panel'))[value - 1].nativeElement as HTMLElement;
     }
 
-    it('destroys an inactive panel by default', () => {
+    it('destroys an inactive panel by default', async () => {
         expect(fixture.debugElement.query(By.css('.discarded'))).toBeNull();
         fixture.componentInstance.value.set(2);
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.css('.discarded'))).not.toBeNull();
         fixture.componentInstance.value.set(1);
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.css('.discarded'))).toBeNull();
     });
 
-    it('keeps the same preserved content after switching away and back', () => {
+    it('keeps the same preserved content after switching away and back', async () => {
         const content = fixture.debugElement.query(By.css('.kept')).nativeElement;
         fixture.componentInstance.value.set(2);
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.css('.kept')).nativeElement).toBe(content);
         fixture.componentInstance.value.set(1);
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.css('.kept')).nativeElement).toBe(content);
     });
 
-    it('keeps the same preserved content when its fill layout changes', () => {
+    it('keeps the same preserved content when its fill layout changes', async () => {
         const content = fixture.debugElement.query(By.css('.kept')).nativeElement;
         fixture.componentInstance.fill.set(false);
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.css('.kept')).nativeElement).toBe(content);
         fixture.componentInstance.fill.set(true);
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.css('.kept')).nativeElement).toBe(content);
     });
 
-    it('takes the preserved panel out of the accessibility tree and out of the tab order while hidden', () => {
+    it('takes the preserved panel out of the accessibility tree and out of the tab order while hidden', async () => {
         fixture.componentInstance.value.set(2);
-        fixture.detectChanges();
+        await fixture.whenStable();
         const preserved = panel(1);
         expect(preserved.hasAttribute('hidden')).toBe(true);
         expect(preserved.hasAttribute('inert')).toBe(true);
@@ -685,7 +663,6 @@ describe('conditional first tab selection', () => {
     it('keeps the bound selection until conditional tabs have registered', async () => {
         await TestBed.configureTestingModule({ imports: [ConditionalFirstTabHostComponent] }).compileComponents();
         const fixture = TestBed.createComponent(ConditionalFirstTabHostComponent);
-        fixture.detectChanges();
         await fixture.whenStable();
 
         expect(fixture.componentInstance.value()).toBe('design');
