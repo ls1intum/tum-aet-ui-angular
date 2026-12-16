@@ -20,13 +20,13 @@ const meta = preview.meta({
     argTypes: {
         sortChange: { control: false },
         sortField: { control: 'inline-radio', options: ['name', 'score'] },
-        defaultSortOrder: { control: 'inline-radio', options: [1, -1] },
+        defaultSortOrder: { control: { type: 'inline-radio', labels: { 1: 'Ascending', '-1': 'Descending' } }, options: [1, -1] },
         size: {
             control: 'inline-radio',
             options: ['small', 'normal', 'large'],
         },
         sortOrder: {
-            control: 'inline-radio',
+            control: { type: 'inline-radio', labels: { 1: 'Ascending', '-1': 'Descending' } },
             options: [1, -1],
         },
     },
@@ -90,6 +90,7 @@ const meta = preview.meta({
     },
 });
 
+/** Select Participant or Score to sort, then select it again to reverse the order. The example reorders its rows on `sortChange`. */
 export const Default = meta.story({
     parameters: {
         docs: {

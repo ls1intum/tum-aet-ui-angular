@@ -91,3 +91,21 @@ body {
     align-self: center;
     min-inline-size: 0;
 }
+
+/* Contain wide API tables in their own scroll area, including Controls embedded in MDX. */
+.sbdocs-content {
+    min-inline-size: 0;
+}
+
+.sbdocs-content :is(h2, h3, p, li) > code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.sbdocs-content :is(h2, h3) {
+    overflow-wrap: anywhere;
+}
+
+.sbdocs-content div:has(> div > .docblock-argstable) {
+    overflow-x: auto;
+}

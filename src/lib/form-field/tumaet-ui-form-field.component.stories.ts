@@ -36,7 +36,7 @@ const meta = preview.meta({
     }),
 });
 
-/** The label belongs to the field. Bind required on the input as well as the field so the browser knows when a value is mandatory. */
+/** Wrap one input and set `label` on the field. The field connects the label to the input automatically. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -62,10 +62,12 @@ export class ExampleComponent {}`,
     },
 });
 
+/** Set `required` on the field for the visible marker and on the input for browser validation and assistive technology. */
 export const Required = meta.story({
     args: { required: true },
 });
 
+/** Use `hint` for guidance that should stay visible as the user types. The hint also describes the input to screen readers. */
 export const WithHint = meta.story({
     args: { hint: 'Your TUM identifier, for example ab12cde.' },
     play: async ({ canvas }) => {
@@ -73,6 +75,7 @@ export const WithHint = meta.story({
     },
 });
 
+/** When `invalid` is true, the field marks the input invalid and replaces the hint with the error message. */
 export const Invalid = meta.story({
     args: { invalid: true, required: true },
     play: async ({ canvas }) => {
@@ -83,7 +86,7 @@ export const Invalid = meta.story({
     },
 });
 
-/** The field supplies the label target. Use its text for the popup name too. */
+/** Clicking the label focuses the select. Pass the same text to `ariaLabel` to name the list of options. */
 export const WrappingASelect = meta.story({
     args: { label: 'Language', error: 'Pick a language' },
     play: async ({ canvas, userEvent }) => {

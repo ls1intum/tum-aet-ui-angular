@@ -45,17 +45,20 @@ const MIN_PANEL_WIDTH_PX = 192;
 let nextMultiSelectId = 0;
 
 /**
- * ControlValueAccessor that chooses any number of values from a listbox overlay. The value is an array of the chosen
- * options (or of their `optionValue` property); the panel stays open while options are toggled, and a backdrop closes
- * it on outside clicks.
+ * Let users choose any number of options in one dropdown. For a short list that should stay visible, give each
+ * option its own checkbox.
  *
- * The trigger is a `div` with `role="combobox"` rather than a `button`, so that a projected `#selectedItems` template
- * may hold interactive content of its own (a chip with a remove button, say). Keys pressed in such content stay with it, but a
- * click bubbles to the trigger and toggles the panel, so stop its propagation.
+ * The listbox overlay stays open as users toggle options. Clicking the backdrop closes it. The `ControlValueAccessor`
+ * writes an array of selected options to the form, or an array of their `optionValue` properties.
  *
- * Content projection slots, matched by template reference name:
- * - `<ng-template #option let-option let-selected="selected">`: replaces the label of an option row.
- * - `<ng-template #selectedItems let-options>`: replaces the summary inside the trigger; `$implicit` is the array of chosen options.
+ * Project templates by reference name to customize the list and trigger.
+ *
+ * - `<ng-template #option let-option let-selected="selected">` replaces an option's label.
+ * - `<ng-template #selectedItems let-options>` replaces the trigger summary. `$implicit` holds the selected options.
+ *
+ * The trigger is a `div` with `role="combobox"` so `#selectedItems` can contain interactive controls such as
+ * a chip's remove `button`. These controls handle their own keystrokes. Stop click propagation on them to keep
+ * clicks from toggling the panel.
  */
 @Component({
     selector: 'tumaet-ui-multi-select',

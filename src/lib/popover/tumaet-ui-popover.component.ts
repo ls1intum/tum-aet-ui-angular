@@ -22,21 +22,24 @@ export type TumAetUiPopoverPaddingOption = 'default' | 'none';
 export type TumAetUiPopoverOpenOn = 'click' | 'hover';
 
 /**
- * Anchored panel for rich or interactive content, opened via {@link TumAetUiPopoverTriggerDirective}. Use the
- * tooltip instead for a short, non-interactive hint.
+ * Anchor rich content or interactive controls to a trigger with `tumAetUiPopoverTrigger`.
+ * For a short, non-interactive hint, choose `tumAetUiTooltip`.
  *
- * Built on the shared overlay substrate, so it inherits collision-aware positioning with a flipped fallback.
- * Renders nothing inline: the projected content is captured in an `ng-template` and portaled on open.
+ * Name the panel with `ariaLabel`. The popover captures projected content in an `ng-template` and renders it only
+ * in the shared overlay when opened. The overlay can flip to the opposite side if space is tight.
  *
- * With `openOn="click"` (the default) the popover is modal: it closes on backdrop click and Escape, and traps then
- * restores focus.
+ * With `openOn="click"` (the default), the modal panel traps focus and restores it to the trigger on close.
+ * Press Escape or click the backdrop to dismiss it.
  *
- * With `openOn="hover"` it is a non-modal companion of its trigger, for a few secondary controls next to an element
- * that keeps its own click action. It opens when the pointer enters the trigger or the trigger receives focus, and
- * stays open while the pointer or the focus is on the trigger or the panel. It closes shortly after both left, on
- * Escape and on a click anywhere else. Opened by touch, it stays until one of the latter two. There is no backdrop and no focus trap: Tab moves from the trigger into the
- * panel, and Tab at the end of the panel continues with the element after the trigger. A touch device has no hover,
- * so there the popover opens once the trigger is tapped and thereby focused; make sure the trigger is focusable.
+ * Choose `openOn="hover"` for secondary controls when the trigger has its own click action. Pointer entry or focus
+ * on the trigger opens a non-modal panel without a backdrop or focus trap. It stays open while the pointer or keyboard
+ * focus is on the trigger or panel and closes shortly after both leave.
+ *
+ * Tab moves from the trigger into the panel. Tabbing past the last control closes the panel and moves focus to the
+ * element after the trigger. Escape or a click outside the trigger and panel also closes it.
+ *
+ * On touchscreens, tapping the trigger opens the hover panel. It stays open until the user taps elsewhere,
+ * presses Escape or tabs out of the panel. Make the trigger focusable so keyboard users can reach the same controls.
  */
 @Component({
     selector: 'tumaet-ui-popover',
@@ -57,7 +60,7 @@ export class TumAetUiPopoverComponent implements OnDestroy {
     readonly alignment = input<TumAetUiOverlayAlignment>('center');
     /** `none` removes the inner spacing of the panel, for content that brings its own, such as sections with dividers. */
     readonly padding = input<TumAetUiPopoverPaddingOption>('default');
-    /** What opens the popover through {@link TumAetUiPopoverTriggerDirective}; see the class description. */
+    /** Choose which interaction opens the popover on the trigger. */
     readonly openOn = input<TumAetUiPopoverOpenOn>('click');
     /** Accessible name announced for the role="dialog" panel. Required: a dialog must have a name. */
     readonly ariaLabel = input.required<string>();

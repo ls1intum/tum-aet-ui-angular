@@ -4,7 +4,8 @@ import { TumAetUiTagComponent } from '../lib/tag/tumaet-ui-tag.component';
 
 const meta = preview.meta({
     tags: ['!manifest'],
-    title: 'Foundations',
+    id: 'foundations',
+    title: 'Guides/Foundations',
     decorators: [moduleMetadata({ imports: [TumAetUiTagComponent] })],
 });
 

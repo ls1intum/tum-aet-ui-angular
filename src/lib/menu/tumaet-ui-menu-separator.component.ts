@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 /**
- * A line between two sets of entries in a {@link TumAetUiMenuComponent}.
+ * Divide entries in a {@link TumAetUiMenuComponent} with a line. For a visible label, choose `tumaet-ui-menu-group`.
  *
- * It is announced as a separator and is not an entry: the arrow keys, Home, End and typeahead skip it.
+ * Screen readers announce the separator. Arrow keys, Home, End and typeahead skip it.
  *
  * ```html
  * <tumaet-ui-menu>

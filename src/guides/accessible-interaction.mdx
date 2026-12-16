@@ -8,48 +8,43 @@ import * as Tabs from '../lib/tabs/tumaet-ui-tabs.component.stories';
 
 # Accessible interaction
 
-Try these three examples with just the keyboard. You can practice without signing in or enrolling.
+Keep instructions visible while people type, give them a way back when a dialog opens, and make it clear where the next keystroke will land.
 
-## Identify the login field
+## Keep the login example in view
 
-Tab to **Login** and start typing `ab12cde`. When the placeholder disappears,
-can you still tell which identifier to use?
+The placeholder disappears with the first character. Keep the example **ab12cde** in the hint so students can still check the format as they type.
 
 <Canvas of={FormField.WithHint} meta={FormField} sourceState="none" />
 
-Keep the label and hint visible. With a screen reader, check that the field has the name **Login**
-and that its description includes the TUM identifier example.
+[Form Field](./?path=/docs/forms-form-field--docs) gives the input its name, **Login**, and uses the hint as its accessible description.
+When `invalid` is true, the [error takes the hint’s place](./?path=/story/forms-form-field--invalid).
+If the format is wrong, repeat the example in the error. “Enter your TUM identifier, for example ab12cde.”
 
-## Back out of enrollment
+For a required field, set `required` on both the wrapper and the input. The wrapper draws the asterisk. The input tells the browser the value is required.
 
-Tab to **Open confirmation** and press Enter. The dialog title should read **Confirm enrollment**
-and its description should name **Advanced Software Engineering**.
+## Return focus after a dialog closes
 
-<Canvas of={Dialog.Default} meta={Dialog} sourceState="none" />
+The [Dialog](./?path=/docs/overlays-dialog--docs) title **Confirm enrollment** names the decision.
+Its description names the course, **Advanced Software Engineering**. This example won’t enroll you.
 
-Focus starts on **Close**. Use Tab and Shift+Tab to cycle through **Close**, **Cancel** and **Enroll**
-without leaving the dialog. Press Escape to return to **Open confirmation**.
+<Canvas of={Dialog.Default} meta={Dialog} />
 
-## Find the exercises
+Focus starts on **Close**. Tab and Shift+Tab cycle through **Close**, **Cancel** and **Enroll**.
+Escape closes the dialog and returns focus to **Open confirmation**.
 
-Tab to **Overview**. Press End to select **Settings**, then Left Arrow once.
-Can you tell which tab has focus and which panel is still open?
+Keep the opener on the page while the dialog is open. If enrollment replaces the opener with a link to the course, move focus to that link.
 
-<Canvas of={Tabs.Default} meta={Tabs} sourceState="none" />
+## Show focus and selection separately
 
-**Grading** receives focus even though it’s disabled. **Settings** stays selected
-and **Course settings** remains visible. Press Left Arrow again to select **Exercises**
-and reveal **Exercise list**.
+In [Tabs](./?path=/docs/navigation-tabs--docs), the selected tab tells you which panel is open.
+The focus outline tells you which tab receives the next key. They can differ when a tab is disabled.
 
-Switch themes and return to the tab list. Press End, then Left Arrow. Can you still follow
-the focus indicator as it moves away from the selected tab?
+<Canvas of={Tabs.Default} meta={Tabs} />
 
-## In your course page
+With focus on **Overview**, **End** selects **Settings**. **Left Arrow** moves focus to **Grading**.
+A screen reader can announce that grading is unavailable while **Course settings** stays open.
+Another **Left Arrow** selects **Exercises** and opens **Exercise list**.
 
-Repeat the sequence with the real page header, validation messages and course data.
-If the enrollment button disappears after success, move focus to a useful next step,
-such as the link to the course.
-
-See the W3C guidance on [form instructions](https://www.w3.org/WAI/tutorials/forms/instructions/),
+The W3C covers [form instructions](https://www.w3.org/WAI/tutorials/forms/instructions/),
 [modal dialogs](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) and
 [keyboard focus and selection](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/).

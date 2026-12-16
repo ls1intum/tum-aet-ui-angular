@@ -2,8 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
 
 /**
- * Round portrait of a person that shows their initials when there is no `imageUrl` or the image fails to load. It is an image named
- * after the person; set `decorative` where the name is shown beside it, so a screen reader does not announce the person twice.
+ * Identify a person with a round portrait. If `imageUrl` is missing or the image fails to load, the avatar shows initials
+ * from `name`.
+ *
+ * Screen readers announce the avatar as an image with the person's name. Set `decorative` when the name appears beside
+ * the portrait to avoid announcing it twice.
  */
 @Component({
     selector: 'tumaet-ui-avatar',

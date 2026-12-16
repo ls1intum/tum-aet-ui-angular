@@ -7,7 +7,8 @@ import { TumAetUiBarChartComponent } from './tumaet-ui-bar-chart.component';
 const scoreBuckets = ['[0, 20)', '[20, 40)', '[40, 60)', '[60, 80)', '[80, 100]'];
 
 const meta = preview.meta({
-    title: 'Data/Bar Chart',
+    id: 'data-bar-chart',
+    title: 'Charts/Bar Chart',
     component: TumAetUiBarChartComponent,
     args: {
         ariaLabel: 'Score distribution',
@@ -33,6 +34,7 @@ const meta = preview.meta({
     decorators: [componentWrapperDecorator((story) => `<div style="height: 320px">${story}</div>`)],
 });
 
+/** Match each score range in `labels` to the student count at the same index in `series[0].data`. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -67,7 +69,7 @@ export class ExampleComponent {
     },
 });
 
-/** Interactive bars are buttons in the tab order, named by category and value; Enter or Space selects one through `dataSelect`. */
+/** Set `interactive` to let readers tab to each bar. Enter or Space emits `dataSelect` with the score range and student count. */
 export const Interactive = meta.story({
     args: {
         dataSelect: fn(),
@@ -84,17 +86,21 @@ export const Interactive = meta.story({
     },
 });
 
+/** Format the exercise completion rates with `dataLabels.formatter` to show percentages on the bars. `percentScale` adds the axis units. */
 export const WithDataLabels = meta.story({
     args: {
+        ariaLabel: 'Completion rate by exercise',
+        labels: ['Sorting', 'Trees', 'Graphs', 'Hashing', 'Matching'],
         config: {
             percentScale: true,
             dataLabels: { formatter: (value) => `${value}%` },
             tooltip: { label: (item) => `${item.value}%` },
         },
-        series: [{ label: 'Share', data: [8, 15, 34, 51, 22], color: 'var(--tumaet-ui-primary-color)' }],
+        series: [{ label: 'Completion rate', data: [8, 15, 34, 51, 22], color: 'var(--tumaet-ui-primary-color)' }],
     },
 });
 
+/** Stack the test cases to compare how much each contributes to the total weight with and without a bonus. */
 export const StackedHorizontal = meta.story({
     args: {
         ariaLabel: 'Test case weights',
@@ -114,6 +120,7 @@ export const StackedHorizontal = meta.story({
     },
 });
 
+/** Give each semester its own series to compare scores side by side. Select a semester in the legend to hide or restore it. */
 export const GroupedSeries = meta.story({
     args: {
         ariaLabel: 'Average score per exercise type',
@@ -126,6 +133,7 @@ export const GroupedSeries = meta.story({
     },
 });
 
+/** As the chart narrows, long exercise names rotate or shorten to fit the available space. */
 export const ManyCategories = meta.story({
     args: {
         ariaLabel: 'Submissions per exercise',

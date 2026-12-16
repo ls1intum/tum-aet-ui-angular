@@ -65,13 +65,17 @@ function unlockPageScroll(): void {
 }
 
 /**
- * Modal dialog whose open state is bound to `visible`, for a focused task or decision on top of the page.
+ * Focus attention on a task or decision in a modal dialog. Bind `visible` to control it from a template.
+ * To open a component from code, choose `TumAetUiDialogService`.
  *
- * Project the body as content, and optionally an `<ng-template #header>` that replaces the `header` text and an
- * `<ng-template #footer>` for the actions. The dialog needs an accessible name from `header`, a header template or
- * `ariaLabel`, and throws when it opens without one. While open it traps focus and keeps the page behind it from
- * scrolling; on closing it returns focus to the element that had it. To open a component as a dialog from code, use
- * `TumAetUiDialogService`.
+ * Project the body directly. An optional `<ng-template #header>` replaces the `header` text, and an optional
+ * `<ng-template #footer>` holds the actions.
+ *
+ * Give the dialog an accessible name through a visible `header`, a header template or `ariaLabel`. If the header is
+ * hidden, supply `ariaLabel`. Opening a dialog without a name throws an error.
+ *
+ * The dialog traps focus and prevents the page behind it from scrolling. Closing it restores focus to the previously
+ * focused element.
  */
 @Component({
     selector: 'tumaet-ui-dialog',

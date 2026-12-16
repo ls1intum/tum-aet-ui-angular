@@ -4,12 +4,11 @@ import { TUM_AET_UI_MENU_TRIGGER } from './tumaet-ui-menu-trigger.directive';
 import { TumAetUiMenuItemDirective } from './tumaet-ui-menu-item.directive';
 
 /**
- * Menu surface for a list of actions, opened by {@link TumAetUiMenuTriggerDirective} and filled with
- * `[tumAetUiMenuItem]` entries.
+ * Offer a list of commands or navigation links. For rich content or controls beyond menu entries, choose
+ * `tumaet-ui-popover`.
  *
- * The roles, roving focus, arrow-key and Home/End navigation, typeahead, and closing on Escape or once an entry runs
- * come from the Angular Aria menu; this component owns the surface styling. Declare it inside the `ng-template` the
- * trigger points at, so nothing renders until the menu opens:
+ * Place the menu in the `ng-template` referenced by `tumAetUiMenuTrigger` and mark entries with
+ * `[tumAetUiMenuItem]`. Nothing renders until the menu opens.
  *
  * ```html
  * <button [tumAetUiMenuTrigger]="actions">Actions</button>
@@ -21,10 +20,11 @@ import { TumAetUiMenuItemDirective } from './tumaet-ui-menu-item.directive';
  * </ng-template>
  * ```
  *
- * Structure a longer menu with `tumaet-ui-menu-separator` between sets of entries and `tumaet-ui-menu-group` for a set
- * with a visible label; neither is an entry, so keyboard navigation and typeahead pass over them.
+ * The component styles the menu surface. Angular Aria supplies roles, roving focus, arrow-key navigation, Home, End
+ * and typeahead. The menu closes on Escape or when the user chooses an entry.
  *
- * Use `tumaet-ui-popover` instead for rich or non-action content: a menu is for commands and navigation.
+ * Separate sets of entries with `tumaet-ui-menu-separator` or give a set a visible label with `tumaet-ui-menu-group`.
+ * Keyboard navigation and typeahead skip both the separators and the labels.
  */
 @Component({
     selector: 'tumaet-ui-menu',

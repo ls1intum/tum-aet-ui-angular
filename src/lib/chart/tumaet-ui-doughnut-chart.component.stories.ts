@@ -5,7 +5,8 @@ import preview from '../../../.storybook/preview';
 import { TumAetUiDoughnutChartComponent } from './tumaet-ui-doughnut-chart.component';
 
 const meta = preview.meta({
-    title: 'Data/Doughnut Chart',
+    id: 'data-doughnut-chart',
+    title: 'Charts/Doughnut Chart',
     component: TumAetUiDoughnutChartComponent,
     args: {
         ariaLabel: 'Assessment progress',
@@ -27,6 +28,7 @@ const meta = preview.meta({
     decorators: [componentWrapperDecorator((story) => `<div style="height: 300px">${story}</div>`)],
 });
 
+/** Select a status in the legend to hide its slice. The remaining statuses expand to fill the ring. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -64,18 +66,21 @@ export class ExampleComponent {
     },
 });
 
+/** Set `arcWidth` to 1 to fill the center. A legend below the pie leaves more horizontal space for the chart. */
 export const Pie = meta.story({
     args: {
         config: { arcWidth: 1, legend: { position: 'bottom' } },
     },
 });
 
+/** Set `arcWidth` to 0.5 for a ring that extends halfway from the outer edge to the center. */
 export const ThickRing = meta.story({
     args: {
         config: { arcWidth: 0.5, legend: { position: 'right' } },
     },
 });
 
+/** A single positive value fills the ring. To show partial completion, include the remaining amount as a second value. */
 export const SingleValue = meta.story({
     args: {
         ariaLabel: 'Course completion',

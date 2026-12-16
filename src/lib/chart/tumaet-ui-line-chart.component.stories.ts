@@ -7,7 +7,8 @@ import { TumAetUiLineChartComponent } from './tumaet-ui-line-chart.component';
 const weeks = ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'];
 
 const meta = preview.meta({
-    title: 'Data/Line Chart',
+    id: 'data-line-chart',
+    title: 'Charts/Line Chart',
     component: TumAetUiLineChartComponent,
     args: {
         ariaLabel: 'Active students',
@@ -29,6 +30,7 @@ const meta = preview.meta({
     decorators: [componentWrapperDecorator((story) => `<div style="height: 320px">${story}</div>`)],
 });
 
+/** Set `monotone` to smooth the line between weekly counts without introducing extra peaks or dips. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -59,7 +61,7 @@ export class ExampleComponent {
     },
 });
 
-/** Interactive points are buttons in the tab order, named by category and value; Enter or Space selects one through `dataSelect`. */
+/** Set `interactive` to let readers tab between weekly counts. Enter or Space emits `dataSelect` with the week and its value. */
 export const Interactive = meta.story({
     args: {
         dataSelect: fn(),
@@ -76,6 +78,7 @@ export const Interactive = meta.story({
     },
 });
 
+/** Mark the course average with `referenceLine` to draw a dashed benchmark that stays out of the legend and tooltips. */
 export const MultipleSeriesWithReferenceLine = meta.story({
     args: {
         ariaLabel: 'Exercise scores',
@@ -92,6 +95,7 @@ export const MultipleSeriesWithReferenceLine = meta.story({
     },
 });
 
+/** Use `undefined` for weeks without measurements. The line breaks at each missing week so it cannot be mistaken for a zero count. */
 export const WithGaps = meta.story({
     args: {
         ariaLabel: 'Submissions with missing weeks',
@@ -100,6 +104,7 @@ export const WithGaps = meta.story({
     },
 });
 
+/** Set `spanGaps` to connect known values across missing weeks. Only weeks with measurements get a point. */
 export const SpanningGaps = meta.story({
     args: {
         ariaLabel: 'Submissions spanning missing weeks',

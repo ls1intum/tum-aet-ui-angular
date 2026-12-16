@@ -47,12 +47,13 @@ interface BarView {
 let nextBarChartId = 0;
 
 /**
- * Bar chart rendered as inline SVG, for comparing values across categories. Several series are grouped side by side, or stacked
- * with `config.stacked`; `config.horizontal` lays the bars sideways.
+ * Compare values across categories. Multiple series appear side by side by default. Set `config.stacked` to stack
+ * them or `config.horizontal` to draw horizontal bars.
  *
- * The chart fills its parent, so give the parent or the chart a height. Every label is a real `<text>` node that can be selected
- * and copied, colors may be CSS custom properties that follow theme switches without a re-render, and a visually hidden table lists
- * every value for assistive technology.
+ * Give the chart or its parent a height. The inline SVG fills the parent, and each label is a `<text>` node that users
+ * can select and copy. CSS custom properties let colors follow theme changes without a new render.
+ *
+ * A visually hidden table lists every value for assistive technology.
  */
 @Component({
     selector: 'tumaet-ui-bar-chart',

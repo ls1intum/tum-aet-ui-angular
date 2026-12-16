@@ -24,7 +24,7 @@ const meta = preview.type<{ args: { label: string } }>().meta({
         ariaLabel: undefined,
     },
     argTypes: {
-        label: { control: 'text', description: 'Visible text projected into the button.' },
+        label: { control: 'text', description: 'Text placed between the button tags.' },
         ariaLabel: { control: 'text' },
         severity: {
             control: 'select',
@@ -60,6 +60,7 @@ const meta = preview.type<{ args: { label: string } }>().meta({
     },
 });
 
+/** Use a solid button for the main action. Handle `clicked` to advance a step, or set `type="submit"` to submit a form. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -94,24 +95,28 @@ export class ExampleComponent {
     },
 });
 
+/** An outline keeps a secondary action visible beside a solid primary button. */
 export const Outlined = meta.story({
     args: {
         variant: 'outlined',
     },
 });
 
+/** Use `variant="text"` for a less prominent action, such as cancelling an edit. */
 export const Text = meta.story({
     args: {
         variant: 'text',
     },
 });
 
+/** Disable Continue while a required step is incomplete. The button skips keyboard focus and emits no `clicked` event. */
 export const Disabled = meta.story({
     args: {
         disabled: true,
     },
 });
 
+/** While a request is pending, `loading` shows a spinner, marks the button busy and prevents repeat clicks. */
 export const Loading = meta.story({
     args: {
         loading: true,
@@ -123,7 +128,9 @@ export const Loading = meta.story({
     },
 });
 
+/** Give an icon-only button an `ariaLabel` that names the action, such as “Download results”. */
 export const IconOnly = meta.story({
+    parameters: { controls: { exclude: ['label'] } },
     render: ({ label, ...args }) => ({
         props: { ...args, icon: faDownload },
         template: `<tumaet-ui-button ${argsToTemplate(args)} [icon]="icon" />`,
@@ -138,7 +145,7 @@ export const IconOnly = meta.story({
     },
 });
 
-/** Every action family and emphasis level, for comparing the shared light/dark button palette. */
+/** Compare each `severity` across the solid, outlined and text variants. Switch themes to see how the colors adapt. */
 export const Palette = meta.story({
     parameters: { controls: { disable: true } },
     render: () => ({

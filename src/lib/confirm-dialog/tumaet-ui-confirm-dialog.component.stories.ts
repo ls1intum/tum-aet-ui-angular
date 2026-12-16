@@ -62,6 +62,7 @@ const meta = preview.meta({
     }),
 });
 
+/** Run the deletion in `accept`. Cancel, Escape and the close button all call `reject`. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -114,14 +115,8 @@ export const AcceptsDecision = meta.story({
     },
 });
 
+/** Use `details` to show how many students and sessions are affected. Keep the warning in `message` so screen readers announce it. */
 export const WithDetails = meta.story({
-    parameters: {
-        docs: {
-            description: {
-                story: 'A details template shows structured content, such as what the action affects, below the message. The message alone stays the accessible description, so keep it a complete sentence.',
-            },
-        },
-    },
     render: (args) => ({ props: args, template: '<tumaet-ui-confirm-dialog-story [key]="key" [withDetails]="true" />' }),
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(canvas.getByRole('button', { name: 'Delete tutorial group' }));

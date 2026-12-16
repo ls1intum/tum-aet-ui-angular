@@ -47,6 +47,7 @@ const meta = preview.type<{ args: { disabled: boolean; wrap: boolean } }>().meta
     },
 });
 
+/** Opening a question closes the previous answer. The arrow keys can still reach the disabled archive question, but it stays closed. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -77,6 +78,7 @@ export class ExampleComponent {}`,
     },
 });
 
+/** Set `multiExpandable` to keep several answers open for comparison. */
 export const MultiExpandable = meta.story({
     args: {
         multiExpandable: true,

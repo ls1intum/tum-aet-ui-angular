@@ -8,44 +8,44 @@ import * as MultiSelect from '../lib/multi-select/tumaet-ui-multi-select.compone
 
 # Choosing controls
 
-Start with two questions. Can someone choose more than one answer? Do they need to compare all the options at a glance?
+Keep short lists visible so people can compare the options. Use a dropdown when the list would crowd the page.
 
-## Compare a few answers
+- **One answer** — [Radio Button](./?path=/docs/forms-radio-button--docs) shows every option. [Select](./?path=/docs/forms-select--docs) shows the current choice.
+- **Several answers** — [Checkbox](./?path=/docs/forms-checkbox--docs) gives each option its own control. [Multi Select](./?path=/docs/forms-multi-select--docs) collects the choices in one field.
+- **An immediate change** — [Toggle Switch](./?path=/docs/forms-toggle-switch--docs) turns a setting on or off. [Select Button](./?path=/docs/forms-select-button--docs) switches between views such as day, week and month.
 
-Use [Radio Button](./?path=/docs/forms-radio-button--docs) to keep a few mutually exclusive answers visible.
-Here, **Weekly** is a saved preference. Leave the group unselected when you need a fresh decision.
+## Compare a few choices
 
-<Canvas of={Radio.Default} meta={Radio} sourceState="none" />
+**Daily**, **Weekly** and **Never** are mutually exclusive. Group the radio buttons under one question or label and give them the same `name`.
+Here **Weekly** is already selected. Leave the group empty when the student needs to make an explicit choice.
 
-For a compact view switch such as day, week or month, use [Select Button](./?path=/docs/forms-select-button--docs).
-Pressing the selected option clears it by default. Set `[allowEmpty]="false"` to keep a view selected.
+<Canvas of={Radio.Default} meta={Radio} />
 
-## Choose a single value
+For a view switch that must always have a selection, give Select Button an initial value and set `[allowEmpty]="false"`.
+By default, pressing the active button again clears it.
 
-Use [Select](./?path=/docs/forms-select--docs) when a long list would crowd the page.
-Try the keyboard behavior with this short language list.
+## Store one value from a list
 
-<Canvas of={Select.Default} meta={Select} sourceState="none" />
+A student chooses **German**. The form stores `de`. Select reads the name from `optionLabel="label"` and the value from `optionValue="code"`.
 
-1. Choose **English**. Press Enter to reopen the list, then Down Arrow to highlight **German**.
-2. Press Escape. **English** remains selected.
-3. Press Enter and Down Arrow again, then Tab. This time you select **German** and move on.
+<Canvas of={Select.Default} meta={Select} />
 
-With `optionLabel="label"` and `optionValue="code"`, the field displays **German** and writes `de` to the form.
-When refreshing the options, keep the selected language in the list so the field can still display its name.
+With **English** selected and **German** highlighted in the open list, **Escape** keeps English.
+**Enter** chooses German. **Tab** chooses German and moves focus on.
 
-## Keep several answers
+When [loading options from a server](./?path=/story/forms-select--server-search), keep the selected option in `options` so Select can still display its name.
 
-Use [Multi Select](./?path=/docs/forms-multi-select--docs) for several values in one field.
-For a few independent decisions, [Checkbox](./?path=/docs/forms-checkbox--docs) keeps every choice visible.
+## Keep several values in one field
 
-<Canvas of={MultiSelect.Default} meta={MultiSelect} sourceState="none" />
+A student can include both **Lectures** and **Exams** in the calendar.
+Multi Select keeps the list open between choices and writes an array of codes to the form, such as `['lectures', 'exams']`.
 
-Tab to **Event types** and press Down Arrow to open the list. Press Space to select **Lectures**,
-then End and Space to select **Exams**. Escape closes the list and keeps both choices.
+<Canvas of={MultiSelect.Default} meta={MultiSelect} />
 
-## Search or select?
+**Space** toggles the highlighted option immediately. **Escape** closes the list and keeps those changes.
 
-- Use [Autocomplete](./?path=/docs/forms-autocomplete--docs) to offer suggestions as someone types.
-- Use a [filterable Select](./?path=/story/forms-select--filterable) to narrow a list of allowed values.
-- Use [Search Field](./?path=/docs/patterns-find-an-exercise--docs) to filter results on the page without requiring a selection.
+## Decide what typing should do
+
+- **Narrow the allowed choices.** A [filterable Select](./?path=/story/forms-select--filterable) lets someone type part of a language name and choose a match.
+- **Offer suggestions.** In single-value [Autocomplete](./?path=/docs/forms-autocomplete--docs), the form holds the typed text until someone picks a suggestion. The selected item then becomes the value.
+- **Filter a page.** [Search Field](./?path=/docs/forms-search-field--docs) exposes the query through `[(value)]`. The [exercise list](./?path=/docs/patterns-find-an-exercise--docs) updates as the student types.

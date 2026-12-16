@@ -34,6 +34,7 @@ const meta = preview.type<{ args: { tumAetUiTooltip: string; tumAetUiTooltipPlac
     }),
 });
 
+/** Hover over Export or focus it with the keyboard to learn the file format. Escape dismisses the hint without moving focus. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -54,6 +55,7 @@ export class ExampleComponent {}`,
     },
 });
 
+/** While the hint is visible, `aria-describedby` links the Export button to the tooltip text. */
 export const Open = meta.story({
     tags: ['!autodocs'],
     play: async ({ canvas, userEvent }) => {

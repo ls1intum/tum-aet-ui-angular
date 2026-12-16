@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { themes } from 'storybook/theming';
 
 test.use({ colorScheme: 'light' });
@@ -70,10 +70,63 @@ test('each Checkbox label acts on its own example in the assembled Docs page', a
     await expect(second).toHaveAccessibleName(name);
     await expect(first).not.toBeChecked();
     await expect(second).toBeEnabled();
-    await expect(second).not.toBeChecked();
-    await labels.nth(1).click();
     await expect(second).toBeChecked();
+    await labels.nth(1).click();
+    await expect(second).not.toBeChecked();
     await expect(first).not.toBeChecked();
+});
+
+// Compare the rendered reference with Angular's binding names, independently
+// of the story controls. A playground argument can look just like an input.
+async function checkBindings(page: Page, id: string) {
+    const response = await page.request.get(`./services/core/docgen/${id}.json`);
+    await expect(response).toBeOK();
+    const { angularComponentMeta, subcomponents } = (await response.json()).components[id];
+    const { inputs, outputs, name } = angularComponentMeta;
+    const bindings = page.getByRole('region', { name: 'Angular bindings' });
+    if (inputs.length || outputs.length) {
+        const table = bindings.getByRole('table').first();
+        await expect(bindings.getByRole('heading', { name, level: 3 })).toBeVisible();
+        const names = table.locator('tbody tr > td:first-child:not([colspan])');
+        await expect.poll(async () => (await names.allTextContents()).map((value) => value.replace(/\*$/, '')).sort()).toEqual([...inputs, ...outputs].sort());
+    } else if (subcomponents) {
+        await expect(bindings.getByRole('table').first()).toBeVisible();
+    }
+}
+
+test('Button Controls update the example independently of the API and variants', async ({ page }) => {
+    await page.goto('./iframe.html?id=actions-button--docs&viewMode=docs');
+    const label = page
+        .getByRole('row')
+        .filter({ has: page.getByRole('cell', { name: 'label', exact: true }) })
+        .getByRole('textbox');
+    await label.fill('Submit solution');
+    await expect(page.getByRole('button', { name: 'Submit solution', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Angular bindings' }).getByText('clicked', { exact: true })).toBeVisible();
+});
+
+test('Controls include renamed arguments and optional settings with no initial value', async ({ page }) => {
+    await page.goto('./iframe.html?id=forms-toggle-switch--docs&viewMode=docs');
+    await expect(page.getByRole('cell', { name: 'Initially on', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'label', exact: true })).toBeVisible();
+    await page.goto('./iframe.html?id=forms-search-field--docs&viewMode=docs');
+    await expect(
+        page
+            .getByRole('row')
+            .filter({ has: page.getByRole('cell', { name: 'size', exact: true }) })
+            .getByRole('radio')
+            .first(),
+    ).toBeVisible();
+});
+
+test('the Menu reference documents each binding on the directive that owns it', async ({ page }) => {
+    await page.goto('./iframe.html?id=navigation-menu--docs&viewMode=docs');
+    const trigger = page.getByRole('region', { name: 'TumAetUiMenuTriggerDirective' });
+    const item = page.getByRole('region', { name: 'TumAetUiMenuItemDirective' });
+    await expect(trigger.getByRole('cell', { name: 'menuOpened', exact: true })).toBeVisible();
+    await expect(item.getByRole('cell', { name: 'triggered', exact: true })).toBeVisible();
+    await expect(trigger.getByRole('cell', { name: 'triggered', exact: true })).toHaveCount(0);
 });
 
 // Exercise the same public asset and copy action a reader gets on every generated component page.
@@ -82,7 +135,7 @@ const { entries } = JSON.parse(readFileSync('build/storybook/index.json', 'utf8'
 };
 for (const entry of Object.values(entries)) {
     if (entry.type !== 'docs' || !entry.tags.includes('autodocs') || !entry.importPath.startsWith('./src/lib/')) continue;
-    test(`${entry.id} copies the primary example compiled in the packed app`, async ({ page, context }) => {
+    test(`${entry.id} documents Angular bindings and copies the packed consumer example`, async ({ page, context }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         const id = entry.id.split('--')[0];
         const primary = Object.values(entries).find((story) => story.type === 'story' && story.importPath === entry.importPath);
@@ -93,11 +146,15 @@ for (const entry of Object.values(entries)) {
         const { snippet } = components[id].stories[primary.id];
         expect(snippet).toBeTruthy();
         await page.goto(`./iframe.html?id=${entry.id}&viewMode=docs`);
-        const showCode = page.getByRole('switch', { name: 'Show code' }).first();
+        await checkBindings(page, id);
+        const showCode = page.getByRole('switch', { name: 'Show code' });
+        await expect(showCode).toHaveCount(1);
         await expect(showCode).not.toBeChecked();
         await showCode.click();
         await expect(page.getByRole('switch', { name: 'Hide code' }).first()).toBeChecked();
         await page.getByRole('button', { name: 'Copy code' }).first().click();
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(snippet);
+        await page.setViewportSize({ width: 360, height: 800 });
+        await expect.poll(() => page.locator('html').evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1);
     });
 }

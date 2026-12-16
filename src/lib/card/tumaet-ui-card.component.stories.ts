@@ -14,8 +14,8 @@ const meta = preview.type<{ args: { body: string; footer: string } }>().meta({
         footer: 'Updated a few seconds ago',
     },
     argTypes: {
-        body: { control: 'text', description: 'Projected content below the title.' },
-        footer: { control: 'text', description: 'Supporting text in the tumAetUiCardFooter slot.' },
+        body: { control: 'text', description: 'Body text below the title and subtitle.' },
+        footer: { control: 'text', description: 'Supporting text in the `tumAetUiCardFooter` slot.' },
     },
     render: ({ body, footer, ...componentArgs }) => ({
         props: { ...componentArgs, body, footer },
@@ -28,6 +28,7 @@ const meta = preview.type<{ args: { body: string; footer: string } }>().meta({
     }),
 });
 
+/** Place the progress summary in the card body and mark the update time with `tumAetUiCardFooter` to keep it below the summary. */
 export const Default = meta.story({
     parameters: {
         docs: {

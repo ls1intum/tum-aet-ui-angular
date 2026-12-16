@@ -25,8 +25,10 @@ const meta = preview.meta({
         disabled: false,
     },
     argTypes: {
+        tumAetUiInputId: { control: false },
+        tumAetUiInputDescribedBy: { control: false },
         tumAetUiInputSize: {
-            control: 'inline-radio',
+            control: { type: 'inline-radio', labels: { undefined: 'Default' } },
             options: [undefined, 'small', 'large'],
         },
     },
@@ -51,7 +53,7 @@ const meta = preview.meta({
     }),
 });
 
-/** Use a persistent label for the question and a placeholder for an example answer. */
+/** Keep the course title label visible and use the placeholder for an example title. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -75,6 +77,7 @@ export class ExampleComponent {}`,
     },
 });
 
+/** Set `tumAetUiInputInvalid` and pass the error message ID to `tumAetUiInputDescribedBy` so screen readers announce how to correct the entry. */
 export const Invalid = meta.story({
     args: {
         tumAetUiInputInvalid: true,
@@ -89,6 +92,7 @@ export const Invalid = meta.story({
     },
 });
 
+/** Use the native `disabled` attribute to prevent editing and remove the field from the tab order. */
 export const Disabled = meta.story({
     args: {
         disabled: true,
@@ -98,6 +102,7 @@ export const Disabled = meta.story({
     },
 });
 
+/** Apply `tumAetUiTextarea` to a native `<textarea>` and set `rows` to give longer descriptions more room. */
 export const Multiline = meta.story({
     args: {
         label: 'Course description',

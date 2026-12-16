@@ -55,12 +55,15 @@ const INPUT_SIZE: Record<TumAetUiInputSize, string> = {
 const INPUT_SIZE_NORMAL = 'tumaet:py-2 tumaet:ps-3 tumaet:pe-17';
 
 /**
- * Date-and-time field with typed input and an accessible calendar dialog; `dateOnly` and `timeOnly` reduce it to a date or a time.
- * It is a signal forms value control, not a `ControlValueAccessor`: bind `[(value)]` or `[formField]`, since `ngModel` and the reactive
- * form directives do not apply.
+ * Let users type a date and time or pick them in an accessible calendar dialog. Set `dateOnly` or `timeOnly`
+ * when you need just one part.
  *
- * An element marked `tumAetUiDatePickerLabelAddon`, such as a help icon, is shown right after the visible label, so it stays on
- * one line with the label and the time-zone indicator. It needs `labelName` and is dropped together with the label by `hideLabelName`.
+ * Bind `[(value)]` directly or use `[formField]` with signal forms. The picker has no `ControlValueAccessor`,
+ * so it does not support `ngModel` or reactive form directives.
+ *
+ * In the default field layout, mark a help icon or other element with `tumAetUiDatePickerLabelAddon` to place it
+ * immediately after the label on the same line as the time-zone indicator. The addon requires `labelName`.
+ * Setting `hideLabelName` hides both the label and the addon.
  */
 @Component({
     selector: 'tumaet-ui-date-picker',
@@ -147,7 +150,7 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
      * is not checked against it, so the consumer validates the value and explains an error, as for any external error.
      */
     readonly min = input<dayjs.Dayjs>();
-    /** Days after this day are shown but cannot be selected in the calendar; see {@link min}. */
+    /** The calendar shows dates after `max` but prevents selection. Set `min` for the earliest selectable date. */
     readonly max = input<dayjs.Dayjs>();
 
     /** ID used to associate the input, label, validation message, and dialog. */

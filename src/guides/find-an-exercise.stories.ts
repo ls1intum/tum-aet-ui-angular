@@ -102,7 +102,8 @@ class ExerciseSearchExample {
 
 const meta = preview.meta({
     tags: ['!manifest'],
-    title: 'Patterns/Find an exercise',
+    id: 'patterns-find-an-exercise',
+    title: 'Guides/Find an exercise',
     component: ExerciseSearchExample,
     parameters: { layout: 'padded', docs: { story: { autoplay: false } } },
 });

@@ -82,6 +82,7 @@ export class ExampleComponent {
     },
 });
 
+/** Set `iconPosition="right"` to place the magnifier at the end of the field. In a right-to-left layout it appears on the left. */
 export const Trailing = meta.story({
     args: {
         iconPosition: 'right',

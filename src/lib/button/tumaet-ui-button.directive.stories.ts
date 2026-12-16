@@ -38,6 +38,7 @@ const meta = preview.meta({
     }),
 });
 
+/** Set `type="button"` on a native button to keep a local action from submitting the surrounding form. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -57,6 +58,7 @@ export class ExampleComponent {}`,
     },
 });
 
+/** Use an anchor with `href` for navigation so users can open Course details in a new tab. */
 export const Link = meta.story({
     args: {
         variant: 'text',
@@ -67,7 +69,7 @@ export const Link = meta.story({
     }),
 });
 
-/** Native hosts using the public variant helper retain the same keyboard focus treatment. */
+/** When an element cannot use the directive, bind the result of `tumAetUiButtonClasses()` to `[class]` to include the button styles and focus outline. */
 export const NativeVariantHelper = meta.story({
     parameters: { controls: { disable: true } },
     render: () => ({
@@ -84,7 +86,7 @@ export const NativeVariantHelper = meta.story({
     },
 });
 
-/** Icon-only native buttons and links can use the same fully rounded presentation as `tumaet-ui-button [rounded]`. */
+/** Use `rounded` for icon-only buttons and links. Give each symbol an `aria-label` that describes its action or destination. */
 export const RoundedIconOnly = meta.story({
     args: {
         severity: 'secondary',

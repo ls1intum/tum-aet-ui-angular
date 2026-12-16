@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input }
 import { TumAetUiButtonSeverity, TumAetUiButtonSize, TumAetUiButtonVariant, tumAetUiButtonClasses } from './tumaet-ui-button.variants';
 
 /**
- * The `tumAetUiButton` attribute gives a native `<button>` or `<a>` the kit's button styles, for a link that looks like a button or when
- * other attributes or directives must sit on the native element. It takes the same `severity`, `variant`, `size` and `rounded` as
- * `tumaet-ui-button`, without its icon and loading state. It keeps the native `type`, so a button in a form that must not submit it
- * needs `type="button"`.
+ * Apply `tumAetUiButton` to an `<a>` for a link that looks like a button, or to a native `<button>` that needs
+ * other attributes or directives. Both accept the same `severity`, `variant`, `size` and `rounded` inputs as
+ * `tumaet-ui-button`. Choose the component for a built-in icon or loading state.
+ *
+ * The directive preserves the native `type`. Inside a form, set `type="button"` on buttons that should never submit it.
  */
 @Component({
     selector: 'a[tumAetUiButton], button[tumAetUiButton]',

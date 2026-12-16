@@ -12,7 +12,7 @@ const meta = preview.meta({
     },
     argTypes: {
         size: {
-            control: 'inline-radio',
+            control: { type: 'inline-radio', labels: { undefined: 'Default' } },
             options: [undefined, 'small', 'large'],
         },
         valueChange: { control: false },
@@ -23,7 +23,7 @@ const meta = preview.meta({
     },
 });
 
-/** Type a course name and activate Clear search to return focus to the field. The value changes on every keystroke. */
+/** Bind `[(value)]` to filter as the user types. If each change starts a request, debounce the search in your application. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -47,6 +47,7 @@ export class ExampleComponent {
     },
 });
 
+/** Restore a saved term through `value`. Clear search empties the field and returns focus to it. */
 export const WithTerm = meta.story({
     args: {
         value: 'Tue-1-Mu-1',
@@ -69,7 +70,7 @@ export const ClearWithKeyboard = meta.story({
     },
 });
 
-/** Matches the height of `size="small"` buttons, as in a page's title bar. */
+/** Use `size="small"` to align the field with small buttons in a toolbar. */
 export const Small = meta.story({
     args: {
         size: 'small',
@@ -77,6 +78,7 @@ export const Small = meta.story({
     },
 });
 
+/** Disabling the field also disables Clear search, so the current term stays visible. */
 export const Disabled = meta.story({
     args: {
         value: 'Munich',

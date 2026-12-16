@@ -62,6 +62,7 @@ const meta = preview.meta({
     },
 });
 
+/** Match each tab to its panel by `value`. Arrow keys select the focused tab unless it is disabled, as Grading is here. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -202,7 +203,7 @@ export const OverflowKeyboardRevealNarrow = meta.story({
     },
 });
 
-/** Height-bound editors and chats keep their own scroll area and a visible composer. */
+/** Use `fill` to fit the chat in a fixed-height workspace. With `preserveContent`, an unsent draft survives a switch to Notes and back. */
 export const BoundedContent = meta.story({
     parameters: { controls: { disable: true } },
     render: () => ({

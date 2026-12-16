@@ -44,11 +44,11 @@ function trackInputModality(document: Document): void {
 const ARROW_EDGE_INSET_PX = 12;
 
 /**
- * Short hint for the element it sits on, shown on hover and on keyboard focus and associated with the host through
- * `aria-describedby`. Focus from a click does not show it; Escape, a click anywhere and leaving the window hide it.
+ * Add a short, non-interactive hint to an element. Clicks pass through the tooltip to whatever it covers.
+ * For links or controls, choose `tumaet-ui-popover`.
  *
- * Clicks pass through the bubble to whatever it covers, so its content cannot be interactive. Use `tumaet-ui-popover`
- * for content with links or controls.
+ * The hint appears on hover or keyboard focus. Focus from a click leaves it closed. By default, `aria-describedby`
+ * associates the open tooltip with its host. Pressing Escape, clicking anywhere or leaving the window dismisses it.
  */
 @Directive({
     selector: '[tumAetUiTooltip]',

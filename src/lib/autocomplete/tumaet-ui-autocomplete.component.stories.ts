@@ -36,7 +36,7 @@ const meta = preview.meta({
     ],
 });
 
-/** Focus Assignee for the full list. The story uses fixed suggestions and no delay. In a search form, use the requested query to filter the results. */
+/** `completeOnFocus` offers suggestions before the user types. The preview keeps a fixed list. The code example filters it using the query from `searchRequested`. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -88,6 +88,7 @@ export const SelectsSuggestion = meta.story({
     },
 });
 
+/** Set `emptyMessage` to explain an empty list. The message also appears while the panel is open and a search is pending with no suggestions. */
 export const NoResults = meta.story({
     args: {
         suggestions: [],
@@ -99,6 +100,7 @@ export const NoResults = meta.story({
     },
 });
 
+/** Bind an array to show each assignee as a removable chip. Backspace in the empty input removes the last chip. */
 export const Multiple = meta.story({
     args: {
         multiple: true,
@@ -117,6 +119,7 @@ export const Multiple = meta.story({
     }),
 });
 
+/** Disabling the field prevents new search requests and keeps the suggestion list closed. */
 export const Disabled = meta.story({
     args: {
         disabled: true,

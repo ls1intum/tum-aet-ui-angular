@@ -71,6 +71,7 @@ const meta = preview.meta({
     },
 });
 
+/** With `itemSize` set to 56 pixels, five rows fit in the 280-pixel viewport. Scrolling brings more of the 1,000 participants into view. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -128,6 +129,7 @@ export const DeepScroll = meta.story({
     },
 });
 
+/** Set `scrollHeight="flex"` to use the height available below the header. Give the parent a definite height, here 24rem. */
 export const FlexibleHeight = meta.story({
     args: {
         scrollHeight: 'flex',

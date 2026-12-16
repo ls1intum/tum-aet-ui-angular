@@ -16,27 +16,6 @@ interface EmptyStateStoryArgs {
     variant: TumAetUiEmptyStateVariant;
 }
 
-const projectedSlots = {
-    actions: {
-        description: 'Optional actions, each in an `<ng-template tumAetUiEmptyStateActions>`.',
-        control: false,
-        table: {
-            category: 'Content projection',
-            type: { summary: 'HTML content' },
-            defaultValue: { summary: 'optional' },
-        },
-    },
-    documentation: {
-        description: 'Optional link below the actions, in an `<ng-template tumAetUiEmptyStateDocumentation>`.',
-        control: false,
-        table: {
-            category: 'Content projection',
-            type: { summary: 'HTML link' },
-            defaultValue: { summary: 'optional' },
-        },
-    },
-} as const;
-
 const meta = preview.meta({
     title: 'Data Display/Empty State',
     component: TumAetUiEmptyStateComponent,
@@ -52,7 +31,6 @@ const meta = preview.meta({
             control: 'select',
             options: variants,
         },
-        ...projectedSlots,
     },
     decorators: [
         moduleMetadata({
@@ -69,6 +47,7 @@ const meta = preview.meta({
     parameters: { docs: { source: { code: '' } } },
 });
 
+/** Explain what will appear here and how to get started. Bind the heading with `[title]` to avoid a native browser tooltip. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -94,18 +73,21 @@ export class ExampleComponent {
     },
 });
 
+/** Use `solid` to give the icon a filled background in the theme’s primary color. */
 export const Solid = meta.story({
     args: {
         variant: 'solid',
     },
 });
 
+/** Use `plain` to remove the icon’s border and background when the surrounding view already provides a frame. */
 export const Plain = meta.story({
     args: {
         variant: 'plain',
     },
 });
 
+/** When a search returns no matches, suggest a broader query or fewer filters. */
 export const EmptySearchResults = meta.story({
     args: {
         title: 'No matching exercises',
@@ -151,14 +133,17 @@ const documentationContent = `
     </ng-template>
 `;
 
+/** Give each button its own `ng-template` with `tumAetUiEmptyStateActions` so the buttons can wrap onto separate lines. */
 export const WithActions = meta.story({
     render: (args) => renderWithProjectedContent(args, actionsContent),
 });
 
+/** Place a help link in an `ng-template` with `tumAetUiEmptyStateDocumentation` when readers may need guidance before getting started. */
 export const WithDocumentation = meta.story({
     render: (args) => renderWithProjectedContent(args, documentationContent),
 });
 
+/** The help link appears below both actions, keeping the options to create or import an exercise together. */
 export const WithActionsAndDocumentation = meta.story({
     name: 'With Actions & Documentation',
     play: async ({ canvas }) => {

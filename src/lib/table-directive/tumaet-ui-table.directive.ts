@@ -43,9 +43,14 @@ const STRIPED_CLASSES = 'tumaet:[&_tbody_tr:nth-child(odd)]:bg-table-striped-bac
 const HOVER_CLASSES = 'tumaet:[&_tbody_tr:hover]:bg-hover-background';
 
 /**
- * Styles a native `<table>` as a kit data table, with a 30px column header that sticks to the top of its scroll container.
- * Sorting is controlled: put `tumAetUiSortableColumn` on the header cells, sort the rows on `sortChange` and bind `sortField`
- * and `sortOrder` back. Inside `tumaet-ui-table-layout` the table becomes the scrolling body of the data table frame.
+ * Style a native `<table>` when you control the markup and row order. For built-in search and pagination controls,
+ * choose `tumaet-ui-table`.
+ *
+ * The 30px column header sticks to the top of its scroll container. Inside `tumaet-ui-table-layout`, the table forms
+ * the scrolling body.
+ *
+ * For controlled sorting, add `tumAetUiSortableColumn` to each sortable header cell. Sort the rows on `sortChange`
+ * and bind the resulting `sortField` and `sortOrder` back to the table.
  */
 @Directive({
     selector: 'table[tumAetUiTable]',

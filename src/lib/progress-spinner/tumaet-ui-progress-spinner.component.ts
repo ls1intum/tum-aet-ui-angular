@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
- * Indeterminate loading indicator, for a wait of unknown length. The host is a busy `status` element: give it an `ariaLabel` that says
- * what is loading. It is 100px square; set both width and height on the host to resize it.
+ * Indicate a wait of unknown length. When you can report a percentage, choose `tumaet-ui-progress-bar`.
+ *
+ * The host has `role="status"` and `aria-busy="true"`. Set `ariaLabel` to describe what is loading.
+ * The spinner defaults to a 100px square. Set both width and height on the host to resize it.
  */
 @Component({
     selector: 'tumaet-ui-progress-spinner',

@@ -24,7 +24,6 @@ const courses = [
 
 const firstCourses = courses.slice(0, 3);
 
-/** Answers each search the way a server would: with the matching courses only, and the first page when the search ends. */
 @Component({
     selector: 'tumaet-ui-select-server-search-story',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,7 +69,7 @@ const meta = preview.meta({
     },
     argTypes: {
         size: {
-            control: 'inline-radio',
+            control: { type: 'inline-radio', labels: { undefined: 'Default' } },
             options: [undefined, 'small', 'large'],
         },
         selectionChange: { control: false },
@@ -84,7 +83,7 @@ const meta = preview.meta({
     ],
 });
 
-/** Choose a course language. The field displays the language name and writes its code to the form. Clearing the selection writes undefined. */
+/** Set `optionLabel="label"` to display language names and `optionValue="code"` to store codes. With `showClear`, clearing the selection writes `undefined`. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -116,7 +115,7 @@ export class ExampleComponent {
     },
 });
 
-/** A saved course language can be cleared or replaced. */
+/** Bind a saved code such as `de` to `ngModel` to display German when the form opens. */
 export const Selected = meta.story({
     render: (args) => ({
         props: { ...args, language: 'de' },
@@ -133,7 +132,7 @@ export const Selected = meta.story({
     },
 });
 
-/** Keep a text label alongside each icon, including on the selected item. */
+/** Set `optionIcon` to the property holding each icon. Keep the text label beside it in both the list and the selected value. */
 export const WithOptionIcons = meta.story({
     render: (args) => ({
         props: { ...args, visibility: 'hidden' },
@@ -184,6 +183,7 @@ export const SelectsOption = meta.story({
     },
 });
 
+/** Set `emptyMessage` to describe an empty list. A search with no matches has its own message. */
 export const Empty = meta.story({
     args: {
         emptyMessage: 'No languages available',
@@ -198,6 +198,7 @@ export const Empty = meta.story({
     },
 });
 
+/** Enable `filter` to focus a search field when the list opens. It matches any part of a label, so “ish” finds English and Spanish. */
 export const Filterable = meta.story({
     args: {
         filter: true,
@@ -229,6 +230,7 @@ export const Filterable = meta.story({
     },
 });
 
+/** A search with no matches shows “No matching options”. Clearing the search restores the full list. */
 export const FilterWithoutMatches = meta.story({
     args: {
         filter: true,
@@ -244,12 +246,14 @@ export const FilterWithoutMatches = meta.story({
     },
 });
 
+/** Set `disabled` while language options are loading to prevent users from opening an empty list. */
 export const Disabled = meta.story({
     args: {
         disabled: true,
     },
 });
 
+/** Set `optionDisabled="unavailable"` to keep unavailable versions visible. Arrow keys and typeahead skip them, and clicking one leaves the selection unchanged. */
 export const WithDisabledOptions = meta.story({
     args: {
         ariaLabel: 'Framework version',
@@ -262,13 +266,6 @@ export const WithDisabledOptions = meta.story({
         ],
         placeholder: 'Choose a version',
         showClear: false,
-    },
-    parameters: {
-        docs: {
-            description: {
-                story: 'optionDisabled names the option property that marks an option as unavailable. The option stays visible, so the user sees that it exists, but the keyboard, the typeahead and clicks skip it.',
-            },
-        },
     },
     play: async ({ args, canvas, userEvent }) => {
         const trigger = canvas.getByRole('combobox', { name: 'Framework version' });
@@ -286,14 +283,13 @@ export const WithDisabledOptions = meta.story({
     },
 });
 
+/**
+ * This example simulates a course search. Debounce requests from `filterTextChange`. Closing the list after a search emits an empty query.
+ * Restore the first page and keep the selected course in `options` so its label stays visible.
+ */
 export const ServerSearch = meta.story({
     parameters: {
         controls: { disable: true },
-        docs: {
-            description: {
-                story: 'For option sets too long to load at once, filterTextChange reports the trimmed search text, and an empty string when the panel closes after a search. The consumer searches on its server and replaces the options, keeping the selected option among them so the trigger can show its label. Every keystroke emits, so debounce the request.',
-            },
-        },
     },
     decorators: [moduleMetadata({ imports: [SelectServerSearchStoryComponent] })],
     render: () => ({ template: '<tumaet-ui-select-server-search-story />' }),

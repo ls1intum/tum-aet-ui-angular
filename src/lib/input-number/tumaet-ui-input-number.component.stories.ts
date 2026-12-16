@@ -29,7 +29,7 @@ const meta = preview.meta({
     decorators: [formStoryDecorator],
 });
 
-/** Enter 1234 for a group capacity, then use Arrow Up to add one place. The locale controls the thousands separator. */
+/** With `locale="en-US"`, a capacity of 1234 displays as 1,234. Arrow Up and Arrow Down adjust the value by `step` within the allowed range. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -68,6 +68,7 @@ export const FormatsTypedValue = meta.story({
     },
 });
 
+/** Use `prefix` and `suffix` to put the number in context. Only the number of weeks goes into the form value. */
 export const WithAffixes = meta.story({
     args: {
         ariaLabel: 'Repetition frequency',
@@ -78,7 +79,9 @@ export const WithAffixes = meta.story({
     },
 });
 
+/** Place the unit in a group addon to keep it visible even when the number is empty. Connect the label to the inner input with `inputId`. */
 export const InInputGroup = meta.story({
+    parameters: { controls: { exclude: ['inputId', 'ariaDescribedBy'] } },
     decorators: [
         moduleMetadata({
             imports: [TumAetUiInputGroupComponent, TumAetUiInputGroupAddonComponent],
@@ -102,6 +105,7 @@ export const InInputGroup = meta.story({
     }),
 });
 
+/** Disabling the field prevents both typing and changes through the step buttons. */
 export const Disabled = meta.story({
     args: {
         disabled: true,

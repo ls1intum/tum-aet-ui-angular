@@ -27,8 +27,9 @@ const meta = preview.meta({
         placeholder: 'Choose event types',
     },
     argTypes: {
+        variant: { control: 'inline-radio', options: ['default', 'outlined'] },
         size: {
-            control: 'inline-radio',
+            control: { type: 'inline-radio', labels: { undefined: 'Default' } },
             options: [undefined, 'small', 'large'],
         },
         selectionChange: { control: false },
@@ -41,7 +42,7 @@ const meta = preview.meta({
     ],
 });
 
-/** Use Space to toggle each highlighted event type, then Escape to leave the list. The form stores codes while the field displays labels. */
+/** Use `optionLabel` to show event names and `optionValue` to store their codes. Space toggles the highlighted option and Escape closes the list. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -98,7 +99,7 @@ export const WithFormField = meta.story({
     },
 });
 
-/** Edit a saved selection without closing the list between choices. */
+/** Bind an array of saved codes to `ngModel`. The list stays open as each choice updates the array. */
 export const ChoosesSeveralOptions = meta.story({
     render: (args) => ({
         props: { ...args, selected: ['lectures', 'exams'] },
@@ -123,6 +124,7 @@ export const ChoosesSeveralOptions = meta.story({
     },
 });
 
+/** With `maxSelectedLabels` set to 1, selecting a second event type replaces the labels with “2 selected”. Users can keep adding choices. */
 export const CountsBeyondTheLabelLimit = meta.story({
     args: { maxSelectedLabels: 1 },
     play: async ({ canvas, userEvent }) => {
@@ -163,10 +165,7 @@ export const KeyboardInteraction = meta.story({
     },
 });
 
-/**
- * `outlined` matches the outlined buttons of a toolbar. A `#selectedItems` template replaces the summary in the trigger, here with a
- * chip for each chosen event type.
- */
+/** Use `variant="outlined"` alongside toolbar buttons. A `#selectedItems` template receives the chosen options and displays a chip for each one. */
 export const Outlined = meta.story({
     args: { variant: 'outlined', size: 'small' },
     decorators: [moduleMetadata({ imports: [TumAetUiChipComponent] })],

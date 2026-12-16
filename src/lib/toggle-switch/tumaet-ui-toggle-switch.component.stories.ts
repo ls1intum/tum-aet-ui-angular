@@ -24,6 +24,7 @@ const meta = preview.meta({
         changed: fn(),
     },
     argTypes: {
+        enabled: { name: 'Initially on', control: 'boolean', description: 'Starting value bound through `ngModel`.' },
         inputId: { control: false },
         ariaLabel: { control: false },
         ariaLabelledBy: { control: false },
@@ -53,7 +54,7 @@ const meta = preview.meta({
     },
 });
 
-/** Focus the switch and press Space to turn notifications on or off. Bind the setting with ngModel. */
+/** Bind the notification setting with `[(ngModel)]`. Clicking the label or pressing Space on the switch toggles it. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -95,12 +96,14 @@ export const KeyboardToggle = meta.story({
     },
 });
 
+/** Restore a saved preference by setting the model to `true`. Only a user toggle emits `changed`. */
 export const On = meta.story({
     args: {
         enabled: true,
     },
 });
 
+/** Keep the switch on and set `disabled` when notifications are mandatory. */
 export const Disabled = meta.story({
     args: {
         enabled: true,

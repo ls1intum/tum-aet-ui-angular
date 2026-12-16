@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-/** Container for the `tumaet-ui-tab-panel` elements of a `tumaet-ui-tabs`, with the inner spacing below the tab list. */
+/**
+ * Group `tumaet-ui-tab-panel` elements below the tab list in `tumaet-ui-tabs`. The container adds shared padding.
+ * Omit it when your application renders the selected view itself.
+ */
 @Component({
     selector: 'tumaet-ui-tab-panels',
     template: '<ng-content />',

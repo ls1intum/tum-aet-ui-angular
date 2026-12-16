@@ -30,19 +30,18 @@ import { TemplatePortal } from '@angular/cdk/portal';
 export const TUM_AET_UI_MENU_TRIGGER = new InjectionToken<TumAetUiMenuTriggerDirective>('TUM_AET_UI_MENU_TRIGGER');
 
 /**
- * Opens a {@link TumAetUiMenuComponent} from the element it sits on, which is normally a button.
+ * Open a {@link TumAetUiMenuComponent} from a trigger, usually a button. Bind the menu's `ng-template` as in
+ * `<button [tumAetUiMenuTrigger]="actions">`. The directive renders the template in a CDK overlay only while expanded.
  *
- * Point it at the `ng-template` that holds the menu: `<button [tumAetUiMenuTrigger]="actions">`. The Angular Aria menu
- * trigger owns `aria-expanded` / `aria-controls`, opening on click, Enter, Space, or ArrowDown (ArrowUp focuses the
- * last entry), closing on Escape or when focus leaves the menu, and returning focus to the trigger. This directive
- * renders the template in a CDK overlay while the trigger is expanded.
+ * Listen to `menuOpened` on the trigger and `triggered` on the chosen entry. A `(click)` handler on the trigger misses
+ * keyboard activation because Angular Aria handles Enter and Space on keydown and cancels the resulting `click`.
  *
- * `disabled` disables the trigger natively, like the `disabled` attribute of a button: it cannot be focused or clicked,
- * and `tumAetUiButton` shows it as disabled.
+ * Click the trigger or press Enter, Space or ArrowDown to open the menu. ArrowUp opens it at the last entry.
+ * Angular Aria manages `aria-expanded`, `aria-controls` and focus restoration. Escape or moving focus outside
+ * closes the menu.
  *
- * Aria opens the menu from Enter and Space on keydown and cancels the key, so a keyboard user produces no `click` on
- * the trigger. React to the menu with `menuOpened` and to a chosen entry with its `triggered` output, never with a
- * `(click)` handler on the trigger, which only mouse users would reach.
+ * By default, `disabled` natively disables the button, preventing focus and clicks. `tumAetUiButton` shows its
+ * disabled state. Set `softDisabled` to keep a disabled trigger focusable.
  */
 @Directive({
     selector: '[tumAetUiMenuTrigger]',

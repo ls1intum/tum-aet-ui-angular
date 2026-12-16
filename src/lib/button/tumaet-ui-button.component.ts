@@ -5,9 +5,11 @@ import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { TumAetUiButtonSeverity, TumAetUiButtonSize, TumAetUiButtonVariant, tumAetUiButtonClasses } from './tumaet-ui-button.variants';
 
 /**
- * Action button that renders a native `<button>` with the kit's severity, variant and size styles, an optional leading icon and a loading
- * state; project the label as content. The host only wraps the button, so ARIA state goes through the `aria*` inputs, which reach the inner
- * button. For a link, or when other attributes or directives must sit on the native button, use the `tumAetUiButton` directive instead.
+ * Trigger an action with a native `<button>` that supports a leading icon and a loading state. For a link or a button
+ * that needs attributes or directives on the native element, apply `tumAetUiButton` directly to that element.
+ *
+ * Project the label between the tags and choose the `severity`, `variant` and `size`. The host wraps the button,
+ * so pass ARIA state through the `aria*` inputs to reach the button itself.
  */
 @Component({
     selector: 'tumaet-ui-button',

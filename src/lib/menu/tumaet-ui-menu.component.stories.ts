@@ -36,6 +36,7 @@ const meta = preview.meta({
     }),
 });
 
+/** Use `(triggered)` for commands such as adding students. Use a link for navigation so readers can open the documentation in a new tab. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -79,7 +80,7 @@ export class ExampleComponent {
     },
 });
 
-/** Opening the menu moves focus onto the first entry, so it can be driven from the keyboard alone. */
+/** Opening “Course actions” moves focus to “Add students”. Arrow keys can reach “Add editors”, but the disabled command cannot run. */
 export const Opened = meta.story({
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(canvas.getByRole('button', { name: 'Course actions' }));
@@ -90,10 +91,7 @@ export const Opened = meta.story({
     },
 });
 
-/**
- * Separators divide a longer menu and a group puts related entries under a visible label. Neither is an entry: the arrow
- * keys move from "Settings" straight to "English".
- */
+/** Group related choices under a label. Arrow Down skips both the divider and the Language heading to move from Settings to English. */
 export const SeparatorsAndGroup = meta.story({
     render: () => ({
         template: `
@@ -153,11 +151,7 @@ export const KeyboardNavigation = meta.story({
     },
 });
 
-/**
- * A menu followed by another control. A click outside closes the menu, and Tab closes it and moves on from the trigger
- * to the next control, as for a native select. Both need real pointer and key events, so
- * `.storybook/tests/menu-dismissal.spec.ts` checks them on this story in the browser.
- */
+/** Click outside to close the menu, or press Tab to close it and move focus to the next control. */
 export const Dismissal = meta.story({
     tags: ['!dev', '!autodocs'],
     render: () => ({

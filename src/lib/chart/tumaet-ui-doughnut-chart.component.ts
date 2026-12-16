@@ -19,11 +19,13 @@ interface SliceView {
 }
 
 /**
- * Doughnut chart rendered as inline SVG, for the shares of a whole. It draws only the first series, one slice per value; a
- * `config.arcWidth` of 1 fills the ring and produces a pie chart.
+ * Show how one series divides a whole. Only the first series supplies slices, one per positive value. Set
+ * `config.arcWidth` to 1 for a pie chart.
  *
- * The chart fills its parent, so give the parent or the chart a height; the ring fits the shorter side. Its legend names the
- * slices. Give every value a label: a visually hidden table lists the values for assistive technology, one row per label.
+ * Give the chart or its parent a height. The inline SVG fills the parent, and the ring fits the shorter side.
+ *
+ * Label every value. The optional legend names the slices, and a visually hidden table provides one row per label
+ * for assistive technology. Slices support pointer selection only.
  */
 @Component({
     selector: 'tumaet-ui-doughnut-chart',

@@ -35,6 +35,7 @@ const meta = preview.meta({
     parameters: { docs: { source: { code: '' } } },
 });
 
+/** Use one `li` with `tumAetUiListItem` per field. Each value appears below its label. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -59,7 +60,7 @@ export class ExampleComponent {}`,
     },
 });
 
-/** A row whose action fills it: the whole row is the link, and the current one is marked `aria-current`. */
+/** Put `tumAetUiListItemAction` on a link to make the whole row clickable. Setting `active` marks the current page with `aria-current`. */
 export const Navigation = meta.story({
     args: { ariaLabel: 'User settings' },
     play: async ({ canvas, userEvent }) => {
@@ -82,7 +83,7 @@ export const Navigation = meta.story({
     }),
 });
 
-/** Rows compose with any control; the list only supplies the frame and the dividers. */
+/** Set `inline` to place a switch beside its label. Give the switch the same accessible name as the visible text. */
 export const WithControls = meta.story({
     args: { ariaLabel: 'Notification settings' },
     render: (args) => ({

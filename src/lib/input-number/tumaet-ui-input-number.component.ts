@@ -15,8 +15,11 @@ interface LocaleNumberSyntax {
 }
 
 /**
- * Numeric input with locale grouping, optional affixes, optional decimals and step controls. It is a form control without a value input:
- * bind it with `ngModel` or a reactive form. The value is a `number`, or `undefined` while the field is empty.
+ * Enter quantities with locale-specific digit grouping. For identifiers with leading zeros, choose a text input.
+ * You can enable decimal places and step buttons, and add a prefix or suffix.
+ *
+ * Bind with `ngModel` or a reactive form. There is no `value` input. The form receives a `number`, or `undefined`
+ * when the field is empty.
  */
 @Component({
     selector: 'tumaet-ui-input-number',

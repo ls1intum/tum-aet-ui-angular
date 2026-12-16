@@ -25,6 +25,7 @@ const meta = preview.meta({
     parameters: { docs: { source: { code: '' } } },
 });
 
+/** Size the placeholder to match the content it will replace. Use equal width and height for a circle. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -47,7 +48,7 @@ export class ExampleComponent {}`,
     },
 });
 
-/** Several skeletons sketch the row that is loading; the container announces the busy state. */
+/** Combine a circle and three lines to reserve space for a row. Mark their shared container as busy so it has one loading status. */
 export const ListRow = meta.story({
     parameters: { controls: { disable: true } },
     render: () => ({

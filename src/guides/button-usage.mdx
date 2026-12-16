@@ -6,44 +6,51 @@ import * as Dialog from '../lib/dialog/tumaet-ui-dialog.component.stories';
 
 # Choose a button or a link
 
-Use a link for **Course details** so students can copy the address or open it in a new tab.
-Use a button for **Enroll** so they can perform the action with Enter or Space.
+Use a **link** for a destination and a **button** for an action. Students can open **Course details** in a new tab or copy its address.
+They can activate **Enroll** with Enter or Space.
 
-## Give the next step emphasis
+```html
+<a tumAetUiButton variant="text" [href]="courseUrl">Course details</a>
 
-Open the confirmation. The solid **Enroll** button draws attention to the main action.
-The outlined **Cancel** button offers a way out. In this demo, both buttons simply close the dialog.
+<tumaet-ui-button (clicked)="enroll()">Enroll</tumaet-ui-button>
+```
+
+Import `TumAetUiButtonDirective` and `TumAetUiButtonComponent` from `@tumaet/ui-angular/button`.
+The [Button Directive](./?path=/docs/actions-button-directive--docs) styles the anchor and preserves its link behavior.
+
+## Make the decision clear
+
+In the confirmation dialog, **Enroll** names the action and has the strongest emphasis.
+**Cancel** stays visible as an outlined alternative. Both buttons close this example without changing enrollment.
 
 <Canvas of={Dialog.Default} meta={Dialog} sourceState="none" />
 
-For an irreversible action, name what will be lost. **Delete exercise** makes the consequence clearer than **Yes**.
+For a destructive action, say what will disappear. Pair **Delete exercise** with **Cancel** and use `severity="danger"` on the delete button.
 
-## Try a label
+## Show when an action is in progress
 
-Change **Continue** to **Submit solution**. Try the `outlined` variant, then turn on `loading`.
+Set `loading` while a request is pending. The button keeps its label, shows a spinner, sets `aria-busy` and disables itself.
+While `loading` or `disabled` is true, the button suppresses the `clicked` event.
 
 <Canvas of={Buttons.Default} />
 
 <Controls of={Buttons.Default} include={['label', 'variant', 'severity', 'size', 'loading', 'disabled']} />
 
-The `label` control belongs to this playground. In Angular, put the text between the
-`<tumaet-ui-button>` tags. **Show code** gives you a standalone example with the initial label
-and a status message. Changes to Controls affect only the preview.
+The `label` control changes the preview. In Angular, put the words between the button tags.
+**Show code** includes the original **Continue** example and a status message. For a submission, show **Submitted** once the server accepts the solution.
 
-Bind `(clicked)` to your action. A disabled or loading button does not emit it.
-When work finishes, show the result in the page so someone returning to the task can tell what happened.
-
-## When space is tight
+## Name an icon-only button
 
 <Canvas of={Buttons.IconOnly} sourceState="none" />
 
-The icon button has the accessible name **Download results**. Pass `ariaLabel` to the component
-so the name reaches the inner button. Keep visible words for unfamiliar actions.
+This button uses `ariaLabel="Download results"` to name the inner native button.
+Keep a visible label when the icon alone leaves room for doubt, especially when several downloads are available.
 
-## When the native element matters
+## Submit a form once
 
-Apply the [Button Directive](./?path=/docs/actions-button-directive--docs) as `tumAetUiButton` on an existing
-anchor or button. Keep the link’s `href` and use the native button’s `(click)` event.
-Inside a form, set `type="button"` on native buttons that should skip submission. The Angular button component already defaults to this type.
+Set `type="submit"` on `<tumaet-ui-button>` and handle submission on the Angular form with `(ngSubmit)`.
+That way, pressing Enter in a text field and activating the submit button run the same handler.
 
-[All Button inputs and events](./?path=/docs/actions-button--docs) · [Compare the palette](./?path=/story/actions-button--palette)
+The component defaults to `type="button"`. On a native `<button tumAetUiButton>`, set `type="button"` explicitly for actions such as **Cancel** and use the native `(click)` event.
+
+[Button inputs and events](./?path=/docs/actions-button--docs) · [Button variants and colors](./?path=/story/actions-button--palette)

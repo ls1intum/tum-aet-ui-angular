@@ -39,6 +39,7 @@ const meta = preview.meta({
     },
 });
 
+/** Give the task an `ariaLabel` and pass its percentage as `value`. Changing `unit` affects only the label. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -58,12 +59,14 @@ export class ExampleComponent {}`,
     },
 });
 
+/** At zero the bar has no fill or visible label. Assistive technology still receives a value of 0. */
 export const Empty = meta.story({
     args: {
         value: 0,
     },
 });
 
+/** Set `value` to 100 when the task finishes. The fill spans the track and `aria-valuenow` reports 100. */
 export const Complete = meta.story({
     play: async ({ canvas }) => {
         await expect(canvas.getByRole('progressbar', { name: 'Course completion' })).toHaveAttribute('aria-valuenow', '100');
@@ -73,6 +76,7 @@ export const Complete = meta.story({
     },
 });
 
+/** Use `size="small"` in a table cell. The slim bar hides the inline label, so place a visible percentage beside it if needed. */
 export const Small = meta.story({
     args: {
         size: 'small',

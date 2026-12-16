@@ -62,6 +62,7 @@ const meta = preview.type<{ args: { triggerLabel: string } }>().meta({
     }),
 });
 
+/** Connect the button to the popover with `tumAetUiPopoverTrigger`. Focus stays inside the open panel until dismissal. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -90,11 +91,12 @@ export class ExampleComponent {}`,
     },
 });
 
+/** Set `padding="none"` so the divider reaches both edges. Each section can still have its own spacing. */
 export const NoPadding = meta.story({
     args: {
-        ariaLabel: 'No-padding popover',
+        ariaLabel: 'Submission summary',
         padding: 'none',
-        triggerLabel: 'Show No-Padding Popover',
+        triggerLabel: 'Show submission summary',
     },
     render: (args) => ({
         props: args,
@@ -102,9 +104,9 @@ export const NoPadding = meta.story({
             <button tumAetUiButton [tumAetUiPopoverTrigger]="menu">{{ triggerLabel }}</button>
             <tumaet-ui-popover #menu ${argsToTemplate(args, { exclude: ['triggerLabel'] })}>
                 <div class="tumaet:w-72">
-                    <div class="tumaet:flex tumaet:items-center tumaet:justify-center tumaet:py-6">Area 1</div>
+                    <div class="tumaet:flex tumaet:items-center tumaet:justify-center tumaet:py-6">12 submissions</div>
                     <div class="tumaet:border-t tumaet:border-border"></div>
-                    <div class="tumaet:flex tumaet:items-center tumaet:justify-center tumaet:py-6">Area 2</div>
+                    <div class="tumaet:flex tumaet:items-center tumaet:justify-center tumaet:py-6">4 awaiting review</div>
                 </div>
             </tumaet-ui-popover>
         `,
@@ -148,10 +150,7 @@ export const ClosesOnEscape = meta.story({
     },
 });
 
-/**
- * A companion of a trigger that keeps its own click action: the popover opens while the trigger is hovered or
- * focused and does not block the page.
- */
+/** Use `openOn="hover"` when the button has its own click action. Hover or focus reveals the extra option, and Tab moves into the panel. */
 export const OpensOnHover = meta.story({
     args: {
         ariaLabel: 'Notification options',

@@ -51,7 +51,7 @@ const meta = preview.meta({
     },
 });
 
-/** Press Space to toggle consent. Bind checked for the current state and listen to changed for user actions. */
+/** Bind `[(checked)]` to the consent value. Use `changed` when you also need the original event from a user action. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -90,12 +90,14 @@ export const KeyboardToggle = meta.story({
     },
 });
 
+/** Bind `checked` to restore previously recorded consent without emitting `changed`. */
 export const Checked = meta.story({
     args: {
         checked: true,
     },
 });
 
+/** A disabled checkbox still shows the recorded choice. Clicking its label cannot change it. */
 export const Disabled = meta.story({
     args: {
         checked: true,

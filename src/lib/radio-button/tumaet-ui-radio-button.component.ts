@@ -9,12 +9,17 @@ export interface TumAetUiRadioButtonSelectEvent {
 const UNSET = Symbol('tumaet-ui-radio-unset');
 
 /**
- * Native radio control with TUM AET UI styling and Angular forms integration. Render one per option with a shared `name` and bind each
- * with `[(ngModel)]` to the same property: an option is checked while the property equals its `value`. Inside an `NgForm`, the options
- * share one control under that `name`: `[disabled]` on one option disables all of them, and removing one removes the control from the
- * form. To disable or remove single options, bind them with `[ngModelOptions]="{ standalone: true }"`, which leaves the value out of the
- * form. Do not share one `FormControl` between the options, because the other options are not told when one is selected. It renders no
- * label: point a `<label for>` at `inputId`, or set `ariaLabel`.
+ * Keep mutually exclusive choices visible so users can compare them. Render one styled native radio per option
+ * with a shared `name`. The component renders no label. Point a `<label for>` at each option's `inputId` or set `ariaLabel`.
+ *
+ * Bind every option to the same property with `[(ngModel)]`. The option whose `value` equals that property is checked.
+ * Do not share a single `FormControl` across options. Selecting one will not update the others.
+ *
+ * In an `NgForm`, options with the same `name` share one control. Setting `[disabled]` on one disables them all,
+ * and removing one removes the control from the form.
+ *
+ * To disable or remove individual options, set `[ngModelOptions]="{ standalone: true }"` on each option.
+ * This leaves the value out of the form.
  */
 @Component({
     selector: 'tumaet-ui-radio-button',

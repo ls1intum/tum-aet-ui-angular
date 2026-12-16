@@ -3,13 +3,14 @@ import { TabContent, TabPanel, Tabs } from '@angular/aria/tabs';
 import { TumAetUiTabsSelectedColor, TumAetUiTabsService, TumAetUiTabsSize, TumAetUiTabsSurface } from './tumaet-ui-tabs.service';
 
 /**
- * Tabs that switch between views of one area. Put a `tumaet-ui-tab` per view into a `tumaet-ui-tab-list`, named with
- * `aria-label`, and the content of each view into a `tumaet-ui-tab-panel` with the same `value` inside a
- * `tumaet-ui-tab-panels`.
+ * Switch between views of the same area, one at a time. If your application renders the selected view itself,
+ * bind `value` and omit the panels.
  *
- * Built on the Angular Aria tabs: `tumaet-ui-tab-list` is the aria tab list, every `tumaet-ui-tab` an aria tab, and every
- * `tumaet-ui-tab-panel` holds an aria tab panel. The panels are optional. Without them the tab list switches a view the host
- * renders itself, bound to `value`.
+ * Name the `tumaet-ui-tab-list` with `aria-label` and add one `tumaet-ui-tab` per view. Inside `tumaet-ui-tab-panels`,
+ * give each `tumaet-ui-tab-panel` the same `value` as its tab.
+ *
+ * Angular Aria manages the tab list, each tab and the panel inside each `tumaet-ui-tab-panel`. Moving focus to
+ * an enabled tab selects it immediately.
  */
 @Component({
     selector: 'tumaet-ui-tabs',

@@ -2,14 +2,14 @@ import { Directive, ElementRef, inject, output } from '@angular/core';
 import { MenuItem } from '@angular/aria/menu';
 
 /**
- * A single command or navigation entry inside a {@link TumAetUiMenuComponent}.
+ * Add a command to a {@link TumAetUiMenuComponent} with a `<button>` or a navigation entry with an `<a>`. Links keep
+ * native behavior such as opening in a new tab.
  *
- * Apply it to a `<button>` for an action, or to an `<a>` for navigation so the entry keeps native link
- * behaviour such as opening in a new tab. The Angular Aria menu item owns the `role`, the roving `tabindex`, and
- * `aria-disabled`; the menu closes once an entry runs and then emits `triggered`.
+ * The menu closes before the chosen entry emits `triggered`. Angular Aria manages the `role`, roving `tabindex`
+ * and `aria-disabled`.
  *
- * `disabled` takes a boolean binding, `[disabled]="true"`. A disabled entry stays focusable, so it can be discovered
- * with the arrow keys and is announced as unavailable, but it cannot be chosen.
+ * Bind `disabled` as a boolean, for example `[disabled]="true"`. Arrow keys still reach a disabled entry so screen
+ * readers can announce it as unavailable. Users cannot choose it.
  */
 @Directive({
     selector: '[tumAetUiMenuItem]',

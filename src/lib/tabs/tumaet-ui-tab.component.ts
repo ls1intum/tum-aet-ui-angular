@@ -3,10 +3,10 @@ import { Tab } from '@angular/aria/tabs';
 import { TumAetUiTabsService, tabKey } from './tumaet-ui-tabs.service';
 
 /**
- * Selectable tab associated with the panel that has the same value.
+ * Add one tab per view and match its `value` to the corresponding panel. A disabled tab remains reachable with the
+ * arrow keys and is announced as unavailable, but users cannot select it.
  *
- * An Angular Aria tab: it owns the `tab` role, `aria-selected`, `aria-controls`, `aria-disabled`, and the roving
- * `tabindex`. A disabled tab stays focusable with the arrow keys and is announced as unavailable, but cannot be selected.
+ * Angular Aria manages the `tab` role, `aria-selected`, `aria-controls`, `aria-disabled` and roving `tabindex`.
  */
 @Component({
     selector: 'tumaet-ui-tab',

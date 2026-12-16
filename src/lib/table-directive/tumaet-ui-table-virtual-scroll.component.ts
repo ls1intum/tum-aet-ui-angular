@@ -10,9 +10,11 @@ const HEADER_PADDING: Record<TumAetUiTableSize, string> = {
 };
 
 /**
- * Virtual-scrolling table for large in-memory collections whose rows all have the same height: only the rows in and near view are in the DOM.
- * It is built from ARIA roles rather than a native `<table>`. Project the header cells with `role="columnheader"`, render the cells
- * of `rowTemplate` with `role="cell"`, and give each header cell the width of its cells, because columns do not align on their own.
+ * Display a large in-memory collection when every row has the same height. Set `itemSize` to that height in pixels.
+ * Only rows in or near the viewport enter the DOM.
+ *
+ * The table uses ARIA roles in place of a native `<table>`. Project headers with `role="columnheader"` and give each
+ * cell in `rowTemplate` the `role="cell"` attribute. Match each header's width to its cells to align the columns.
  */
 @Component({
     selector: 'tumaet-ui-table-virtual-scroll',

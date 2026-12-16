@@ -19,7 +19,7 @@ const meta = preview.meta({
         valueChange: fn(),
     },
     argTypes: {
-        size: { control: 'inline-radio', options: [undefined, 'small', 'large'] },
+        size: { control: { type: 'inline-radio', labels: { undefined: 'Default' } }, options: [undefined, 'small', 'large'] },
         inputId: { control: false },
         value: {
             control: false,
@@ -34,7 +34,7 @@ const meta = preview.meta({
     decorators: [formStoryDecorator],
 });
 
-/** Set a local deadline with a date and a time. Open the calendar with the button and use Escape to return without choosing another day. */
+/** Type a deadline in `DD.MM.YYYY HH:mm` format or press Arrow Down to open the calendar. Escape closes the calendar and returns focus to the opener. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -59,7 +59,7 @@ export class ExampleComponent {
     },
 });
 
-/** A compact date field for a table toolbar of 40px: the label is hidden, and the field is about 34px high and 10rem wide at least. */
+/** For a compact toolbar, combine `size="small"` with `dateOnly`. Supply `ariaLabel` when hiding the visible label. */
 export const SmallDateOnly = meta.story({
     args: {
         size: 'small',
@@ -98,7 +98,7 @@ export const CalendarInteraction = meta.story({
     },
 });
 
-/** An element marked `tumAetUiDatePickerLabelAddon`, here a help icon that explains the range, follows the label on its line. */
+/** `min` and `max` restrict the calendar to 10–20 June. Validate typed dates separately. Use `tumAetUiDatePickerLabelAddon` for help beside the label. */
 export const LimitedRange = meta.story({
     args: {
         value: dayjs('2026-06-15T08:30:00'),
@@ -132,6 +132,7 @@ export const LimitedRange = meta.story({
     },
 });
 
+/** Use `timeOnly` to edit hours and minutes in `HH:mm` format. The picker preserves the existing date or uses today for an empty field. */
 export const TimeOnly = meta.story({
     args: {
         ariaLabel: 'Session start',
@@ -157,6 +158,7 @@ export const TimeOnly = meta.story({
     },
 });
 
+/** A time-only field rejects a full date and time. The invalid text stays visible while the last valid value is preserved. */
 export const TimeOnlyInvalid = meta.story({
     args: {
         ariaLabel: 'Session start',
@@ -173,6 +175,7 @@ export const TimeOnlyInvalid = meta.story({
     },
 });
 
+/** Combine `inline` and `timeOnly` to keep the hour and minute controls visible without opening a dialog. */
 export const InlineTime = meta.story({
     args: {
         ariaLabel: 'Session start',
@@ -192,6 +195,7 @@ export const InlineTime = meta.story({
     },
 });
 
+/** Set `invalid` to mark an error from your form. Supply the message and reference its ID with `ariaDescribedBy`. */
 export const Invalid = meta.story({
     args: {
         invalid: true,
@@ -199,6 +203,7 @@ export const Invalid = meta.story({
     },
 });
 
+/** The deadline remains visible while `disabled` prevents typing, clearing the value or opening the calendar. */
 export const Disabled = meta.story({
     args: {
         disabled: true,

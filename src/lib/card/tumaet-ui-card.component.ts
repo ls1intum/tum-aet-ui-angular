@@ -1,9 +1,13 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
- * Surface that groups related content, with an optional title and subtitle above the projected content. An element marked
- * `tumAetUiCardHeader` goes above the padded body, edge to edge, so it brings its own padding; an element marked `tumAetUiCardFooter`
- * follows the content inside the body.
+ * Group related content on one surface. If users need to collapse the section, use `tumaet-ui-panel`.
+ *
+ * The optional `header` and `subheader` appear as a title and subtitle above the projected content. Project a heading
+ * element if the title belongs in the document outline.
+ *
+ * Mark an edge-to-edge header with `tumAetUiCardHeader` and give it its own padding. It sits above the padded body.
+ * A `tumAetUiCardFooter` follows the content inside the body.
  */
 @Component({
     selector: 'tumaet-ui-card',

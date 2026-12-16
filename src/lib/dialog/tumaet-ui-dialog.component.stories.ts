@@ -64,6 +64,7 @@ const meta = preview.type<{ args: { cancelLabel: string; confirmLabel: string; d
     }),
 });
 
+/** Bind `[(visible)]` to open and close the dialog. Use `ariaDescribedBy` to associate the enrollment question with it. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -95,6 +96,7 @@ export class ExampleComponent {
     },
 });
 
+/** The header names the dialog, and the close button receives focus when it opens. */
 export const Open = meta.story({
     args: {
         visible: true,
@@ -131,6 +133,7 @@ export const ClosesDialog = meta.story({
     },
 });
 
+/** Set `closable` and `closeOnEscape` to false to require a choice between Cancel and Submit assessment. */
 export const RequiredDecision = meta.story({
     tags: ['!autodocs'],
     args: {
@@ -149,7 +152,7 @@ export const RequiredDecision = meta.story({
     },
 });
 
-/** An edge-to-edge body uses the same header, footer, focus and dismissal contracts as a padded dialog. */
+/** Use `contentPadding="none"` for a full-width illustration. The header and footer keep their spacing. */
 export const EdgeToEdge = meta.story({
     args: { contentPadding: 'none', header: 'Course preview' },
     parameters: { controls: { include: ['header', 'size', 'contentPadding'] } },

@@ -5,6 +5,7 @@ import addonVitest from '@storybook/addon-vitest';
 import { definePreview } from '@storybook/angular-vite';
 
 import '../styles.css';
+import { ComponentDocs } from './component-docs';
 import { ThemedDocsContainer } from './docs-container';
 import { preferredTheme } from './theme';
 import './theme.css';
@@ -31,13 +32,14 @@ export default definePreview({
         },
         docs: {
             container: ThemedDocsContainer,
+            page: ComponentDocs,
             // Only stories with a standalone Angular recipe offer Show code.
             canvas: { sourceState: 'none' },
             source: { type: 'code', language: 'typescript' },
             controls: {
                 sort: 'requiredFirst',
             },
-            toc: true,
+            toc: { headingSelector: 'h2:not(.sbdocs-subtitle)' },
         },
         controls: {
             expanded: true,

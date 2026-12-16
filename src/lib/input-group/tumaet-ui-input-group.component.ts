@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 /**
- * Joins a field and `tumaet-ui-input-group-addon` elements, such as a currency symbol or unit, into one control with shared borders. Place
- * them as direct children; the field can be an `input[tumAetUiInput]`, a `tumaet-ui-input-number` or a `tumaet-ui-date-picker`.
+ * Show a currency symbol, unit or other fixed text beside a field within a shared border. Include any essential
+ * unit in the label too, since the addon does not name the field.
+ *
+ * Place the field and its `tumaet-ui-input-group-addon` elements directly inside the group. Supported fields are
+ * `input[tumAetUiInput]`, `tumaet-ui-input-number` and `tumaet-ui-date-picker`.
  */
 @Component({
     selector: 'tumaet-ui-input-group',

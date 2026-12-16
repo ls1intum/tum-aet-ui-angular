@@ -6,23 +6,25 @@ import * as Dialog from '../lib/dialog/tumaet-ui-dialog.component.stories';
 
 # Install for Angular
 
-Use this library in a browser application built with the Angular CLI or another build that runs the Angular linker.
-Zone.js is optional. Server-side rendering is unsupported.
+Install `@tumaet/ui-angular`, load its global stylesheet once, and import the components you use.
+The package includes the styles and icons for built-in controls. You can use them without configuring Tailwind or registering icons.
 
-## Check the version
+## Install the package
 
-Compare your app’s dependencies with the peer requirements of the release you plan to install.
-These commands target the latest release. Keep Angular CDK and Angular Aria at the same version.
+Use the Angular CLI or another browser build that runs the Angular linker. Zone.js is optional. Server-side rendering is unsupported.
 
 ```sh
 npm view @tumaet/ui-angular peerDependencies
 npm install @tumaet/ui-angular
 ```
 
-## Load the styles
+The first command lists the peer versions required by the latest release. Keep `@angular/aria` and `@angular/cdk` on the same version.
+For an existing installation, the [changelog](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CHANGELOG.md) lists changes by release.
+
+## Load the global styles
 
 In `angular.json`, append `@tumaet/ui-angular/styles.css` to `projects.<app>.architect.build.options.styles`.
-Keep your existing entries. This example assumes the app already uses `src/styles.css`.
+Keep your existing entries. Here the app already loads `src/styles.css`.
 
 ```json
 {
@@ -30,25 +32,24 @@ Keep your existing entries. This example assumes the app already uses `src/style
 }
 ```
 
-The stylesheet includes precompiled component and overlay styles. Built-in controls work without
-Tailwind setup or manual icon registration. If you copy an example that imports its own icon,
-add the icon pack to your app with `npm install @fortawesome/free-solid-svg-icons`.
+This file styles both the controls on the page and overlays such as dialogs and dropdowns.
 
-## Open your first dialog
+## Add a confirmation dialog
 
-Press **Open confirmation** and then Escape. Focus should return to the button.
-The enrollment example below does not submit data.
+In this example, **Cancel** and **Enroll** both close the dialog without enrolling anyone.
+Escape closes it and returns focus to **Open confirmation**.
 
 <Canvas of={Dialog.Default} meta={Dialog} />
 
-Open **Show code** and copy the standalone component into your app.
-Add `ExampleComponent` to a parent component’s `imports` and render `<app-example />` in its template.
-The example imports each control from its public entry point, such as `@tumaet/ui-angular/dialog`.
+**Show code** reveals the complete standalone component. Save it as `example.component.ts` next to the parent component.
+Import `ExampleComponent` from `./example.component`, add it to the parent’s `imports`, and place `<app-example />` in the parent template.
 
-## If the example looks different
+The example uses `@tumaet/ui-angular/dialog` for the dialog and `@tumaet/ui-angular/button` for the button directive.
+When you [choose another control](./?path=/docs/foundations--choosing-controls), its **Show code** example includes the imports you need.
 
-- **Missing styles.** Verify that the global stylesheet loads once. Declare reset styles in a lower layer.
-- **Dark page, light dialog.** Set `data-theme="dark"` on the document element. The overlay can sit outside the element that launched it.
-- **Upgrading an existing app.** Check [the migration notes](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CHANGELOG.md) for your version.
+## Troubleshoot the first render
 
-Next, [choose a control](./?path=/docs/foundations--choosing-controls) or [adapt the theme](./?path=/docs/foundations--color-and-type).
+- **Controls look unstyled.** Include the package stylesheet in the build configuration for the app you’re running.
+- **Buttons lose their padding.** Put global element resets in a [lower cascade layer](./?path=/docs/foundations--color-and-type).
+- **A light dialog opens on a dark page.** Set `data-theme="dark"` on `<html>` so overlays inherit the theme.
+- **An icon import fails.** If your code imports `faDownload` directly, add its package to your app with `npm install @fortawesome/free-solid-svg-icons`.

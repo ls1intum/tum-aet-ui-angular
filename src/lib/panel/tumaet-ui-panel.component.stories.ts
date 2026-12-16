@@ -15,7 +15,7 @@ const meta = preview.type<{ args: { content: string } }>().meta({
         collapsed: false,
     },
     argTypes: {
-        content: { control: 'text', description: 'Projected panel body.' },
+        content: { control: 'text', description: 'Text below the panel header.' },
         collapsed: { control: 'boolean', if: { arg: 'toggleable' } },
         toggleAriaLabel: { control: 'text', if: { arg: 'toggleable' } },
         collapsedChange: { control: false },
@@ -40,6 +40,7 @@ const meta = preview.type<{ args: { content: string } }>().meta({
     },
 });
 
+/** Keep essential details visible by leaving `toggleable` off. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -62,7 +63,7 @@ export class ExampleComponent {}`,
     },
 });
 
-/** Header markup goes into an element with `tumAetUiPanelHeader`. It does not name the toggle, so `toggleAriaLabel` does. */
+/** Use `tumAetUiPanelHeader` to add a due date beside the title. Set `toggleAriaLabel` to name the button independently of the tag. */
 export const Toggleable = meta.story({
     args: {
         toggleable: true,
@@ -84,6 +85,7 @@ export const Toggleable = meta.story({
     }),
 });
 
+/** Start with `collapsed` set to true to show only the header. Enter or Space toggles the details and keeps focus on the button. */
 export const Collapsed = meta.story({
     args: {
         collapsed: true,

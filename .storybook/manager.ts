@@ -26,6 +26,10 @@ function ThemeSynchronizer() {
 
 addons.setConfig({
     theme: managerTheme(undefined),
+    sidebar: {
+        collapsedRoots: ['data-display', 'charts', 'feedback', 'navigation', 'overlays', 'layout'],
+        renderLabel: (item) => (item.type === 'docs' && item.name === 'Docs' ? 'Overview' : item.name),
+    },
 });
 
 addons.register('tumaet-ui/theme-synchronizer', () => {

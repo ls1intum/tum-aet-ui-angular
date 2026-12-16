@@ -25,6 +25,7 @@ const meta = preview.meta({
     parameters: { docs: { source: { code: '' } } },
 });
 
+/** Use `secondary` for a neutral state such as a draft. The text should identify the state even without color. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -44,6 +45,7 @@ export class ExampleComponent {}`,
     },
 });
 
+/** Use `success` to mark content that is now available to readers. */
 export const Published = meta.story({
     args: {
         severity: 'success',
@@ -51,6 +53,7 @@ export const Published = meta.story({
     },
 });
 
+/** Use `info` to distinguish work under review from a draft. */
 export const InReview = meta.story({
     args: {
         severity: 'info',
@@ -58,7 +61,7 @@ export const InReview = meta.story({
     },
 });
 
-/** Without a `value`, the tag shows its projected content, here an icon followed by text. */
+/** Omit `value` to put a clock icon and the words “Due soon” inside the tag. */
 export const DueSoon = meta.story({
     argTypes: { value: { control: false } },
     args: {
@@ -72,6 +75,7 @@ export const DueSoon = meta.story({
     }),
 });
 
+/** Pair `danger` with an explicit label once the deadline has passed. */
 export const Overdue = meta.story({
     args: {
         severity: 'danger',
@@ -79,6 +83,7 @@ export const Overdue = meta.story({
     },
 });
 
+/** Use `contrast` to distinguish archived items from active ones in a mixed list. */
 export const Archived = meta.story({
     args: {
         severity: 'contrast',

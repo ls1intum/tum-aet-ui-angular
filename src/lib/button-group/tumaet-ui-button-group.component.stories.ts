@@ -62,6 +62,7 @@ async function checkDateNavigation(group: HTMLElement, labels: string[]): Promis
     await expect(last.borderInlineEndWidth).not.toBe('0px');
 }
 
+/** Give related actions a shared `aria-label`, such as “Date navigation”. Each button still has its own name and action. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -90,6 +91,7 @@ export class ExampleComponent {}`,
     },
 });
 
+/** Use `<button tumAetUiButton>` for every direct child when the actions need native button attributes. */
 export const NativeButtons = meta.story({
     render: (args) => ({
         props: args,
@@ -106,7 +108,9 @@ export const NativeButtons = meta.story({
     },
 });
 
+/** With `dir="rtl"`, Previous appears on the right and Next on the left. The rounded corners follow the outer edges automatically. */
 export const NativeButtonsRtl = meta.story({
+    name: 'Native buttons in right-to-left layouts',
     render: (args) => ({
         props: args,
         template: `

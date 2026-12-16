@@ -99,7 +99,7 @@ const meta = preview.meta({
     },
 });
 
-/** The host answers each `dataRequest` with one page and the full count of matching participants. Try searching for Ada, sorting by score, or advancing a page. */
+/** Search for Ada or sort by score. Each `dataRequest` asks for one page of rows and the total number of matching participants. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -150,10 +150,7 @@ export class ExampleComponent {
     },
 });
 
-/**
- * Row actions get a trailing column with a visually hidden "Actions" header. Controls for the whole table go into the toolbar, next to
- * the search field, with `[tumAetUiTableToolbar]`.
- */
+/** Pass an Inspect button template to `rowActions`. Mark “Clear selection” with `tumAetUiTableToolbar` to place it beside search. */
 export const RowActions = meta.story({
     decorators: [
         moduleMetadata({
@@ -175,6 +172,7 @@ export const RowActions = meta.story({
     }),
 });
 
+/** Set `initialSortField` and `initialSortDirection` to request names in ascending order on the first load. */
 export const InitiallySorted = meta.story({
     args: {
         initialSortDirection: 'asc',
@@ -182,18 +180,21 @@ export const InitiallySorted = meta.story({
     },
 });
 
+/** Set `loading` while the next page is pending. The table shows a spinner, disables paging and hides the empty message. */
 export const Loading = meta.story({
     args: {
         loading: true,
     },
 });
 
+/** When a request finishes with no rows, `emptyMessage` supplies the text below the column headers. */
 export const Empty = meta.story({
     args: {
         rows: [],
     },
 });
 
+/** Set `hideBelow` to `sm` on Status to keep just the participant and score columns on narrow screens. */
 export const CompactViewport = meta.story({
     parameters: {
         viewport: {

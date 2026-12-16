@@ -9,8 +9,10 @@ export interface TumAetUiCheckboxChangeEvent {
 }
 
 /**
- * Checkbox on a native `<input type="checkbox">`. Bind its state with `[(checked)]`, or use it as a form control with `ngModel` or a
- * reactive form. It renders no label: point a `<label for>` at `inputId`, or set `ariaLabel`.
+ * Let users check an option independently of the others. For mutually exclusive choices, group radio buttons instead.
+ *
+ * Bind the native `<input type="checkbox">` with `[(checked)]`, `ngModel` or a reactive form. The component renders
+ * no label. Point a `<label for>` at `inputId` or set `ariaLabel`.
  */
 @Component({
     selector: 'tumaet-ui-checkbox',

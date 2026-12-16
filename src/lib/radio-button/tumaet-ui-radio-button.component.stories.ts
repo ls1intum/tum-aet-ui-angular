@@ -43,6 +43,11 @@ const meta = preview.meta({
         selected: fn(),
     },
     argTypes: {
+        name: { control: false },
+        inputId: { control: false },
+        ariaLabel: { control: false },
+        value: { control: false },
+        checked: { control: false },
         options: {
             control: false,
         },
@@ -82,7 +87,7 @@ const meta = preview.meta({
     },
 });
 
-/** Choose how often to receive a summary. Each button shares the group name and form value. */
+/** Give the options a shared `name` and bind them to the same `ngModel` property. The option whose `value` matches that property is selected. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -148,6 +153,7 @@ export const Selection = meta.story({
     },
 });
 
+/** Disable every option to keep the current frequency visible while preventing changes. */
 export const Disabled = meta.story({
     args: {
         disabled: true,

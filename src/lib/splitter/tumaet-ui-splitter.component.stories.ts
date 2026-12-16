@@ -23,6 +23,7 @@ const meta = preview.meta({
     }),
 });
 
+/** Drag the divider or focus it and press Left or Right. Each panel keeps at least 20% of the available width in this example. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -62,18 +63,16 @@ export class ExampleComponent {}`,
     },
 });
 
+/** Set `layout="vertical"` to stack the panels. The Up and Down keys adjust their heights. */
 export const Vertical = meta.story({ args: { layout: 'vertical' } });
 
+/** Set `collapsedSecondSize` to a CSS length to fix the second panel’s size and hide the divider without losing the panel contents. */
 export const CollapsedSecondPanel = meta.story({ args: { collapsedSecondSize: '3rem' } });
 
+/** Nest a horizontal splitter inside a vertical one to adjust the file list width and output height independently. */
 export const Nested = meta.story({
     parameters: {
         controls: { disable: true },
-        docs: {
-            description: {
-                story: 'A splitter can sit in a panel of another one. Each divider keeps the resize cursor of its own direction.',
-            },
-        },
     },
     render: () => ({
         template: `<div style="height: 24rem; width: 100%;">

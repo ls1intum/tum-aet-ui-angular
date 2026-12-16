@@ -29,6 +29,7 @@ const meta = preview.meta({
     parameters: { docs: { source: { code: '' } } },
 });
 
+/** Use `info` for a routine update such as an opening date. Supply `icon` separately if you want a visual cue. */
 export const Default = meta.story({
     render: (args) => ({ props: { ...args, icon: faCircleInfo } }),
     play: async ({ canvas }) => {
@@ -55,6 +56,7 @@ export class ExampleComponent {
     },
 });
 
+/** Use `success` to confirm that changes were saved without interrupting the next edit. */
 export const Success = meta.story({
     args: {
         severity: 'success',
@@ -62,7 +64,7 @@ export const Success = meta.story({
     },
 });
 
-/** The host removes the message when it receives dismissed. */
+/** The close button emits `dismissed`. The message stays visible until your application removes it. */
 export const Dismissible = meta.story({
     args: {
         severity: 'success',
@@ -71,6 +73,7 @@ export const Dismissible = meta.story({
     },
 });
 
+/** Use `warn` for an approaching deadline. Screen readers announce it as a polite status update. */
 export const Warning = meta.story({
     args: {
         severity: 'warn',
@@ -78,6 +81,7 @@ export const Warning = meta.story({
     },
 });
 
+/** A failed upload needs immediate attention. Setting `severity="error"` gives the message the `alert` role. */
 export const Error = meta.story({
     play: async ({ canvas }) => {
         await expect(canvas.getByRole('alert')).toHaveTextContent('The submission could not be uploaded.');
@@ -88,6 +92,7 @@ export const Error = meta.story({
     },
 });
 
+/** Use `secondary` for a quiet explanation of missing information, such as a pending assessment. */
 export const Secondary = meta.story({
     args: {
         severity: 'secondary',
@@ -95,6 +100,7 @@ export const Secondary = meta.story({
     },
 });
 
+/** Give a maintenance notice more visual emphasis with `contrast`. It still uses the polite `status` role. */
 export const Contrast = meta.story({
     args: {
         severity: 'contrast',

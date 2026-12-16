@@ -110,6 +110,15 @@ readers can reveal it. Use `code: ''` on the meta to suppress generated source f
 The example represents the initial state. Controls change the live preview independently.
 Keep configuration in `.storybook` and application code outside stories.
 
+Start the class JSDoc with the problem the component solves. Give each visible story a short JSDoc comment explaining
+when to choose that variant or what changes when someone interacts with it. Keep test setup in the test. Write
+the public description in Markdown, using backticks for identifiers. Storybook displays inline JSDoc links as plain text.
+
+The [AutoDocs template](.storybook/component-docs.tsx) renders the primary example once, followed by its variants.
+The controls edit example arguments. The reference tables list Angular inputs and outputs for each part of the component,
+including the outputs from `model()`. Storybook 11 exposes these through its internal docgen service. When upgrading,
+check the built reference pages with `pnpm storybook:validate`. Keep published story IDs stable when moving a page.
+
 Prefer an args-driven default story and only the additional states that expose a meaningful visual
 or behavioral contract. Let Storybook render the component directly when inputs and outputs are
 enough. Use an Angular template only when the public contract requires projection, a directive host,

@@ -55,7 +55,7 @@ const meta = preview.meta({
     },
 });
 
-/** Page indices start at zero. Changing the page size returns to the first result. */
+/** Page numbers start at 1 in the interface and 0 in `page`. This example resets `page` to 0 when it receives `pageSizeChange`. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -86,6 +86,7 @@ export class ExampleComponent {
     },
 });
 
+/** With zero records, the range starts and ends at zero and the navigation arrows are disabled. */
 export const Empty = meta.story({
     args: {
         page: 0,
@@ -93,6 +94,7 @@ export const Empty = meta.story({
     },
 });
 
+/** Set `disabled` while a request is pending to prevent changes to both the page and the page size. */
 export const Disabled = meta.story({
     play: async ({ canvas }) => {
         await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();

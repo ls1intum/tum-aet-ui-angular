@@ -48,11 +48,11 @@ const meta = preview.meta({
         optionLabel: { control: false },
         optionValue: { control: false },
         selected: {
-            control: 'inline-radio',
+            control: { type: 'inline-radio', labels: { undefined: 'No selection' } },
             options: [undefined, ...OPTIONS.map((option) => option.value)],
         },
         size: {
-            control: 'inline-radio',
+            control: { type: 'inline-radio', labels: { undefined: 'Default' } },
             options: [undefined, 'small', 'large'],
         },
     },
@@ -83,7 +83,7 @@ const meta = preview.meta({
     },
 });
 
-/** Choose a reporting interval. This example sets allowEmpty to false to keep one interval selected. The component allows clearing by default. */
+/** Set `[allowEmpty]="false"` to keep an interval selected when its button is pressed again. By default, pressing it again clears the selection. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -116,12 +116,14 @@ export class ExampleComponent {
     },
 });
 
+/** Use `size="small"` to reduce the text size while keeping the full interval names visible. */
 export const Small = meta.story({
     args: {
         size: 'small',
     },
 });
 
+/** Disable the group to keep Week selected while preventing changes to the reporting interval. */
 export const Disabled = meta.story({
     args: {
         selected: 'week',
@@ -151,6 +153,7 @@ export const KeyboardInteraction = meta.story({
     },
 });
 
+/** Use `itemTemplate` to show initials while giving each button its full interval name for screen readers. */
 export const CustomItemTemplate = meta.story({
     render: (args) => {
         return {
@@ -170,7 +173,8 @@ export const CustomItemTemplate = meta.story({
                     (changed)="changed($event)"
                 />
                 <ng-template #item let-option>
-                    <span [attr.aria-label]="option.label">{{ option.abbreviation }}</span>
+                    <span aria-hidden="true">{{ option.abbreviation }}</span>
+                    <span class="tumaet:sr-only">{{ option.label }}</span>
                 </ng-template>
             `,
         };

@@ -41,11 +41,14 @@ interface LineView {
 let nextLineChartId = 0;
 
 /**
- * Line chart rendered as inline SVG, with one line per series, for trends over ordered categories such as weeks.
+ * Show trends across ordered categories such as weeks, with one line per series. Choose a bar chart to compare
+ * unordered categories.
  *
- * Hovering anywhere in the plot reports every series at the nearest category at once, which makes several lines comparable at a
- * glance. A series marked as `referenceLine` is drawn dashed and stays out of the legend, the tooltip and select events. The chart
- * fills its parent, so give the parent or the chart a height; a visually hidden table lists every value for assistive technology.
+ * Hover anywhere in the plot to compare the visible series at the nearest category. A `referenceLine` appears dashed
+ * and stays out of the legend, tooltip and `dataSelect` events.
+ *
+ * Give the chart or its parent a height so the inline SVG can fill the parent. A visually hidden table lists every
+ * value for assistive technology.
  */
 @Component({
     selector: 'tumaet-ui-line-chart',

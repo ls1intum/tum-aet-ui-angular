@@ -15,12 +15,13 @@ const meta = preview.meta({
     },
     argTypes: {
         removed: { control: false },
-        size: { control: 'inline-radio', options: [undefined, 'small'] },
+        size: { control: { type: 'inline-radio', labels: { undefined: 'Default', small: 'Small' } }, options: [undefined, 'small'] },
         removeAriaLabel: { if: { arg: 'removable' }, control: 'text' },
     },
     parameters: { docs: { source: { code: '' } } },
 });
 
+/** Use a chip without a remove button for a read-only topic label. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -40,12 +41,14 @@ export class ExampleComponent {}`,
     },
 });
 
+/** Give the button an item-specific `removeAriaLabel`. Handle `removed` to delete the item from your list. */
 export const Removable = meta.story({
     args: {
         removable: true,
     },
 });
 
+/** Use `size="small"` for shorter rows with less space around each label. */
 export const Compact = meta.story({
     args: {
         label: 'Tutorial',
@@ -54,7 +57,7 @@ export const Compact = meta.story({
     },
 });
 
-/** A label longer than the space its container leaves truncates with an ellipsis; the remove button stays visible. */
+/** In a narrow container, the label ends in an ellipsis and the remove button stays visible. */
 export const Truncated = meta.story({
     args: {
         label: 'Introduction to Machine Learning and Neural Networks',

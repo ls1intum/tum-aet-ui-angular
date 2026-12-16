@@ -5,31 +5,38 @@ import * as Exercises from './find-an-exercise.stories';
 
 # Find an exercise
 
-When a student remembers only part of a title, show the format and status alongside each match
-so they can recognize the exercise without opening it.
+A student who remembers “graph” can find **Graph traversal** and see that it’s a programming exercise due soon.
+Show the format and a [status tag](./?path=/docs/data-display-tag--docs) beside each title so students can recognize a match without opening it.
 
 <Canvas of={Exercises.Search} sourceState="none" story={{ autoplay: false }} />
 
-## Follow the state changes
+## Make the search scope clear
 
-1. Type **graph**. The count reads **1 of 3 exercises** and only **Graph traversal** remains.
-2. Add **s**. The message **No matching exercises** replaces the list. You can still edit the query.
-3. Tab to **Clear search** and press Enter. All three exercises return and you can type again immediately.
-4. Type **quiz**. Why is the list empty? **Quiz** is the format of **Sorting algorithms**, and this search checks titles only.
+This example searches titles. The query `graph` finds one of three exercises. The query `quiz` finds none because **Quiz** is the format of **Sorting algorithms**.
+If students also search by format, include it in the filter and label the field **Search by title or format**.
 
-If students also expect to search by format, state that scope in the label and include the format in the filter.
+Bind [Search Field](./?path=/docs/forms-search-field--docs) to a string signal with `[(value)]="term"`.
+The field reports each edit. In the page component, use `computed` and `signal` from `@angular/core` to filter the local `exercises` array.
 
-## Build the pattern
+```ts
+readonly term = signal('');
+readonly matches = computed(() => {
+    const query = this.term().trim().toLowerCase();
+    return exercises.filter(({ title }) => title.toLowerCase().includes(query));
+});
+```
 
-- Bind [Search Field](./?path=/docs/forms-search-field--docs) to a string signal with `[(value)]`. The control returns focus to the input after clearing.
-- In the host component, use `computed` to compare lowercase titles with the trimmed, lowercase query.
-- Keep the count in one persistent `role="status"` region outside the conditional list. Let screen readers announce changes while focus stays in the field.
-- Give each [Tag](./?path=/docs/data-display-tag--docs) a status in words, such as **Submitted**.
-- Use [Empty State](./?path=/docs/data-display-empty-state--docs) to suggest a shorter query. If the course has no exercises yet, explain when to expect the first one.
+## Announce the count without moving focus
 
-For a server search, debounce requests, discard stale responses and distinguish a failed request from an empty result.
+Keep one `role="status"` element beside the heading, outside the list. Update its text as the results change.
+With `aria-atomic="true"`, a screen reader can announce **1 of 3 exercises** as a whole while the student keeps typing.
 
-## Check it in your page
+Keep the query visible even when the last match disappears. **Clear search** restores all three exercises and returns focus to the input.
 
-Keep a long exercise title and a translated status readable at narrow widths. With a screen reader,
-listen for the changed count once. Check that the input still has a useful name when its placeholder disappears.
+## Distinguish an empty list from a failed search
+
+- **No matches.** Keep the field and show an [Empty State](./?path=/docs/data-display-empty-state--docs) with **Try a shorter title or clear the search.**
+- **No exercises yet.** Explain when exercises will appear. A shorter query won’t help.
+- **Search failed.** Keep the query and offer **Try again**.
+
+For server searches, debounce requests and ignore responses for older queries. A slow response for `graph` should never replace the results for `graphs`.

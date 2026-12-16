@@ -140,7 +140,7 @@ const USERS: ExampleUser[] = Array.from({ length: TOTAL_USERS }, (_, index) => {
 class TableLayoutExampleComponent {
     /** Dims the body with a spinner while rows load. */
     readonly loading = input(false);
-    /** Icons only in the toolbar, as applications do below the `md` breakpoint. */
+    /** Show the filter icon without its visible label. */
     readonly compact = input(false);
     /** No rows: shows the empty state under the column header. */
     readonly empty = input(false);
@@ -205,9 +205,9 @@ const meta = preview.type<{ args: { compact: boolean; width: string } }>().meta(
     args: { loading: false, compact: false, empty: false, width: '100%' },
     argTypes: {
         loading: { control: 'boolean' },
-        compact: { control: 'boolean', description: 'Icons only in the toolbar, as applications do below the `md` breakpoint.' },
+        compact: { control: 'boolean', description: 'Hide the filter button text while keeping the search field visible.' },
         empty: { control: 'boolean' },
-        width: { control: 'text', description: 'Width of the story, to see the frame follow its container.' },
+        width: { control: 'text', description: 'Container width as a CSS length or percentage.' },
         fill: { control: false },
         striped: { control: false },
         emptyTitle: { control: false },
@@ -270,13 +270,13 @@ export class ExampleComponent {
     },
 });
 
-/** Below 28rem the footer shrinks to the total and "page / pages", and the toolbar keeps to icons. */
+/** At 390px the paginator shows the total and the current page out of all pages. The filter keeps its accessible name when its text is hidden. */
 export const Phone = meta.story({ args: { compact: true, width: '390px' } });
 
-/** While rows load, the body is dimmed, the frame is announced as busy and the pager is disabled by the page. */
+/** The layout marks the table busy and dims the rows. The example also disables search, filtering and paging until the data arrives. */
 export const Loading = meta.story({ args: { loading: true } });
 
-/** A table without rows shows an empty state under its column header, with the wording and actions of the page. */
+/** Choose “Load sample users” to populate the table. If a later search has no matches, the same area offers “Clear filters”. */
 export const Empty = meta.story({ args: { empty: true } });
 
 export const RecoverFromEmptySearch = meta.story({

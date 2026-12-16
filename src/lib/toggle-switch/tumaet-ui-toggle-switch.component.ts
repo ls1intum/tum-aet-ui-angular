@@ -15,9 +15,13 @@ import {
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 /**
- * On/off switch on a native checkbox with the `switch` role. It has no `checked` input: bind its state with `ngModel` or a reactive form,
- * and listen to `changed` for user toggles. It renders no label: name it with `ariaLabel`, `ariaLabelledBy` or a `<label for>` that points
- * at `inputId`.
+ * Turn a setting on or off when the change takes effect immediately. For an option submitted with a form,
+ * prefer a checkbox.
+ *
+ * Bind with `ngModel` or a reactive form and listen to `changed` for user toggles. The switch has no `checked` input.
+ *
+ * The native checkbox has the `switch` role and no built-in label. Point a `<label for>` at `inputId`, or name it
+ * with `ariaLabel` or `ariaLabelledBy`.
  */
 @Component({
     selector: 'tumaet-ui-toggle-switch',

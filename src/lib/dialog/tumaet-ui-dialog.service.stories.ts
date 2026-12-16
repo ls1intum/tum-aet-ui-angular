@@ -42,7 +42,7 @@ class ProgrammaticDialogExampleComponent {
 }
 
 const meta = preview.meta({
-    title: 'Overlays/Programmatic dialog',
+    title: 'Overlays/Programmatic Dialog',
     component: ProgrammaticDialogExampleComponent,
     parameters: {
         controls: { disable: true },
@@ -50,15 +50,14 @@ const meta = preview.meta({
             source: { code: '' },
             description: {
                 component:
-                    '`TumAetUiDialogService.open(component, options)` shows a component in the same modal shell as `tumaet-ui-dialog` and returns a `TumAetUiDialogRef`. ' +
-                    'The component injects that ref to close the dialog with `close(result)` or to cancel it with `dismiss()`, as Escape and the close button do. ' +
-                    'The opener reads the outcome from `onClose` or from the `result` promise, which rejects on dismissal. ' +
-                    'The options need a `header`, a header component in `templates`, or an `ariaLabel`, so the dialog has an accessible name.',
+                    'Use `TumAetUiDialogService.open(component, options)` to open a component in a modal dialog. Give it a name with `header`, a component in `templates.header` or `ariaLabel`. ' +
+                    'The component injects `TumAetUiDialogRef` and calls `close(result)` or `dismiss()`. On dismissal, `onClose` emits `undefined` and the `result` promise rejects.',
             },
         },
     },
 });
 
+/** Pass the question through `inputValues`. The opener displays the result from `onClose`, using “Cancelled” when the dialog is dismissed. */
 export const Default = meta.story({
     parameters: {
         docs: {
