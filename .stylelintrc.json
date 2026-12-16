@@ -6,6 +6,19 @@
             "customSyntax": "postcss-html"
         },
         {
+            "files": ["themes.css"],
+            "rules": {
+                "no-unknown-custom-properties": true
+            }
+        },
+        {
+            "files": ["src/lib/**/*.css", "tailwind.css", "tailwind-theme.css"],
+            "referenceFiles": ["themes.css"],
+            "rules": {
+                "no-unknown-custom-properties": true
+            }
+        },
+        {
             "files": ["tailwind.css", "tailwind-theme.css"],
             "rules": {
                 "at-rule-prelude-no-invalid": null,
