@@ -7,3 +7,8 @@ pnpm-lock.yaml
 styles.css
 documentation.json
 CHANGELOG.md
+
+# Keep local hidden workspaces out of recursive formatting. Include the two checked-in configuration directories.
+/.*/
+!/.github/
+!/.storybook/

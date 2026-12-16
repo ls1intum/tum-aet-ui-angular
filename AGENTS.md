@@ -24,13 +24,16 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing a component and [RELEASI
 
 ## Checks
 
-| Change                         | Run                                                                                                 |
-| ------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Component code or template     | `pnpm test`, `pnpm lint`, `pnpm exec vitest run --config vitest.storybook.config.ts src/lib/<name>` |
-| Styles or themes               | `pnpm lint:css`, `pnpm build`, the story tests of the component                                     |
-| Stories or docs                | `pnpm storybook:validate`                                                                           |
-| Package manifest, build, peers | `pnpm pack:check`, `pnpm test:consumer minimum`, `pnpm test:consumer latest`                        |
-| Lint rules, release scripts    | `pnpm test:rules`                                                                                   |
+For fast feedback use `pnpm check` and `pnpm validate:component <name>` with a public entry name such as `select`.
+The latter prepares styles before running both browser themes. For entries with only one suite, it runs that suite and reports which one is absent.
+
+| Change                         | Run                                                                                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Component code or template     | `pnpm test`, `pnpm lint`, `pnpm storybook:test src/lib/<name>/` when the component has stories |
+| Styles or themes               | `pnpm lint:css`, `pnpm build`, the story tests of the component                                |
+| Stories or docs                | `pnpm storybook:validate`                                                                      |
+| Package manifest, build, peers | `pnpm pack:check`, `pnpm test:consumer minimum`, `pnpm test:consumer latest`                   |
+| Lint rules, release scripts    | `pnpm test:rules`                                                                              |
 
 Run one unit test file with `pnpm exec ng test tum-aet-ui --no-watch --include '**/<file>.spec.ts'`; plain `vitest run` does not
 compile Angular components. In story `play` functions, wrap DOM assertions after `fireEvent` in `waitFor` (the stories run

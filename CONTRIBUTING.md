@@ -135,6 +135,8 @@ pnpm exec playwright install --with-deps --only-shell chromium
 
 | Command                                     | Purpose                                                                   |
 | ------------------------------------------- | ------------------------------------------------------------------------- |
+| `pnpm check`                                | Format check, TypeScript, template and CSS lint, story type check         |
+| `pnpm validate:component button`            | Button unit tests, style preparation and Chromium stories in both themes  |
 | `pnpm test`                                 | Unit tests with Angular's Vitest runner                                   |
 | `pnpm test:coverage`                        | Unit tests with the coverage thresholds of CI                             |
 | `pnpm storybook`                            | Build the styles and start Storybook on port 6006                         |
@@ -145,6 +147,9 @@ pnpm exec playwright install --with-deps --only-shell chromium
 | `pnpm pack:check`                           | Build and validate the package tarball with publint and AreTheTypesWrong  |
 | `pnpm test:consumer minimum` / `latest`     | Install the tarball into a fresh Angular app with minimum or latest peers |
 | `pnpm validate`                             | Everything CI runs, in order                                              |
+
+Use a public entry name such as `select` or `date-picker` without a package prefix. The component check runs the suites in that directory.
+It identifies entries with only one suite and fails on unknown names or empty directories. Use `pnpm validate` for changes that span components.
 
 Angular peer ranges start at the development versions in `package.json` that build the library. Other peer ranges must include their
 development versions; development upgrades do not require raising the consumer minimums. `pnpm test:rules` checks these constraints.

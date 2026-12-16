@@ -4,11 +4,21 @@ import { defineConfig } from 'eslint/config';
 import angularPlugin from '@angular-eslint/eslint-plugin';
 import angularTemplateParser from '@angular-eslint/template-parser';
 import angular from 'angular-eslint';
+import tsParser from '@typescript-eslint/parser';
 import localRulesPlugin from './config/lint/rules/index.mjs';
 
 export default defineConfig(
     {
         ignores: ['build/', 'coverage/', 'dist/', 'dist-pack/'],
+    },
+    {
+        // Extract runtime component templates as virtual HTML. Oxlint owns TypeScript diagnostics and unused suppressions.
+        files: ['src/lib/**/*.ts'],
+        ignores: ['**/*.spec.ts', '**/*.stories.ts'],
+        languageOptions: { parser: tsParser },
+        processor: angular.createProcessor(),
+        plugins: { '@angular-eslint': angularPlugin, localRules: localRulesPlugin },
+        linterOptions: { reportUnusedDisableDirectives: 'off' },
     },
     {
         files: ['**/*.html'],
