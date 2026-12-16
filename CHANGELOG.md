@@ -3,6 +3,7 @@
 All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes increment the minor version.
 
 ## Unreleased
+- Pressing Escape in an open Select or Multi Select now closes the list and keeps the surrounding dialog open.
 
 ## 0.4.0
 

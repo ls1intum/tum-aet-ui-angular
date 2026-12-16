@@ -7,6 +7,7 @@ import { TumAetUiButtonComponent, TumAetUiButtonDirective } from '@tumaet/ui-ang
 import { TumAetUiCheckboxComponent } from '@tumaet/ui-angular/checkbox';
 import { TumAetUiDialogComponent } from '@tumaet/ui-angular/dialog';
 import { TumAetUiMenuComponent, TumAetUiMenuItemDirective, TumAetUiMenuTriggerDirective } from '@tumaet/ui-angular/menu';
+import { TumAetUiMultiSelectComponent } from '@tumaet/ui-angular/multi-select';
 import { TumAetUiSelectComponent } from '@tumaet/ui-angular/select';
 // eslint-disable-next-line no-restricted-imports -- the consumer test checks the package root, which an application may use, as well
 import { TumAetUiTabComponent, TumAetUiTabListComponent, TumAetUiTabPanelComponent, TumAetUiTabPanelsComponent, TumAetUiTabsComponent } from '@tumaet/ui-angular';
@@ -23,6 +24,7 @@ import { TumAetUiTabComponent, TumAetUiTabListComponent, TumAetUiTabPanelCompone
         TumAetUiMenuComponent,
         TumAetUiMenuItemDirective,
         TumAetUiMenuTriggerDirective,
+        TumAetUiMultiSelectComponent,
         TumAetUiSelectComponent,
         TumAetUiTabComponent,
         TumAetUiTabListComponent,
@@ -35,8 +37,13 @@ import { TumAetUiTabComponent, TumAetUiTabListComponent, TumAetUiTabPanelCompone
         <label><tumaet-ui-checkbox [formControl]="accepted" /> Accept terms</label>
         <tumaet-ui-button [disabled]="!accepted.value" (clicked)="visible.set(true)">Open dialog</tumaet-ui-button>
         <tumaet-ui-select [options]="['Student', 'Instructor']" [filter]="true" ariaLabel="Role" placeholder="Choose a role" />
-        <tumaet-ui-dialog header="Published package" [(visible)]="visible">
+        <label><input type="checkbox" [formControl]="closeOnEscape" /> Close dialog on Escape</label>
+        <tumaet-ui-dialog header="Published package" [(visible)]="visible" [closeOnEscape]="closeOnEscape.value">
             <p>Rendered from the npm tarball.</p>
+            <label>Title <input /></label>
+            <tumaet-ui-select ariaLabel="Format" [options]="['PDF', 'Video']" [formControl]="format" />
+            <tumaet-ui-select ariaLabel="Lecture" [options]="['Week 1', 'Week 2']" [formControl]="lecture" filter filterAriaLabel="Filter lectures" />
+            <tumaet-ui-multi-select ariaLabel="Groups" [options]="['A', 'B']" [formControl]="groups" />
         </tumaet-ui-dialog>
         <button tumAetUiButton [tumAetUiMenuTrigger]="actions">Course actions</button>
         <ng-template #actions>
@@ -82,6 +89,10 @@ import { TumAetUiTabComponent, TumAetUiTabListComponent, TumAetUiTabPanelCompone
 class ConsumerApp {
     readonly accepted = new FormControl(false, { nonNullable: true });
     readonly visible = signal(false);
+    readonly closeOnEscape = new FormControl(true, { nonNullable: true });
+    readonly format = new FormControl('PDF');
+    readonly lecture = new FormControl('Week 1');
+    readonly groups = new FormControl(['A']);
     readonly chosen = signal('nothing');
     readonly tab = signal<number | string | undefined>(1);
 }

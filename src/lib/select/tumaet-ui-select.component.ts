@@ -315,6 +315,7 @@ export class TumAetUiSelectComponent extends OptionControl implements ControlVal
         this.overlayRef.attach(new TemplatePortal(this.panel(), this.viewContainerRef));
         this.scrollOptionIntoView(initialIndex);
         this.overlayRef.backdropClick().subscribe(() => this.close());
+        // Let CDK route Escape to the topmost overlay. Closing from the trigger would send the same key to the dialog underneath.
         this.overlayRef.keydownEvents().subscribe((event) => {
             if (event.key === 'Escape') {
                 this.close();
@@ -425,9 +426,6 @@ export class TumAetUiSelectComponent extends OptionControl implements ControlVal
                     this.selectOption(this.visibleOptions()[this.activeIndex()]);
                 }
                 break;
-            case 'Escape':
-                this.close();
-                break;
             case 'Tab':
                 if (this.activeIndex() >= 0 && this.activeIndex() < count && !this.isOptionDisabled(this.visibleOptions()[this.activeIndex()])) {
                     this.selectOption(this.visibleOptions()[this.activeIndex()]);
@@ -454,7 +452,7 @@ export class TumAetUiSelectComponent extends OptionControl implements ControlVal
     }
 
     protected onFilterKeydown(event: KeyboardEvent): void {
-        const navigationKeys = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', 'Escape', 'Tab'];
+        const navigationKeys = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', 'Tab'];
         if (!navigationKeys.includes(event.key)) {
             return;
         }
