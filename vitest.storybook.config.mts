@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config';
 
 function storybookProject(theme: 'light' | 'dark') {
     return {
+        // Discover library imports before either browser starts. Late Vite prebundles reload running tests.
+        optimizeDeps: { entries: ['src/**/*.stories.ts'] },
         plugins: [storybookAngularVitest({ zoneless: true }), storybookTest({ configDir: '.storybook', initialGlobals: { theme } })],
         test: {
             name: `storybook-${theme}`,

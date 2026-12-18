@@ -50,6 +50,8 @@ export class TumAetUiButtonComponent {
     });
 
     protected onClick(event: MouseEvent): void {
-        this.clicked.emit(event);
+        if (!(event.currentTarget as HTMLButtonElement).matches(':disabled')) {
+            this.clicked.emit(event);
+        }
     }
 }

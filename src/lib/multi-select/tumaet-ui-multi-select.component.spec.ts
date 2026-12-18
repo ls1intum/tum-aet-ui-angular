@@ -207,6 +207,25 @@ describe('TumAetUiMultiSelectComponent', () => {
         expect(onTouched).toHaveBeenCalledOnce();
     });
 
+    it('closes on a form disable without reporting a user edit or reopening on enable', async () => {
+        const touched = vi.fn();
+        const changed = vi.fn();
+        component.registerOnTouched(touched);
+        component.registerOnChange(changed);
+        openPanel();
+        component.setDisabledState(true);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(trigger().getAttribute('aria-expanded')).toBe('false');
+        expect(touched).not.toHaveBeenCalled();
+        expect(changed).not.toHaveBeenCalled();
+        component.setDisabledState(false);
+        fixture.detectChanges();
+        expect(trigger().getAttribute('aria-expanded')).toBe('false');
+        openPanel();
+        expect(trigger().getAttribute('aria-expanded')).toBe('true');
+    });
+
     it('does not open when disabled', () => {
         fixture.componentRef.setInput('disabled', true);
         fixture.detectChanges();

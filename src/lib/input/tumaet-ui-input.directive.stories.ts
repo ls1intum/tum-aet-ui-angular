@@ -82,14 +82,15 @@ export const Invalid = meta.story({
     args: {
         tumAetUiInputInvalid: true,
     },
-    play: async ({ canvas, userEvent }) => {
-        await userEvent.tab();
-        const input = canvas.getByRole('textbox', { name: 'Course title' });
-        await expect(input).toHaveFocus();
-        await expect(input).toHaveAttribute('aria-invalid', 'true');
-        await expect(input).toHaveAccessibleDescription('Enter a course title.');
-        await expect(getComputedStyle(input).outlineWidth).toBe('2px');
-    },
+});
+
+Invalid.test('keeps the error description and focus outline', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await userEvent.tab();
+    const input = canvas.getByRole('textbox', { name: 'Course title' });
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toHaveAccessibleDescription('Enter a course title.');
+    await expect(getComputedStyle(input).outlineWidth).toBe('2px');
 });
 
 /** Use the native `disabled` attribute to prevent editing and remove the field from the tab order. */
@@ -97,9 +98,10 @@ export const Disabled = meta.story({
     args: {
         disabled: true,
     },
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('textbox', { name: 'Course title' })).toBeDisabled();
-    },
+});
+
+Disabled.test('disables the native field', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('textbox', { name: 'Course title' })).toBeDisabled();
 });
 
 /** Apply `tumAetUiTextarea` to a native `<textarea>` and set `rows` to give longer descriptions more room. */

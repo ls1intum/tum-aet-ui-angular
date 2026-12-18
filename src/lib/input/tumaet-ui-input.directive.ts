@@ -59,8 +59,8 @@ export class TumAetUiInputDirective {
     readonly controlId = computed(() => this.formField?.explicitControlId() ?? this.ownId() ?? this.formField?.labelTargetId() ?? this.fallbackId);
 
     protected readonly describedBy = computed(() => {
-        const ids = [this.tumAetUiInputDescribedBy(), this.staticDescribedBy, this.formField?.describedBy()].filter(Boolean);
-        return ids.length ? ids.join(' ') : null;
+        const ids = [this.tumAetUiInputDescribedBy(), this.staticDescribedBy, this.formField?.describedBy()].join(' ').match(/\S+/g);
+        return ids ? [...new Set(ids)].join(' ') : null;
     });
 
     protected readonly isInvalid = computed(() => this.tumAetUiInputInvalid() || (this.formField?.invalid() ?? false));

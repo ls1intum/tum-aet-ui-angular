@@ -7,7 +7,7 @@
         [disabled]="effectiveDisabled()"
         (valueChange)="select($event[0])"
     >
-        @for (option of normalizedOptions(); track option.value) {
+        @for (option of normalizedOptions(); track option.key) {
             <button type="button" uiToggle [value]="option.key">
                 <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ $implicit: option }" />
             </button>
@@ -23,7 +23,7 @@
         (valueChange)="select($event)"
     >
         <span uiSegmentedControlIndicator></span>
-        @for (option of normalizedOptions(); track option.value) {
+        @for (option of normalizedOptions(); track option.key) {
             <button type="button" uiSegmentedControlItem [value]="option.key">
                 <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ $implicit: option }" />
             </button>

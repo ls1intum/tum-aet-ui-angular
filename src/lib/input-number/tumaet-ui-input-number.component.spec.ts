@@ -22,6 +22,112 @@ describe('TumAetUiInputNumberComponent', () => {
         return fixture.debugElement.query(By.css('input')).nativeElement;
     }
 
+    it('leaves candidate selection and text with the IME, formatting the confirmed edit once', () => {
+        const changed = vi.fn();
+        fixture.componentInstance.registerOnChange(changed);
+        fixture.componentInstance.writeValue(7);
+        fixture.componentRef.setInput('locale', 'en-US');
+        fixture.detectChanges();
+        const field = input();
+        for (const options of [
+            { key: 'ArrowUp', isComposing: true },
+            { key: 'ArrowDown', keyCode: 229 },
+        ]) {
+            const event = new KeyboardEvent('keydown', { cancelable: true, ...options });
+            field.dispatchEvent(event);
+            fixture.detectChanges();
+            expect(event.defaultPrevented).toBe(false);
+            expect(field.value).toBe('7');
+        }
+        field.value = '1234';
+        field.dispatchEvent(new InputEvent('input', { isComposing: true }));
+        fixture.detectChanges();
+        expect(field.value).toBe('1234');
+        expect(field.getAttribute('aria-valuenow')).toBe('7');
+        expect(changed).not.toHaveBeenCalled();
+
+        field.dispatchEvent(new CompositionEvent('compositionend'));
+        expect(field.value).toBe('1,234');
+        field.dispatchEvent(new InputEvent('input'));
+        expect(changed).toHaveBeenCalledExactlyOnceWith(1234);
+    });
+
+    it('commits pasted digits even if a more precise model value has the same displayed text', () => {
+        const change = vi.fn();
+        fixture.componentRef.setInput('locale', 'en-US');
+        fixture.componentRef.setInput('maxFractionDigits', 2);
+        fixture.componentInstance.registerOnChange(change);
+        fixture.componentInstance.writeValue(1.234);
+        fixture.detectChanges();
+        const field = input();
+        expect(field.value).toBe('1.23');
+        field.select();
+        field.setRangeText('1.23');
+        field.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }));
+        field.dispatchEvent(new FocusEvent('blur'));
+        expect(change).toHaveBeenCalledExactlyOnceWith(1.23);
+    });
+
+    it('keeps alternate decimals and trailing zeros, truncating without snapping when the field loses focus', () => {
+        const changed = vi.fn();
+        fixture.componentInstance.registerOnChange(changed);
+        fixture.componentRef.setInput('locale', 'de-DE');
+        fixture.componentRef.setInput('maxFractionDigits', 2);
+        fixture.componentRef.setInput('useGrouping', false);
+        fixture.componentRef.setInput('acceptedDecimalSeparators', ['.', ',']);
+        fixture.componentRef.setInput('step', 0.5);
+        fixture.componentRef.setInput('snapToStep', true);
+        fixture.detectChanges();
+        const field = input();
+        field.value = '1.20';
+        field.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        expect(field.value).toBe('1.20');
+        expect(changed).toHaveBeenLastCalledWith(1.2);
+        field.value = '1.239';
+        field.dispatchEvent(new Event('input'));
+        field.dispatchEvent(new Event('blur'));
+        fixture.detectChanges();
+        expect(field.value).toBe('1,23');
+        expect(changed).toHaveBeenLastCalledWith(1.23);
+        expect(changed).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps text navigation native and moves one configured step for Shift and Alt arrows', () => {
+        const changed = vi.fn();
+        fixture.componentInstance.registerOnChange(changed);
+        fixture.componentRef.setInput('step', 2);
+        fixture.componentInstance.writeValue(7);
+        fixture.detectChanges();
+        for (const key of ['Home', 'End', 'PageUp', 'PageDown', 'ArrowLeft', 'ArrowRight', 'Enter']) {
+            const event = new KeyboardEvent('keydown', { key, cancelable: true });
+            input().dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(false);
+        }
+        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', ctrlKey: true }));
+        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', metaKey: true }));
+        expect(changed).not.toHaveBeenCalled();
+        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true }));
+        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true }));
+        expect(changed.mock.calls).toEqual([[9], [7]]);
+    });
+
+    it('snaps arrows to multiples of the step, then clamps to an off-grid bound without repeated changes', () => {
+        const changed = vi.fn();
+        fixture.componentInstance.registerOnChange(changed);
+        fixture.componentRef.setInput('min', 0.1);
+        fixture.componentRef.setInput('max', 1.9);
+        fixture.componentRef.setInput('maxFractionDigits', 1);
+        fixture.componentRef.setInput('step', 0.5);
+        fixture.componentRef.setInput('snapToStep', true);
+        fixture.componentInstance.writeValue(1.3);
+        fixture.detectChanges();
+        for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown']) {
+            input().dispatchEvent(new KeyboardEvent('keydown', { key }));
+        }
+        expect(changed.mock.calls).toEqual([[1.5], [1.9], [1.5]]);
+    });
+
     it('provides accessible names for horizontal step buttons when labels are omitted', () => {
         fixture.componentRef.setInput('showButtons', true);
         fixture.componentRef.setInput('horizontalButtons', true);

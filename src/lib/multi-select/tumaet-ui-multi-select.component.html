@@ -2,7 +2,7 @@
     uiSelect
     multiple
     virtualFocus
-    [controller]="controller"
+    [open]="isDisabled() ? false : undefined"
     [items]="items()"
     [itemToValue]="itemKey"
     [value]="values()"
@@ -13,6 +13,7 @@
 >
     <button
         uiSelectTrigger
+        #trigger="uiSelectTrigger"
         type="button"
         [attr.id]="resolvedInputId()"
         [attr.name]="name()"
@@ -21,7 +22,7 @@
         [attr.aria-invalid]="isInvalid() || null"
         [attr.data-size]="size()"
         [attr.data-variant]="variant()"
-        (blur)="!controller.isOpen() && onTouched()"
+        (blur)="!trigger.state().open && !isDisabled() && onTouched()"
     >
         <span class="tumaet:flex tumaet:min-w-0 tumaet:flex-1 tumaet:items-center tumaet:gap-1 tumaet:overflow-hidden">
             @if (selectedItemsTemplate(); as template) {

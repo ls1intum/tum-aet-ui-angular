@@ -16,12 +16,16 @@ describe('TumAetUiAvatarComponent', () => {
         expect(host().textContent?.trim()).toBe('AL');
         expect(host().querySelector('img')).toBeNull();
     });
-    it('renders a supplied image without repeating its accessible identity', () => {
+    it('keeps initials visible until the portrait loads without repeating its accessible identity', async () => {
         fixture.componentRef.setInput('imageUrl', '/portrait.png');
         fixture.detectChanges();
         const image = host().querySelector('img')!;
         expect(image.getAttribute('src')).toBe('/portrait.png');
         expect(image.alt).toBe('');
+        expect(host().textContent?.trim()).toBe('AL');
+        image.dispatchEvent(new Event('load'));
+        await fixture.whenStable();
+        expect(host().textContent?.trim()).toBe('');
         expect(host().getAttribute('aria-label')).toBe('Ada Lovelace');
     });
     it('uses initials after a failed image and retries when the URL changes', async () => {
@@ -29,12 +33,18 @@ describe('TumAetUiAvatarComponent', () => {
         fixture.detectChanges();
         host().querySelector('img')!.dispatchEvent(new Event('error'));
         fixture.detectChanges();
-        expect(host().querySelector('img')).toBeNull();
+        expect(host().querySelector('img')?.getAttribute('aria-hidden')).toBe('true');
         expect(host().textContent?.trim()).toBe('AL');
         fixture.componentRef.setInput('imageUrl', '/replacement.png');
         fixture.detectChanges();
         await fixture.whenStable();
         expect(host().querySelector('img')?.getAttribute('src')).toBe('/replacement.png');
+        host().querySelector('img')!.dispatchEvent(new Event('load'));
+        await fixture.whenStable();
+        expect(host().textContent?.trim()).toBe('');
+        fixture.componentRef.setInput('imageUrl', undefined);
+        await fixture.whenStable();
+        expect(host().textContent?.trim()).toBe('AL');
     });
     it.each([
         ['', '?'],
@@ -54,8 +64,8 @@ describe('TumAetUiAvatarComponent', () => {
         expect(host().textContent?.trim()).toBe(initials);
         expect(host().getAttribute('aria-label')).toBe(name || 'Unknown person');
     });
-    it('hides decorative avatars from assistive technology', () => {
-        fixture.componentRef.setInput('decorative', true);
+    it.each([true, ''])('hides decorative avatars from assistive technology for %j', (decorative) => {
+        fixture.componentRef.setInput('decorative', decorative);
         fixture.detectChanges();
         expect(host().getAttribute('aria-hidden')).toBe('true');
         expect(host().getAttribute('aria-label')).toBeNull();

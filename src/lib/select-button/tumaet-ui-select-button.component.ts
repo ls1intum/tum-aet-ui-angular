@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/angular/segmented-control';
 import { Toggle, ToggleGroup } from '@ui-sdk/angular/toggle';
+import { createOptionKey, optionText } from '../internal/option-control';
 
 export type TumAetUiSelectButtonOption = unknown;
 
@@ -20,10 +21,6 @@ interface NormalizedOption {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object';
-}
-
-function displayLabel(value: unknown): string | undefined {
-    return typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint' || typeof value === 'boolean' ? String(value) : undefined;
 }
 
 /**
@@ -85,23 +82,22 @@ export class TumAetUiSelectButtonComponent implements ControlValueAccessor {
     private onChange: (value: unknown) => void = () => {};
     private onTouched: () => void = () => {};
 
+    private readonly itemKey = createOptionKey();
     protected readonly normalizedOptions = computed<NormalizedOption[]>(() => {
         const labelKey = this.optionLabel();
         const valueKey = this.optionValue();
-        return this.options().flatMap((raw, index) => {
+        return this.options().flatMap((raw) => {
             const record = isRecord(raw) ? raw : undefined;
             if ((labelKey !== undefined || valueKey !== undefined) && !record) {
                 return [];
             }
             const value = valueKey !== undefined ? record![valueKey] : raw;
-            const labelValue = labelKey !== undefined ? record![labelKey] : raw;
-            const label = displayLabel(labelValue);
-            // The SDK expects strings. Key by position so 1, '1' and object references stay distinct in the form.
-            return value == null || (!label?.trim() && !this.itemTemplate()) ? [] : [{ raw, value, label: label ?? '', key: String(index) }];
+            const label = optionText(labelKey !== undefined ? record![labelKey] : raw);
+            return value == null || (!label.trim() && !this.itemTemplate()) ? [] : [{ raw, value, label, key: this.itemKey(value) }];
         });
     });
 
-    protected readonly selectedKey = computed(() => this.normalizedOptions().find((option) => option.value === this.value())?.key ?? null);
+    protected readonly selectedKey = computed(() => this.normalizedOptions().find((option) => Object.is(option.value, this.value()))?.key ?? null);
     protected readonly pressedKeys = computed(() => {
         const key = this.selectedKey();
         return key === null ? [] : [key];

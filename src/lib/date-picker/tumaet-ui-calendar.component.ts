@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output } from '@angular/core';
 import dayjs from 'dayjs/esm';
 import { TumAetUiIconComponent, chevronLeftIcon, chevronRightIcon } from '../internal/icon';
 import { Calendar, CalendarDay, CalendarGrid, CalendarHeading, CalendarNext, CalendarPrevious, CalendarWeekday, CalendarWeekdays, CalendarWeeks } from '@ui-sdk/angular/calendar';
+import { pageLocale } from '@ui-sdk/core';
+import { dateParts, formatDate } from '@ui-sdk/core/date';
 import { isDayOutsideRange } from './tumaet-ui-date-picker.util';
 import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
 
@@ -16,6 +18,7 @@ import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
 })
 export class TumAetUiCalendarComponent {
     private readonly translator = inject(TUM_AET_UI_TRANSLATOR);
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
     readonly selected = input<dayjs.Dayjs>();
     readonly activeMonth = input.required<dayjs.Dayjs>();
@@ -27,9 +30,7 @@ export class TumAetUiCalendarComponent {
 
     protected readonly previousMonthIcon = chevronLeftIcon;
     protected readonly nextMonthIcon = chevronRightIcon;
-    protected readonly locale = this.translator.locale;
-    protected readonly previousMonthLabel = computed(() => this.monthLabel('tumAetUi.datePicker.previousMonth', -1));
-    protected readonly nextMonthLabel = computed(() => this.monthLabel('tumAetUi.datePicker.nextMonth', 1));
+    protected readonly locale = computed(() => this.translator.locale?.() ?? pageLocale(this.host.nativeElement));
 
     // SDK min/max stop arrow navigation. Unavailable days stay reachable so their disabled state can be announced.
     protected readonly unavailable = computed(() => {
@@ -52,18 +53,16 @@ export class TumAetUiCalendarComponent {
         this.monthChange.emit(calendarDate(this.activeMonth(), `${month}-01`));
     }
 
-    private monthLabel(key: string, offset: number): string {
+    protected monthLabel(key: string, target: string): string {
         this.translator.translationChanges?.();
-        // Mid-month stays in the same month when Intl converts a UTC value to the browser's time zone.
-        const date = this.activeMonth().add(offset, 'month').date(15);
-        const month = new Intl.DateTimeFormat(this.locale?.(), { month: 'long', year: 'numeric' }).format(date.toDate());
+        const month = formatDate(`${target}-01`, this.locale(), { month: 'long', year: 'numeric' });
         return this.translator.translate(key, { month });
     }
 }
 
 // Apply the civil date in the same time zone as the displayed month, including for UTC Dayjs values.
 function calendarDate(month: dayjs.Dayjs, iso: string): dayjs.Dayjs {
-    const [year, monthNumber, day] = iso.split('-').map(Number);
+    const { year, month: monthNumber, day } = dateParts(iso)!;
     return month
         .startOf('month')
         .year(year)

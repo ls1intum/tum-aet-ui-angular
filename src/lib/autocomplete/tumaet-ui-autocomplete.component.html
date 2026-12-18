@@ -34,7 +34,7 @@
 
     @if (multiple()) {
         <div uiComboboxChips>
-            @for (item of chips(); track item) {
+            @for (item of chips(); track trackItem(item)) {
                 <span uiComboboxChip [value]="item">
                     <span class="tumaet:truncate">{{ valueLabel(item) }}</span>
                     <button
@@ -55,8 +55,14 @@
     <div *uiComboboxContent="{ anchor: anchor, sideOffset: 4 }">
         <div uiComboboxEmpty>{{ emptyMessage() ?? ('tumAetUi.autocomplete.empty' | tumAetUiTranslate) }}</div>
         <div uiComboboxList>
-            @for (option of suggestions(); track option) {
-                <div uiComboboxItem [value]="option" [label]="valueLabel(option)" [disabled]="isOptionDisabled(option)">
+            @for (option of suggestions(); track trackItem(option)) {
+                <div
+                    uiComboboxItem
+                    #row="uiComboboxItem"
+                    [value]="option"
+                    [label]="valueLabel(option)"
+                    [disabled]="isOptionDisabled(option) || (multiple() && row.state().selected)"
+                >
                     @if (optionTemplate(); as template) {
                         <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: option }" />
                     } @else {

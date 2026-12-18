@@ -83,13 +83,13 @@ describe('tumaet-ui-form-field with package controls', () => {
         expect(numberInput().getAttribute('aria-describedby')).toBe(errorId);
     });
 
-    it('marks a select invalid from the field', () => {
-        expect(selectTrigger().className).not.toContain('tumaet:border-state-danger');
+    it('marks the select trigger invalid from the field', () => {
+        expect(selectTrigger().hasAttribute('aria-invalid')).toBe(false);
 
         host.invalid.set(true);
         fixture.detectChanges();
 
-        expect(selectTrigger().className).toContain('tumaet:border-state-danger');
+        expect(selectTrigger().getAttribute('aria-invalid')).toBe('true');
     });
 
     it('marks an input number invalid from the field', () => {

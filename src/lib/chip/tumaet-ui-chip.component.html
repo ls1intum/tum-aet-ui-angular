@@ -7,6 +7,7 @@
     @if (removable()) {
         <button
             type="button"
+            [attr.aria-keyshortcuts]="removeKeys"
             class="tumaet-ui-chip-remove tumaet:inline-flex tumaet:shrink-0 tumaet:cursor-pointer tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:leading-none tumaet:text-inherit"
             [attr.aria-label]="removeAriaLabel() ?? ('tumAetUi.chip.remove' | tumAetUiTranslate)"
             (click)="remove($event)"

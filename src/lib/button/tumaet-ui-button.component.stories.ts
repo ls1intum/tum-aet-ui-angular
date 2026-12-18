@@ -82,13 +82,14 @@ export class ExampleComponent {
             },
         },
     },
-    play: async ({ args, canvas, userEvent }) => {
-        const button = canvas.getByRole('button', { name: 'Continue' });
-        await userEvent.tab();
-        await expect(button).toHaveFocus();
-        await userEvent.keyboard('{Enter}');
-        await expect(args.clicked).toHaveBeenCalledOnce();
-    },
+});
+
+Default.test('emits one action for keyboard activation', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Continue' });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.clicked).toHaveBeenCalledOnce();
 });
 
 /** An outline keeps a secondary action visible beside a solid primary button. */
@@ -128,14 +129,15 @@ export const Loading = meta.story({
         props: { ...args, label },
         template: `<tumaet-ui-button ${argsToTemplate(args)}>${downloadIcon} {{ label }}</tumaet-ui-button>`,
     }),
-    play: async ({ canvas }) => {
-        const button = canvas.getByRole('button', { name: 'Download results' });
-        await expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeVisible();
-        await expect(button.querySelector('tumaet-ui-icon')).toBeVisible();
-        await expect(canvas.getByText('Download results')).toBeVisible();
-        await expect(button).toBeDisabled();
-        await expect(button).toHaveAttribute('aria-busy', 'true');
-    },
+});
+
+Loading.test('announces the busy state and prevents repeat submissions', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Download results' });
+    await expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeVisible();
+    await expect(button.querySelector('tumaet-ui-icon')).toBeVisible();
+    await expect(canvas.getByText('Download results')).toBeVisible();
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAttribute('aria-busy', 'true');
 });
 
 /** Give an icon-only button an `ariaLabel` that names the action, such as “Download results”. */
@@ -150,9 +152,10 @@ export const IconOnly = meta.story({
         label: '',
         rounded: true,
     },
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('button', { name: 'Download results' })).toBeVisible();
-    },
+});
+
+IconOnly.test('names the action without visible text', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Download results' })).toBeVisible();
 });
 
 /** Compare each `severity` across the solid, outlined and text variants. Switch themes to see how the colors adapt. */

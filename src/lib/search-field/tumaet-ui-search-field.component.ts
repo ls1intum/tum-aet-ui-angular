@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, computed, input, model, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, model } from '@angular/core';
+import { TUM_AET_UI_FORM_FIELD } from '../form-field/tumaet-ui-form-field.token';
 import { TumAetUiIconComponent, closeIcon, searchIcon } from '../internal/icon';
 import { TumAetUiInputDirective } from '../input/tumaet-ui-input.directive';
 import { TumAetUiInputSize } from '../input/tumaet-ui-input.variants';
@@ -19,13 +20,15 @@ import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiSearchFieldComponent {
-    /** Two-way bindable term. Emits on every keystroke; debounce in the consumer if the term drives a request. */
+    private readonly field = inject(TUM_AET_UI_FORM_FIELD, { optional: true });
+
+    /** Two-way bindable term. Emits on each committed edit, after text composition ends. Debounce in the consumer if the term drives a request. */
     readonly value = model('');
 
     /** Translation key, resolved through the configured translator. */
     readonly placeholder = input('tumAetUi.searchField.placeholder');
 
-    /** Translation key for the accessible name. Falls back to the placeholder. */
+    /** Translation key for the accessible name. Defaults to the enclosing Form Field label or, when standalone, the placeholder. */
     readonly ariaLabel = input<string | undefined>(undefined);
 
     readonly disabled = input(false, { transform: booleanAttribute });
@@ -35,17 +38,11 @@ export class TumAetUiSearchFieldComponent {
     protected readonly searchIcon = searchIcon;
     protected readonly closeIcon = closeIcon;
 
-    protected readonly accessibleNameKey = computed(() => this.ariaLabel() ?? this.placeholder());
+    protected readonly accessibleNameKey = computed(() => this.ariaLabel() ?? (this.field ? undefined : this.placeholder()));
 
-    private readonly inputElement = viewChild.required<ElementRef<HTMLInputElement>>('searchInput');
-
-    protected onInput(term: string): void {
-        this.value.set(term);
-    }
-
-    /** Clears the term and returns focus to the field, so the reader can keep typing without reaching for the mouse. */
-    protected clear(): void {
-        this.value.set('');
-        this.inputElement().nativeElement.focus();
+    protected onInput(event: Event, term: string): void {
+        if (!(event instanceof InputEvent && event.isComposing)) {
+            this.value.set(term);
+        }
     }
 }

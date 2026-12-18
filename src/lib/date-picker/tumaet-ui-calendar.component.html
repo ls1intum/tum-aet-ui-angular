@@ -7,7 +7,7 @@
     (monthChange)="showMonth($event)"
     [disabled]="disabled()"
     [unavailable]="unavailable()"
-    [locale]="locale?.()"
+    [locale]="locale()"
     [weekStartsOn]="1"
     weekdayFormat="short"
     fixedWeeks
@@ -17,20 +17,22 @@
     <div class="tumaet:mb-1 tumaet:flex tumaet:items-center tumaet:justify-between tumaet:text-center">
         <button
             uiCalendarPrevious
+            #previous="uiCalendarPrevious"
             type="button"
             class="tumaet:flex tumaet:size-8 tumaet:shrink-0 tumaet:cursor-pointer tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:rounded-md tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-text tumaet:enabled:hover:bg-hover-background tumaet:disabled:cursor-not-allowed tumaet:disabled:text-disabled tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus tumaet:rtl:rotate-180"
             [disabled]="disabled()"
-            [attr.aria-label]="previousMonthLabel()"
+            [attr.aria-label]="monthLabel('tumAetUi.datePicker.previousMonth', previous.state().month)"
         >
             <tumaet-ui-icon [path]="previousMonthIcon" />
         </button>
         <h2 uiCalendarHeading #heading="uiCalendarHeading" class="tumaet:m-0 tumaet:text-base tumaet:font-semibold tumaet:text-text">{{ heading.state().label }}</h2>
         <button
             uiCalendarNext
+            #next="uiCalendarNext"
             type="button"
             class="tumaet:flex tumaet:size-8 tumaet:shrink-0 tumaet:cursor-pointer tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:rounded-md tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-text tumaet:enabled:hover:bg-hover-background tumaet:disabled:cursor-not-allowed tumaet:disabled:text-disabled tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus tumaet:rtl:rotate-180"
             [disabled]="disabled()"
-            [attr.aria-label]="nextMonthLabel()"
+            [attr.aria-label]="monthLabel('tumAetUi.datePicker.nextMonth', next.state().month)"
         >
             <tumaet-ui-icon [path]="nextMonthIcon" />
         </button>

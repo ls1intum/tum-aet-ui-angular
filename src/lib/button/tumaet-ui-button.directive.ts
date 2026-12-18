@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input } from '@angular/core';
+import { Directive, booleanAttribute, computed, input } from '@angular/core';
 import { TumAetUiButtonSeverity, TumAetUiButtonSize, TumAetUiButtonVariant, tumAetUiButtonClasses } from './tumaet-ui-button.variants';
 
 /**
@@ -8,13 +8,11 @@ import { TumAetUiButtonSeverity, TumAetUiButtonSize, TumAetUiButtonVariant, tumA
  *
  * The directive preserves the native `type`. Inside a form, set `type="button"` on buttons that should never submit it.
  */
-@Component({
+@Directive({
     selector: 'a[tumAetUiButton], button[tumAetUiButton]',
-    template: '<ng-content />',
     host: {
         '[class]': 'hostClasses()',
     },
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiButtonDirective {
     readonly severity = input<TumAetUiButtonSeverity>('primary');

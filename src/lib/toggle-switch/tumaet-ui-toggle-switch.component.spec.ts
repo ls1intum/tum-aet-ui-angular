@@ -110,8 +110,11 @@ describe('TumAetUiToggleSwitchComponent', () => {
 
 @Component({
     template: `
-        <label id="notifications-label" for="notifications">Email notifications</label>
-        <tumaet-ui-toggle-switch inputId="notifications" aria-labelledby="notifications-label" [formControl]="control" />
+        <form>
+            <label id="notifications-label" for="notifications">Email notifications</label>
+            <tumaet-ui-toggle-switch inputId="notifications" aria-labelledby="notifications-label" [formControl]="control" />
+            <button type="submit">Save</button>
+        </form>
     `,
     imports: [TumAetUiToggleSwitchComponent, ReactiveFormsModule],
 })
@@ -120,6 +123,23 @@ class ReactiveHostComponent {
 }
 
 describe('TumAetUiToggleSwitchComponent (reactive forms)', () => {
+    it('lets the SDK submit on Enter once, without toggling or interrupting composition', () => {
+        const fixture = TestBed.createComponent(ReactiveHostComponent);
+        fixture.detectChanges();
+        const form = (fixture.nativeElement as HTMLElement).querySelector('form')!;
+        const control = form.querySelector<HTMLButtonElement>('[role="switch"]')!;
+        const submit = vi.fn((event: SubmitEvent) => event.preventDefault());
+        form.addEventListener('submit', submit);
+        control.focus();
+        for (const init of [{ isComposing: true }, { keyCode: 229 }, { repeat: true }]) {
+            control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }));
+        }
+        expect(submit).not.toHaveBeenCalled();
+        control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        expect(submit).toHaveBeenCalledOnce();
+        expect(fixture.componentInstance.control.value).toBe(false);
+    });
+
     it('writes the FormControl value on click and honors control.disable()', async () => {
         await TestBed.configureTestingModule({
             imports: [ReactiveHostComponent],

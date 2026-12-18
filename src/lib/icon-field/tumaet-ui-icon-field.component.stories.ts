@@ -55,10 +55,6 @@ const meta = preview.meta({
 
 /** The magnifier gives a visual cue. Keep a visible label for the search input. */
 export const Default = meta.story({
-    play: async ({ canvas }) => {
-        const style = getComputedStyle(canvas.getByRole('searchbox', { name: 'Search courses' }));
-        await expect(parseFloat(style.paddingInlineStart)).toBeGreaterThan(parseFloat(style.paddingInlineEnd));
-    },
     parameters: {
         docs: {
             canvas: { sourceState: 'hidden' },
@@ -87,16 +83,22 @@ export class ExampleComponent {}`,
     },
 });
 
+Default.test('reserves space before the input text', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    const style = getComputedStyle(canvas.getByRole('searchbox', { name: 'Search courses' }));
+    await expect(parseFloat(style.paddingInlineStart)).toBeGreaterThan(parseFloat(style.paddingInlineEnd));
+});
+
 /** Set `iconPosition="right"` to place the magnifier at the end of the field. In a right-to-left layout it appears on the left. */
 export const Trailing = meta.story({
     args: {
         iconPosition: 'right',
     },
-    play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByText('Search courses'));
-        const input = canvas.getByRole('searchbox', { name: 'Search courses' });
-        await expect(input).toHaveFocus();
-        const style = getComputedStyle(input);
-        await expect(parseFloat(style.paddingInlineEnd)).toBeGreaterThan(parseFloat(style.paddingInlineStart));
-    },
+});
+
+Trailing.test('focuses the input and reserves space for the trailing icon', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('Search courses'));
+    const input = canvas.getByRole('searchbox', { name: 'Search courses' });
+    await expect(input).toHaveFocus();
+    const style = getComputedStyle(input);
+    await expect(parseFloat(style.paddingInlineEnd)).toBeGreaterThan(parseFloat(style.paddingInlineStart));
 });

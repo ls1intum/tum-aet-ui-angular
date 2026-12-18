@@ -29,8 +29,10 @@ import {
     type ComboboxQueryChange,
     type ComboboxValueChange,
 } from '@ui-sdk/angular/combobox';
+import { isComposing } from '@ui-sdk/core';
 import { TUM_AET_UI_FORM_FIELD } from '../form-field/tumaet-ui-form-field.token';
 import { TumAetUiIconComponent, closeIcon } from '../internal/icon';
+import { optionText } from '../internal/option-control';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 
 export interface TumAetUiAutoCompleteSearchEvent {
@@ -51,7 +53,7 @@ export interface TumAetUiAutoCompleteOptionEvent<T = unknown> {
  *
  * With `ngModel` or reactive forms, a single field holds the typed string, the selected item, or
  * `undefined` when cleared. With `multiple`, the form holds only the picked items as an array.
- * Editing the search text leaves that array alone.
+ * Editing the search text leaves that array alone. A picked suggestion stays disabled until its chip is removed.
  *
  * The [SDK Combobox](https://ui-sdk.dev/docs/angular/components/combobox) handles navigation, chips and
  * the popup. This control adds Angular forms, debounced search and preservation of free text on dismissal.
@@ -191,12 +193,22 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
     protected readonly valueLabel = (value: unknown): string => {
         const key = this.optionLabel();
         const label = key && value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : value;
-        return typeof label === 'string' || typeof label === 'number' || typeof label === 'bigint' || typeof label === 'boolean' ? String(label) : '';
+        return optionText(label);
     };
+
+    // Retain the focused chip and mounted rows across fresh responses. The SDK owns selection.
+    protected trackItem(item: T): unknown {
+        const key = this.itemToValue();
+        if (key) {
+            return key(item);
+        }
+        const option = item as { value?: unknown; id?: unknown };
+        return option?.value ?? option?.id ?? item;
+    }
 
     protected isOptionDisabled(option: T): boolean {
         const key = this.optionDisabled();
-        return !!(key && option && typeof option === 'object' && (option as Record<string, unknown>)[key]) || (this.multiple() && this.chips().includes(option));
+        return !!(key && option && typeof option === 'object' && (option as Record<string, unknown>)[key]);
     }
 
     protected onFocus(event: FocusEvent): void {
@@ -224,7 +236,7 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
     }
 
     protected onEscape(event: Event): void {
-        if (!(event instanceof KeyboardEvent) || event.isComposing) {
+        if (!(event instanceof KeyboardEvent) || isComposing(event)) {
             return;
         }
         if (this.open()) {
@@ -248,6 +260,11 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
         if (!this.multiple()) {
             this.selected.set(null);
             this.onChange(change.value || undefined);
+            // A form subscriber can reset or replace the text synchronously.
+            if (this.query() !== change.value) {
+                change.cancel();
+                return;
+            }
         }
         if (change.value.length >= this.minLength()) {
             this.debounceTimer = setTimeout(() => this.search(change.event), this.debounceMs());
@@ -271,7 +288,7 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
         }
         const { value, event: originalEvent } = change;
         if (Array.isArray(value) && change.reason === 'remove-press') {
-            const removed = this.chips().find((item) => !value.includes(item));
+            const removed = this.chips().find((item, index) => !Object.is(item, value[index]));
             this.chips.set(value);
             this.onChange(value);
             if (removed !== undefined) {
@@ -280,11 +297,6 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
             return;
         }
         if (Array.isArray(value)) {
-            // Combobox toggles matching keys. A picked suggestion can only be removed through its chip.
-            if (value.length < this.chips().length) {
-                change.cancel();
-                return;
-            }
             this.chips.set(value);
             this.query.set('');
         } else {

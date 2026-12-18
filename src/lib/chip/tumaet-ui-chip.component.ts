@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, output } from '@angular/core';
+import { isComposing, matchesShortcut } from '@ui-sdk/core';
 import { TumAetUiIconComponent, closeIcon } from '../internal/icon';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 
@@ -30,12 +31,13 @@ export class TumAetUiChipComponent {
     readonly removeAriaLabel = input<string>();
 
     /**
-     * Emits the native event when the remove button is clicked, or when Backspace or Delete is pressed on it. The chip stays rendered: the
-     * consumer removes it from its data.
+     * Emits the native event when the remove button is clicked or receives an unmodified Backspace or Delete
+     * outside text composition. The consumer removes the chip from its data.
      */
     readonly removed = output<Event>();
 
     protected readonly closeIcon = closeIcon;
+    protected readonly removeKeys = 'Backspace Delete';
 
     protected readonly chipClasses = computed(() => {
         const small = this.size() === 'small';
@@ -57,7 +59,7 @@ export class TumAetUiChipComponent {
         this.removed.emit(event);
     }
     protected onRemoveKeydown(event: KeyboardEvent): void {
-        if (event.key === 'Backspace' || event.key === 'Delete') {
+        if (!event.defaultPrevented && !isComposing(event) && matchesShortcut(event, this.removeKeys)) {
             event.preventDefault();
             this.remove(event);
         }

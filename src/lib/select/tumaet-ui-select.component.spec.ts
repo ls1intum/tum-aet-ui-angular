@@ -196,6 +196,22 @@ describe('TumAetUiSelectComponent', () => {
         expect(triggerButton().getAttribute('aria-expanded')).toBe('false');
     });
 
+    it('resets the filter when a disabled search is reopened', async () => {
+        fixture.componentRef.setInput('filter', true);
+        fixture.detectChanges();
+        const queries = vi.fn();
+        component.filterTextChange.subscribe(queries);
+        openPanel();
+        search('bra');
+        component.setDisabledState(true);
+        fixture.detectChanges();
+        await vi.waitFor(() => expect(queries.mock.calls).toEqual([['bra'], ['']]));
+        component.setDisabledState(false);
+        fixture.detectChanges();
+        openPanel();
+        expect(options()).toHaveLength(3);
+    });
+
     it('clears with undefined, touches the control and restores focus', () => {
         fixture.componentRef.setInput('showClear', true);
         const changed = vi.fn();
@@ -211,6 +227,23 @@ describe('TumAetUiSelectComponent', () => {
         expect(changed).toHaveBeenCalledExactlyOnceWith(undefined);
         expect(touched).toHaveBeenCalled();
         expect(document.activeElement).toBe(triggerButton());
+    });
+
+    it('only requests committed filter text from a search during composition', () => {
+        fixture.componentRef.setInput('filter', true);
+        fixture.detectChanges();
+        const queries = vi.fn();
+        component.filterTextChange.subscribe(queries);
+        openPanel();
+        const field = document.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+        field.value = '学';
+        field.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+        fixture.detectChanges();
+        expect(queries).not.toHaveBeenCalled();
+        field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+        field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        fixture.detectChanges();
+        expect(queries).toHaveBeenCalledExactlyOnceWith('学');
     });
 
     it('narrows options by the configured fields and selects the corresponding typed value', async () => {

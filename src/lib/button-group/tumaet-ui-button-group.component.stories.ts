@@ -86,9 +86,10 @@ export class ExampleComponent {}`,
             },
         },
     },
-    play: async ({ canvas, args }) => {
-        await checkDateNavigation(canvas.getByRole('group', { name: 'Date navigation' }), [args.firstLabel, args.secondLabel, args.thirdLabel]);
-    },
+});
+
+Default.test('keeps date actions in order', { tags: ['!dev', '!manifest'] }, async ({ canvas, args }) => {
+    await checkDateNavigation(canvas.getByRole('group', { name: 'Date navigation' }), [args.firstLabel, args.secondLabel, args.thirdLabel]);
 });
 
 /** Use `<button tumAetUiButton>` for every direct child when the actions need native button attributes. */
@@ -103,9 +104,10 @@ export const NativeButtons = meta.story({
             </tumaet-ui-button-group>
         `,
     }),
-    play: async ({ canvas, args }) => {
-        await checkDateNavigation(canvas.getByRole('group', { name: 'Date navigation' }), [args.firstLabel, args.secondLabel, args.thirdLabel]);
-    },
+});
+
+NativeButtons.test('groups native date actions in order', { tags: ['!dev', '!manifest'] }, async ({ canvas, args }) => {
+    await checkDateNavigation(canvas.getByRole('group', { name: 'Date navigation' }), [args.firstLabel, args.secondLabel, args.thirdLabel]);
 });
 
 /** With `dir="rtl"`, Previous appears on the right and Next on the left. The rounded corners follow the outer edges automatically. */
@@ -121,7 +123,8 @@ export const NativeButtonsRtl = meta.story({
             </tumaet-ui-button-group>
         `,
     }),
-    play: async ({ canvas, args }) => {
-        await checkDateNavigation(canvas.getByRole('group', { name: 'Date navigation' }), [args.firstLabel, args.secondLabel, args.thirdLabel]);
-    },
+});
+
+NativeButtonsRtl.test('preserves logical order in RTL', { tags: ['!dev', '!manifest'] }, async ({ canvas, args }) => {
+    await checkDateNavigation(canvas.getByRole('group', { name: 'Date navigation' }), [args.firstLabel, args.secondLabel, args.thirdLabel]);
 });

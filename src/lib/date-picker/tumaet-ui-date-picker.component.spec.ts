@@ -465,7 +465,26 @@ describe('TumAetUiDatePickerComponent', () => {
     it('opens the calendar from the input with ArrowDown', () => {
         input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
         fixture.detectChanges();
-        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        const dialog = document.querySelector('[role="dialog"]');
+        expect(dialog).not.toBeNull();
+        expect(input().getAttribute('aria-expanded')).toBe('true');
+        expect(input().getAttribute('aria-controls')).toBe(dialog?.id);
+    });
+
+    it('leaves candidate text and ArrowDown with the IME until composition finishes', () => {
+        const field = input();
+        field.value = '13.06.2026 08:30';
+        field.dispatchEvent(new InputEvent('input', { isComposing: true }));
+        for (const options of [{ isComposing: true }, { keyCode: 229, altKey: true }]) {
+            const arrow = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true, ...options });
+            field.dispatchEvent(arrow);
+            fixture.detectChanges();
+            expect(arrow.defaultPrevented).toBe(false);
+            expect(document.querySelector('[role="dialog"]')).toBeNull();
+        }
+        expect(component.value()).toBeUndefined();
+        field.dispatchEvent(new CompositionEvent('compositionend'));
+        expect(component.value()?.format('HH:mm')).toBe('08:30');
     });
 
     it('opens the calendar when the input itself is clicked and openOnClick is set', () => {
@@ -579,6 +598,33 @@ describe('TumAetUiDatePickerComponent', () => {
         expect(timeField('Hour').value).toBe('11');
     });
 
+    it('keeps the time draft through IME keys, then wraps a single step on the original UTC date', () => {
+        dayjs.extend(utc);
+        fixture.componentRef.setInput('value', dayjs.utc('2026-12-31T08:30Z'));
+        fixture.detectChanges();
+        openPanel();
+        const changed = vi.fn();
+        component.value.subscribe(changed);
+        const hour = timeField('Hour');
+        hour.value = '23';
+        for (const options of [
+            { key: 'ArrowDown', isComposing: true },
+            { key: 'ArrowUp', keyCode: 229 },
+            { key: 'Enter', keyCode: 229 },
+        ]) {
+            const event = new KeyboardEvent('keydown', { cancelable: true, ...options });
+            hour.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(false);
+            expect(hour.value).toBe('23');
+        }
+        expect(changed).not.toHaveBeenCalled();
+        hour.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+        hour.dispatchEvent(new Event('change'));
+        expect(changed).toHaveBeenCalledOnce();
+        expect(component.value()?.isUTC()).toBe(true);
+        expect(component.value()?.toISOString()).toBe('2026-12-31T00:30:00.000Z');
+    });
+
     it('selects a day from the calendar overlay', () => {
         fixture.debugElement.query(By.css('button[aria-haspopup="dialog"]')).nativeElement.click();
         fixture.detectChanges();
@@ -613,6 +659,18 @@ describe('TumAetUiDatePickerComponent', () => {
         fixture.debugElement.query(By.css('button[aria-haspopup="dialog"]')).nativeElement.click();
         fixture.detectChanges();
         expect(document.querySelector('tumaet-ui-calendar')).toBeNull();
+    });
+
+    it('discards the open popup when switching to inline mode and back', () => {
+        openPanel();
+        expect(input().getAttribute('aria-expanded')).toBe('true');
+        fixture.componentRef.setInput('inline', true);
+        fixture.detectChanges();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        fixture.componentRef.setInput('inline', false);
+        fixture.detectChanges();
+        expect(input().getAttribute('aria-expanded')).toBe('false');
+        expect(input().hasAttribute('aria-controls')).toBe(false);
     });
 
     it('closes the overlay when the control is disabled while the panel is open', () => {

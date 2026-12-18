@@ -8,6 +8,7 @@
     [disabled]="isDisabled()"
     [attr.aria-label]="ariaLabel()"
     (click)="onInputClick($event)"
+    (change)="onInputChange($event)"
     (blur)="onBlur()"
 />
 <span class="tumaet-ui-radio-button-box" aria-hidden="true">

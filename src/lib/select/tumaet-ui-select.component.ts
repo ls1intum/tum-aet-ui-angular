@@ -16,6 +16,7 @@ import {
     SelectValue,
 } from '@ui-sdk/angular/select';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
+import { optionText } from '../internal/option-control';
 import { SelectControl } from './select-control';
 
 export type TumAetUiSelectSize = 'small' | 'large';
@@ -57,7 +58,7 @@ export class TumAetUiSelectComponent extends SelectControl<unknown> {
     readonly optionIcon = input<TemplateRef<{ $implicit: unknown }>>();
     /** Add a search field above the options. */
     readonly filter = input(false, { transform: booleanAttribute });
-    /** Emit the trimmed search text on each edit and an empty string when the SDK clears the query on close. */
+    /** Emit the trimmed search text on each committed edit and an empty string when the SDK clears the query on close. */
     readonly filterTextChange = output<string>();
     /** Comma-separated object properties to search instead of the visible label. */
     readonly filterBy = input<string>();
@@ -94,7 +95,7 @@ export class TumAetUiSelectComponent extends SelectControl<unknown> {
                 label: this.label(option),
                 disabled: !!(disabled && fields?.[disabled]),
                 option,
-                keywords: fields && keys?.length ? keys.map((key) => this.toText(fields[key])) : undefined,
+                keywords: fields && keys?.length ? keys.map((key) => optionText(fields[key])) : undefined,
             };
         });
     });

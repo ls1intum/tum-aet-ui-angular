@@ -11,8 +11,8 @@ import { TumAetUiAutoCompleteComponent, type TumAetUiAutoCompleteSearchEvent } f
 const people = ['Ada Lovelace', 'Grace Hopper', 'Margaret Hamilton'];
 const tutors = [
     { id: 1, name: 'Ada Lovelace', group: 'Tuesday · 10:00' },
+    { id: 3, name: 'Margaret Hamilton', group: 'Friday · 09:00 · Full', unavailable: true },
     { id: 2, name: 'Grace Hopper', group: 'Thursday · 14:00' },
-    { id: 3, name: 'Margaret Hamilton', group: 'Friday · 09:00' },
 ];
 
 const meta = preview.meta({
@@ -105,53 +105,51 @@ export class ExampleComponent {
     },
 });
 
-/** Keyboard focus stays in the field while the arrow keys move through the results. */
-export const SelectsSuggestion = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ args, canvas, userEvent }) => {
-        const input = canvas.getByRole('combobox', { name: 'Assignee' });
-        await userEvent.click(canvas.getByText('Assignee'));
-        await expect(input).toHaveFocus();
-        const list = await screen.findByRole('listbox', { name: 'Assignee' });
-        await waitFor(async () => {
-            const popup = list.getBoundingClientRect();
-            const field = input.getBoundingClientRect();
-            await expect(popup.width).toBeGreaterThan(field.width * 0.9);
-            await expect(popup.top >= field.bottom || popup.bottom <= field.top).toBe(true);
-        });
-        await userEvent.keyboard('g{Escape}');
-        await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-        await expect(input).toHaveFocus();
-        await expect(input).toHaveValue('g');
-        await userEvent.keyboard('ra');
-        await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(1), { timeout: 3000 });
-        const match = screen.getByRole('option', { name: 'Grace Hopper' });
-        await userEvent.keyboard('{ArrowDown}');
-        await expect(input).toHaveAttribute('aria-activedescendant', match.id);
-        await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-        await expect(input).toHaveValue('Grace Hopper');
-        await expect(args.optionSelected).toHaveBeenCalledWith({ originalEvent: expect.any(KeyboardEvent), value: 'Grace Hopper' });
-        await expect(input).toHaveFocus();
-    },
+Default.test('selects the highlighted suggestion from the keyboard', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    const input = canvas.getByRole('combobox', { name: 'Assignee' });
+    await userEvent.click(canvas.getByText('Assignee'));
+    await expect(input).toHaveFocus();
+    const list = await screen.findByRole('listbox', { name: 'Assignee' });
+    await waitFor(async () => {
+        const popup = list.getBoundingClientRect();
+        const field = input.getBoundingClientRect();
+        await expect(popup.width).toBeGreaterThan(field.width * 0.9);
+        await expect(popup.top >= field.bottom || popup.bottom <= field.top).toBe(true);
+    });
+    await userEvent.keyboard('g{Escape}');
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveValue('g');
+    await userEvent.keyboard('ra');
+    await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(1), { timeout: 3000 });
+    const match = screen.getByRole('option', { name: 'Grace Hopper' });
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(input).toHaveAttribute('aria-activedescendant', match.id);
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    await expect(input).toHaveValue('Grace Hopper');
+    await expect(args.optionSelected).toHaveBeenCalledWith({ originalEvent: expect.any(KeyboardEvent), value: 'Grace Hopper' });
+    await expect(input).toHaveFocus();
 });
 
 /** Explain an empty result without offering the message as a selectable row. */
 export const NoResults = meta.story({
     args: { suggestions: [] },
-    play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('combobox', { name: 'Assignee' }));
-        await waitFor(() => expect(screen.getByText('No matching people')).toBeVisible());
-        await expect(screen.queryByRole('option')).not.toBeInTheDocument();
-    },
 });
 
-/** Search the tutor roster by name or session. Each new request replaces the previous lookup with `switchMap`. The form stores the full tutor objects, including their IDs. */
+NoResults.test('explains when no people match', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Assignee' }));
+    await waitFor(() => expect(screen.getByText('No matching people')).toBeVisible());
+    await expect(screen.queryByRole('option')).not.toBeInTheDocument();
+});
+
+/** Search by name or session. Each lookup returns fresh objects. Picked tutors stay disabled by ID, and full sessions are unavailable. Remove a chip to make its tutor available again. */
 export const Multiple = meta.story({
     args: {
         multiple: true,
         placeholder: 'Name or session',
         optionLabel: 'name',
+        optionDisabled: 'unavailable',
         suggestions: tutors,
         completeOnFocus: false,
     },
@@ -160,7 +158,7 @@ export const Multiple = meta.story({
         const matches = searches.pipe(
             switchMap((query) =>
                 timer(200).pipe(
-                    map(() => tutors.filter((tutor) => (tutor.name + ' ' + tutor.group).toLowerCase().includes(query.trim().toLowerCase()))),
+                    map(() => tutors.filter((tutor) => (tutor.name + ' ' + tutor.group).toLowerCase().includes(query.trim().toLowerCase())).map((tutor) => ({ ...tutor }))),
                     startWith(null),
                 ),
             ),
@@ -188,25 +186,38 @@ export const Multiple = meta.story({
             `,
         };
     },
-    play: async ({ canvas, userEvent, args }) => {
-        const input = canvas.getByRole('combobox', { name: 'Review tutors' });
-        await userEvent.click(input);
-        await userEvent.keyboard('thu');
-        const tutor = await screen.findByRole('option', { name: /Grace Hopper.*Thursday/ }, { timeout: 3000 });
-        await userEvent.click(tutor);
-        await expect(await canvas.findByRole('button', { name: 'Remove Grace Hopper' })).toBeVisible();
-        await expect(input).toHaveFocus();
-        await userEvent.keyboard('{Backspace}');
-        await waitFor(() => expect(canvas.queryByRole('button', { name: 'Remove Grace Hopper' })).not.toBeInTheDocument());
-        await expect(args.optionRemoved).toHaveBeenCalledWith(expect.objectContaining({ value: tutors[1] }));
-    },
+});
+
+Multiple.test('removes a selected person', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent, args }) => {
+    const input = canvas.getByRole('combobox', { name: 'Review tutors' });
+    await userEvent.click(input);
+    await userEvent.keyboard('day');
+    const picked = await screen.findByRole('option', { name: /Ada Lovelace.*Tuesday/ }, { timeout: 3000 });
+    const full = screen.getByRole('option', { name: /Margaret Hamilton.*Full/ });
+    const available = screen.getByRole('option', { name: /Grace Hopper.*Thursday/ });
+    await expect(picked).toHaveAttribute('aria-selected', 'true');
+    await expect(picked).toHaveAttribute('aria-disabled', 'true');
+    await expect(full).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(picked);
+    await expect(args.optionRemoved).not.toHaveBeenCalled();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(input).toHaveAttribute('aria-activedescendant', available.id);
+    await userEvent.keyboard('{Enter}');
+    await expect(args.optionSelected).toHaveBeenCalledOnce();
+    await expect(args.optionSelected).toHaveBeenCalledWith(expect.objectContaining({ value: tutors[2] }));
+    await expect(await canvas.findByRole('button', { name: 'Remove Grace Hopper' })).toBeVisible();
+    await expect(input).toHaveFocus();
+    await userEvent.keyboard('{Backspace}');
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Remove Grace Hopper' })).not.toBeInTheDocument());
+    await expect(args.optionRemoved).toHaveBeenCalledWith(expect.objectContaining({ value: tutors[2] }));
 });
 
 /** A disabled field accepts neither focus nor search requests. */
 export const Disabled = meta.story({
     args: { disabled: true },
-    play: async ({ args, canvas }) => {
-        await expect(canvas.getByRole('combobox', { name: 'Assignee' })).toBeDisabled();
-        await expect(args.searchRequested).not.toHaveBeenCalled();
-    },
+});
+
+Disabled.test('prevents searching when disabled', { tags: ['!dev', '!manifest'] }, async ({ args, canvas }) => {
+    await expect(canvas.getByRole('combobox', { name: 'Assignee' })).toBeDisabled();
+    await expect(args.searchRequested).not.toHaveBeenCalled();
 });

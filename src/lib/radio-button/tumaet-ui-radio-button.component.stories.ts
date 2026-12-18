@@ -128,30 +128,27 @@ export class ExampleComponent {
     },
 });
 
-export const Selection = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ args, canvas, userEvent }) => {
-        await expect(canvas.getByRole('group', { name: 'Email summary' })).toBeVisible();
-        const weekly = canvas.getByRole('radio', { name: 'Weekly' });
-        await expect(weekly).toBeChecked();
-        await userEvent.tab();
-        await expect(weekly).toHaveFocus();
-        await userEvent.keyboard('{ArrowLeft}');
-        await expect(canvas.getByRole('radio', { name: 'Daily' })).toHaveFocus();
-        await waitFor(() => expect(canvas.getByRole('radio', { name: 'Daily' })).toBeChecked());
-        await waitFor(() => expect(canvas.getByRole('radio', { name: 'Weekly' })).not.toBeChecked());
+Default.test('checks one option at a time', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByRole('group', { name: 'Email summary' })).toBeVisible();
+    const weekly = canvas.getByRole('radio', { name: 'Weekly' });
+    await expect(weekly).toBeChecked();
+    await userEvent.tab();
+    await expect(weekly).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(canvas.getByRole('radio', { name: 'Daily' })).toHaveFocus();
+    await waitFor(() => expect(canvas.getByRole('radio', { name: 'Daily' })).toBeChecked());
+    await waitFor(() => expect(canvas.getByRole('radio', { name: 'Weekly' })).not.toBeChecked());
 
-        await userEvent.click(canvas.getByRole('radio', { name: 'Never' }));
-        await waitFor(() => expect(canvas.getByRole('radio', { name: 'Never' })).toBeChecked());
-        await waitFor(() => expect(canvas.getByRole('radio', { name: 'Daily' })).not.toBeChecked());
-        const radios = ['Daily', 'Weekly', 'Never'].map((name) => canvas.getByRole('radio', { name }));
-        await waitFor(async () => {
-            const backgrounds = radios.map((radio) => getComputedStyle(radio.nextElementSibling!).backgroundColor);
-            await expect(backgrounds[0]).toBe(backgrounds[1]);
-            await expect(backgrounds[2]).not.toBe(backgrounds[0]);
-        });
-        await expect(args.selected).toHaveBeenCalledWith(expect.objectContaining({ value: 'daily' }));
-    },
+    await userEvent.click(canvas.getByRole('radio', { name: 'Never' }));
+    await waitFor(() => expect(canvas.getByRole('radio', { name: 'Never' })).toBeChecked());
+    await waitFor(() => expect(canvas.getByRole('radio', { name: 'Daily' })).not.toBeChecked());
+    const radios = ['Daily', 'Weekly', 'Never'].map((name) => canvas.getByRole('radio', { name }));
+    await waitFor(async () => {
+        const backgrounds = radios.map((radio) => getComputedStyle(radio.nextElementSibling!).backgroundColor);
+        await expect(backgrounds[0]).toBe(backgrounds[1]);
+        await expect(backgrounds[2]).not.toBe(backgrounds[0]);
+    });
+    await expect(args.selected).toHaveBeenCalledWith(expect.objectContaining({ value: 'daily' }));
 });
 
 /** Disable every option to keep the current frequency visible while preventing changes. */
@@ -159,11 +156,12 @@ export const Disabled = meta.story({
     args: {
         disabled: true,
     },
-    play: async ({ canvas }) => {
-        for (const name of ['Daily', 'Weekly', 'Never']) {
-            await expect(canvas.getByRole('radio', { name })).toBeDisabled();
-        }
-    },
+});
+
+Disabled.test('disables every option', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    for (const name of ['Daily', 'Weekly', 'Never']) {
+        await expect(canvas.getByRole('radio', { name })).toBeDisabled();
+    }
 });
 
 /**
@@ -174,7 +172,7 @@ export const Disabled = meta.story({
  * the label has to fit in. The row below is deliberately too narrow for its label.
  */
 export const StaysRoundInATightRow = meta.story({
-    tags: ['!dev', '!autodocs'],
+    tags: ['!dev', '!autodocs', '!manifest'],
     render: (args) => ({
         props: { ...args, fixtureId: storyId('radio') },
         template: `
@@ -201,7 +199,7 @@ export const StaysRoundInATightRow = meta.story({
  * the state the user is looking at would be wrong.
  */
 export const ShowsTheSelectedDotWithoutTheSpacingToken = meta.story({
-    tags: ['!dev', '!autodocs'],
+    tags: ['!dev', '!autodocs', '!manifest'],
     render: (args) => ({
         props: { ...args, fixtureId: storyId('radio') },
         template: `

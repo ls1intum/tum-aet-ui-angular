@@ -77,17 +77,14 @@ export class ExampleComponent {
     },
 });
 
-export const KeyboardToggle = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ args, canvas, userEvent }) => {
-        const checkbox = canvas.getByRole('checkbox', { name: 'Accept the terms and conditions' });
-        await userEvent.tab();
-        await expect(checkbox).toHaveFocus();
-        await userEvent.keyboard(' ');
-        await expect(checkbox).toBeChecked();
-        await expect(args.checkedChange).toHaveBeenCalledWith(true);
-        await expect(args.changed).toHaveBeenCalledWith(expect.objectContaining({ checked: true }));
-    },
+Default.test('changes the checked value with Space', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    const checkbox = canvas.getByRole('checkbox', { name: 'Accept the terms and conditions' });
+    await userEvent.tab();
+    await expect(checkbox).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await expect(checkbox).toBeChecked();
+    await expect(args.checkedChange).toHaveBeenCalledWith(true);
+    await expect(args.changed).toHaveBeenCalledWith(expect.objectContaining({ checked: true }));
 });
 
 /** Bind `checked` to restore previously recorded consent without emitting `changed`. */
@@ -120,22 +117,19 @@ export const PartialSelection = meta.story({
     }),
 });
 
-export const SelectsAll = PartialSelection.extend({
-    tags: ['!dev', '!autodocs', '!manifest'],
-    play: async ({ canvas, userEvent }) => {
-        const all = canvas.getByRole('checkbox', { name: 'Select all submissions' });
-        const ada = canvas.getByRole('checkbox', { name: 'Ada Lovelace' });
-        const grace = canvas.getByRole('checkbox', { name: 'Grace Hopper' });
-        await expect(all).toBePartiallyChecked();
-        await userEvent.click(all);
-        await expect(grace).toBeChecked();
-        await expect(all).toBeChecked();
-        await userEvent.keyboard(' ');
-        await expect(ada).not.toBeChecked();
-        await expect(grace).not.toBeChecked();
-        await userEvent.click(ada);
-        await expect(all).toBePartiallyChecked();
-    },
+PartialSelection.test('selects the whole group from a mixed state', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const all = canvas.getByRole('checkbox', { name: 'Select all submissions' });
+    const ada = canvas.getByRole('checkbox', { name: 'Ada Lovelace' });
+    const grace = canvas.getByRole('checkbox', { name: 'Grace Hopper' });
+    await expect(all).toBePartiallyChecked();
+    await userEvent.click(all);
+    await expect(grace).toBeChecked();
+    await expect(all).toBeChecked();
+    await userEvent.keyboard(' ');
+    await expect(ada).not.toBeChecked();
+    await expect(grace).not.toBeChecked();
+    await userEvent.click(ada);
+    await expect(all).toBePartiallyChecked();
 });
 
 /** A disabled checkbox still shows the recorded choice. Clicking its label cannot change it. */
@@ -144,13 +138,14 @@ export const Disabled = meta.story({
         checked: true,
         disabled: true,
     },
-    play: async ({ args, canvas, userEvent }) => {
-        const checkbox = canvas.getByRole('checkbox', { name: 'Accept the terms and conditions' });
-        await expect(checkbox).toBeDisabled();
-        await userEvent.click(canvas.getByText('Accept the terms and conditions'));
-        await expect(checkbox).toBeChecked();
-        await expect(args.changed).not.toHaveBeenCalled();
-    },
+});
+
+Disabled.test('ignores clicks on the label', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    const checkbox = canvas.getByRole('checkbox', { name: 'Accept the terms and conditions' });
+    await expect(checkbox).toBeDisabled();
+    await userEvent.click(canvas.getByText('Accept the terms and conditions'));
+    await expect(checkbox).toBeChecked();
+    await expect(args.changed).not.toHaveBeenCalled();
 });
 
 /**
@@ -165,7 +160,7 @@ export const Disabled = meta.story({
  * The box is measured rather than the host, because the box is what a reader actually sees.
  */
 export const StaysSquareBesideAWrappingLabel = meta.story({
-    tags: ['!dev', '!autodocs'],
+    tags: ['!dev', '!autodocs', '!manifest'],
     render: (args) => ({
         props: { ...args, fixtureId: storyId('checkbox') },
         template: `
@@ -196,7 +191,7 @@ export const StaysSquareBesideAWrappingLabel = meta.story({
 });
 
 export const StaysSquareInATightRow = meta.story({
-    tags: ['!dev', '!autodocs'],
+    tags: ['!dev', '!autodocs', '!manifest'],
     render: (args) => ({
         props: { ...args, fixtureId: storyId('checkbox') },
         template: `

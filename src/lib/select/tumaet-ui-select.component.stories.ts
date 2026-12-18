@@ -121,15 +121,16 @@ export const Selected = meta.story({
         props: { ...args, language: 'de' },
         template: `<tumaet-ui-select ${argsToTemplate(args)} [(ngModel)]="language" />`,
     }),
-    play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole('combobox', { name: 'Course language' });
-        await userEvent.click(trigger);
-        await userEvent.click(await screen.findByRole('option', { name: 'English' }));
-        await expect(trigger).toHaveTextContent('English');
-        await userEvent.click(trigger);
-        await userEvent.click(await screen.findByRole('option', { name: 'German' }));
-        await expect(trigger).toHaveTextContent('German');
-    },
+});
+
+Selected.test('replaces the selected language', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('combobox', { name: 'Course language' });
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole('option', { name: 'English' }));
+    await expect(trigger).toHaveTextContent('English');
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole('option', { name: 'German' }));
+    await expect(trigger).toHaveTextContent('German');
 });
 
 /** Pass a template to `optionIcon`. The trigger and each option pair the same decorative symbol with a visible label. */
@@ -155,45 +156,43 @@ export const WithOptionIcons = meta.story({
         ],
         placeholder: 'Choose visibility',
     },
-    play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole('combobox', { name: 'Visibility' });
-        await userEvent.click(trigger);
-        await userEvent.click(await screen.findByRole('option', { name: 'Visible' }));
-        await expect(trigger).toHaveTextContent('Visible');
-    },
 });
 
-export const SelectsOption = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ args, canvas, userEvent }) => {
-        const trigger = canvas.getByRole('combobox', { name: 'Course language' });
-        await userEvent.click(trigger);
+WithOptionIcons.test('shows the selected visibility setting', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('combobox', { name: 'Visibility' });
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole('option', { name: 'Visible' }));
+    await expect(trigger).toHaveTextContent('Visible');
+});
 
-        await screen.findByRole('listbox', { name: 'Course language' });
-        await expect(trigger).toHaveFocus();
-        const english = await screen.findByRole('option', { name: 'English' });
-        await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', english.id));
-        // The SDK keeps the live region mounted even when the list has results.
-        await expect(screen.getByRole('status').getBoundingClientRect().height).toBe(0);
-        await userEvent.keyboard('{End}');
-        const spanish = await screen.findByRole('option', { name: 'Spanish' });
-        await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', spanish.id));
-        await userEvent.keyboard('{Enter}');
+Default.test('chooses an option from the keyboard', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    const trigger = canvas.getByRole('combobox', { name: 'Course language' });
+    await userEvent.click(trigger);
 
-        await expect(trigger).toHaveTextContent('Spanish');
-        await expect(args.selectionChange).toHaveBeenCalledWith('es');
-        await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
-        await expect(trigger).toHaveFocus();
+    await screen.findByRole('listbox', { name: 'Course language' });
+    await expect(trigger).toHaveFocus();
+    const english = await screen.findByRole('option', { name: 'English' });
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', english.id));
+    // The SDK keeps the live region mounted even when the list has results.
+    await expect(screen.getByRole('status').getBoundingClientRect().height).toBe(0);
+    await userEvent.keyboard('{End}');
+    const spanish = await screen.findByRole('option', { name: 'Spanish' });
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', spanish.id));
+    await userEvent.keyboard('{Enter}');
 
-        await userEvent.tab();
-        const clear = canvas.getByRole('button', { name: 'Clear selection' });
-        await expect(clear).toHaveFocus();
-        await userEvent.keyboard('{Enter}');
-        await expect(trigger).toHaveFocus();
-        await expect(trigger).toHaveTextContent('Choose a language');
-        await expect(args.selectionChange).toHaveBeenLastCalledWith(undefined);
-        await expect(args.selectionChange).toHaveBeenCalledTimes(2);
-    },
+    await expect(trigger).toHaveTextContent('Spanish');
+    await expect(args.selectionChange).toHaveBeenCalledWith('es');
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+    await expect(trigger).toHaveFocus();
+
+    await userEvent.tab();
+    const clear = canvas.getByRole('button', { name: 'Clear selection' });
+    await expect(clear).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(trigger).toHaveFocus();
+    await expect(trigger).toHaveTextContent('Choose a language');
+    await expect(args.selectionChange).toHaveBeenLastCalledWith(undefined);
+    await expect(args.selectionChange).toHaveBeenCalledTimes(2);
 });
 
 /** Set `emptyMessage` to describe an empty list. A search with no matches has its own message. */
@@ -203,12 +202,13 @@ export const Empty = meta.story({
         options: [],
     },
     tags: ['!autodocs'],
-    play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('combobox', { name: 'Course language' }));
-        await waitFor(async () => {
-            await expect(await screen.findByText('No languages available')).toBeVisible();
-        });
-    },
+});
+
+Empty.test('announces an empty language list', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Course language' }));
+    await waitFor(async () => {
+        await expect(await screen.findByText('No languages available')).toBeVisible();
+    });
 });
 
 /** Enable `filter` to focus a search field when the list opens. It matches any part of a label, so “ish” finds English and Spanish. */
@@ -225,41 +225,35 @@ export const Filterable = meta.story({
         ],
         showClear: false,
     },
-    play: async ({ canvas, userEvent, args }) => {
-        const trigger = canvas.getByRole('combobox', { name: 'Course language' });
-        await userEvent.click(trigger);
-
-        // Focus moves to the search field, so what the user types filters instead of running the typeahead.
-        const search = await screen.findByRole('combobox', { name: 'Filter options' });
-        await waitFor(() => expect(search).toHaveFocus());
-
-        await userEvent.type(search, 'ish');
-        const listbox = await screen.findByRole('listbox', { name: 'Course language' });
-        await expect(within(listbox).getAllByRole('option')).toHaveLength(2);
-
-        await userEvent.click(within(listbox).getByText('Spanish'));
-        await expect(trigger).toHaveTextContent('Spanish');
-        await expect(args.selectionChange).toHaveBeenCalledWith('es');
-    },
 });
 
-/** A search with no matches shows “No matching options”. Clearing the search restores the full list. */
-export const FilterWithoutMatches = meta.story({
-    args: {
-        filter: true,
-    },
-    tags: ['!autodocs'],
-    play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('combobox', { name: 'Course language' }));
-        await userEvent.type(await screen.findByRole('combobox', { name: 'Filter options' }), 'zzz');
+Filterable.test('commits the chosen match and emits its key', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent, args }) => {
+    const trigger = canvas.getByRole('combobox', { name: 'Course language' });
+    await userEvent.click(trigger);
 
-        await waitFor(async () => {
-            await expect(await screen.findByText('No matching options')).toBeVisible();
-        });
-        await userEvent.clear(screen.getByRole('combobox', { name: 'Filter options' }));
-        await screen.findByRole('option', { name: 'English' });
-        await waitFor(() => expect(screen.getByRole('status').getBoundingClientRect().height).toBe(0));
-    },
+    // Focus moves to the search field, so what the user types filters instead of running the typeahead.
+    const search = await screen.findByRole('combobox', { name: 'Filter options' });
+    await waitFor(() => expect(search).toHaveFocus());
+
+    await userEvent.type(search, 'ish');
+    const listbox = await screen.findByRole('listbox', { name: 'Course language' });
+    await expect(within(listbox).getAllByRole('option')).toHaveLength(2);
+
+    await userEvent.click(within(listbox).getByText('Spanish'));
+    await expect(trigger).toHaveTextContent('Spanish');
+    await expect(args.selectionChange).toHaveBeenCalledWith('es');
+});
+
+Filterable.test('shows an empty result for an unmatched query', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Course language' }));
+    await userEvent.type(await screen.findByRole('combobox', { name: 'Filter options' }), 'zzz');
+
+    await waitFor(async () => {
+        await expect(await screen.findByText('No matching options')).toBeVisible();
+    });
+    await userEvent.clear(screen.getByRole('combobox', { name: 'Filter options' }));
+    await screen.findByRole('option', { name: 'English' });
+    await waitFor(() => expect(screen.getByRole('status').getBoundingClientRect().height).toBe(0));
 });
 
 /** Set `disabled` while language options are loading to prevent users from opening an empty list. */
@@ -283,24 +277,25 @@ export const WithDisabledOptions = meta.story({
         placeholder: 'Choose a version',
         showClear: false,
     },
-    play: async ({ args, canvas, userEvent }) => {
-        const trigger = canvas.getByRole('combobox', { name: 'Framework version' });
-        await userEvent.click(trigger);
-        const listbox = await screen.findByRole('listbox', { name: 'Framework version' });
-        await expect(within(listbox).getByRole('option', { name: '3.3 (does not accept the policy)' })).toHaveAttribute('aria-disabled', 'true');
+});
 
-        // The panel opens on the first option that can be chosen; ArrowDown passes the unavailable one.
-        const newest = within(listbox).getByRole('option', { name: '3.4 (newest)' });
-        await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', newest.id));
-        await userEvent.keyboard('{ArrowDown}');
-        const older = within(listbox).getByRole('option', { name: '3.2' });
-        await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', older.id));
-        await userEvent.keyboard('{Enter}');
-        await expect(args.selectionChange).toHaveBeenCalledWith('3.2');
-        await waitFor(async () => {
-            await expect(trigger).toHaveTextContent('3.2');
-        });
-    },
+WithDisabledOptions.test('skips unavailable options', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    const trigger = canvas.getByRole('combobox', { name: 'Framework version' });
+    await userEvent.click(trigger);
+    const listbox = await screen.findByRole('listbox', { name: 'Framework version' });
+    await expect(within(listbox).getByRole('option', { name: '3.3 (does not accept the policy)' })).toHaveAttribute('aria-disabled', 'true');
+
+    // The panel opens on the first option that can be chosen; ArrowDown passes the unavailable one.
+    const newest = within(listbox).getByRole('option', { name: '3.4 (newest)' });
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', newest.id));
+    await userEvent.keyboard('{ArrowDown}');
+    const older = within(listbox).getByRole('option', { name: '3.2' });
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', older.id));
+    await userEvent.keyboard('{Enter}');
+    await expect(args.selectionChange).toHaveBeenCalledWith('3.2');
+    await waitFor(async () => {
+        await expect(trigger).toHaveTextContent('3.2');
+    });
 });
 
 /**
@@ -315,40 +310,37 @@ export const ServerSearch = meta.story({
     render: () => ({ template: '<tumaet-ui-select-server-search-story />' }),
 });
 
-export const RestoresSearchResults = ServerSearch.extend({
-    tags: ['!dev', '!autodocs', '!manifest'],
-    play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole('combobox', { name: 'Course' });
-        await userEvent.click(trigger);
-        const search = await screen.findByRole('combobox', { name: 'Filter options' });
-        await waitFor(() => expect(search).toHaveFocus());
-        const panel = search.closest('[data-slot="select-content"]')!;
-        const inset = search.getBoundingClientRect().top - panel.getBoundingClientRect().top;
-        await expect(inset).toBeCloseTo(panel.clientTop + parseFloat(getComputedStyle(panel).paddingTop), 0);
-        await userEvent.type(search, 'stat');
+ServerSearch.test('restores the results after a server search', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('combobox', { name: 'Course' });
+    await userEvent.click(trigger);
+    const search = await screen.findByRole('combobox', { name: 'Filter options' });
+    await waitFor(() => expect(search).toHaveFocus());
+    const panel = search.closest('[data-slot="select-content"]')!;
+    const inset = search.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+    await expect(inset).toBeCloseTo(panel.clientTop + parseFloat(getComputedStyle(panel).paddingTop), 0);
+    await userEvent.type(search, 'stat');
 
-        // Neither course was among the first options; both came from the search.
-        const listbox = await screen.findByRole('listbox', { name: 'Course' });
-        await waitFor(async () => {
-            await expect(
-                within(listbox)
-                    .getAllByRole('option')
-                    .map((option) => option.textContent?.trim()),
-            ).toEqual(['Statistics for Computer Scientists', 'Static Program Analysis']);
-        });
-        const analysis = within(listbox).getByRole('option', { name: 'Static Program Analysis' });
-        await userEvent.keyboard('{ArrowDown}');
-        await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant', analysis.id));
-        await userEvent.keyboard('{Enter}');
-        // Closing the panel ends the search, and the first courses return with the selected one.
-        await waitFor(async () => {
-            await expect(trigger).toHaveTextContent('Static Program Analysis');
-        });
-        await userEvent.click(trigger);
-        await waitFor(async () => {
-            await expect(within(await screen.findByRole('listbox', { name: 'Course' })).getAllByRole('option')).toHaveLength(4);
-        });
-    },
+    // Neither course was among the first options; both came from the search.
+    const listbox = await screen.findByRole('listbox', { name: 'Course' });
+    await waitFor(async () => {
+        await expect(
+            within(listbox)
+                .getAllByRole('option')
+                .map((option) => option.textContent?.trim()),
+        ).toEqual(['Statistics for Computer Scientists', 'Static Program Analysis']);
+    });
+    const analysis = within(listbox).getByRole('option', { name: 'Static Program Analysis' });
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant', analysis.id));
+    await userEvent.keyboard('{Enter}');
+    // Closing the panel ends the search, and the first courses return with the selected one.
+    await waitFor(async () => {
+        await expect(trigger).toHaveTextContent('Static Program Analysis');
+    });
+    await userEvent.click(trigger);
+    await waitFor(async () => {
+        await expect(within(await screen.findByRole('listbox', { name: 'Course' })).getAllByRole('option')).toHaveLength(4);
+    });
 });
 
 /** Compose the SDK parts directly to submit a string code in a native form. The SDK names the trigger from the label. */
@@ -397,11 +389,12 @@ export class ExampleComponent {}`,
             </form>
         `,
     }),
-    play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole<HTMLButtonElement>('combobox', { name: 'Submission access' });
-        await userEvent.click(trigger);
-        await userEvent.click(await screen.findByRole('option', { name: 'Entire course' }));
-        await waitFor(() => expect(trigger).toHaveTextContent('Entire course'));
-        await expect(new FormData(trigger.form!).get('access')).toBe('course');
-    },
+});
+
+NativeParts.test('submits the chosen scope with the form', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole<HTMLButtonElement>('combobox', { name: 'Submission access' });
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole('option', { name: 'Entire course' }));
+    await waitFor(() => expect(trigger).toHaveTextContent('Entire course'));
+    await expect(new FormData(trigger.form!).get('access')).toBe('course');
 });

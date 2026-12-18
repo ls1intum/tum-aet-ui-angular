@@ -104,7 +104,7 @@ describe('TumAetUiSelectButtonComponent', () => {
         const changed = vi.fn();
         component.changed.subscribe(changed);
         const object = { id: 1 };
-        const options = [1, '1', object, false].map((value, i) => ({ label: String(i), value }));
+        const options = [1, '1', Symbol('id'), Symbol('id'), Symbol.for('id'), object, false].map((value, i) => ({ label: String(i), value }));
         fixture.componentRef.setInput('allowEmpty', allowEmpty);
         fixture.componentRef.setInput('options', options);
         fixture.detectChanges();
@@ -116,10 +116,28 @@ describe('TumAetUiSelectButtonComponent', () => {
         fixture.componentRef.setInput('options', [...options].reverse());
         fixture.detectChanges();
         expect(buttons()[0].getAttribute(allowEmpty ? 'aria-pressed' : 'aria-checked')).toBe('true');
-        expect(changed).toHaveBeenCalledTimes(4);
+        expect(changed).toHaveBeenCalledTimes(options.length);
         buttons()[1].click();
         fixture.detectChanges();
         expect(changed.mock.lastCall?.[0]).toBe(object);
+    });
+
+    it.each([true, false])('keeps the tab stop on the focused value after an earlier option disappears (allowEmpty=%s)', async (allowEmpty) => {
+        fixture.componentRef.setInput('allowEmpty', allowEmpty);
+        component.writeValue('DAY');
+        fixture.detectChanges();
+        buttons()[0].focus();
+        buttons()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        fixture.detectChanges();
+        const week = buttons()[1];
+        expect(document.activeElement).toBe(week);
+        const refreshed = OPTIONS.slice(1).map((option) => ({ ...option }));
+        fixture.componentRef.setInput('options', refreshed);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(document.activeElement).toBe(week);
+        expect(buttons().filter((button) => button.tabIndex === 0)).toEqual([week]);
+        expect(week.getAttribute(allowEmpty ? 'aria-pressed' : 'aria-checked')).toBe(String(!allowEmpty));
     });
 
     it('forwards a translated label and a new label reference at runtime', async () => {

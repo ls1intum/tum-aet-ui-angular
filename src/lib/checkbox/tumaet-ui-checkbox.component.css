@@ -63,8 +63,9 @@
         line-height: 1;
     }
 
+    /* A deferred ngModel write can arrive after layout. Animate changes on the focused control only. */
     @media (prefers-reduced-motion: no-preference) {
-        .tumaet-ui-checkbox-box {
+        input:focus + .tumaet-ui-checkbox-box {
             transition:
                 background-color var(--tumaet-ui-state-duration) ease-out,
                 border-color var(--tumaet-ui-state-duration) ease-out;

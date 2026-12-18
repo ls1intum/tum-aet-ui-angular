@@ -45,7 +45,10 @@ export class TumAetUiRadioButtonComponent implements ControlValueAccessor {
     /** Accessible name used when no associated label is rendered. */
     readonly ariaLabel = input<string>();
 
-    /** Emits the originating click and this option's `value` when the user selects it, even if it was selected already. A value written by the form does not emit. */
+    /**
+     * Emits every click, including on an already selected option. Read `$event.value` here.
+     * The form updates on the subsequent native change event. Use `ngModelChange` for committed changes.
+     */
     readonly selected = output<TumAetUiRadioButtonSelectEvent>();
 
     protected readonly nativeValue = computed(() => {
@@ -63,12 +66,19 @@ export class TumAetUiRadioButtonComponent implements ControlValueAccessor {
     private onModelTouched: () => void = () => {};
 
     protected onInputClick(event: MouseEvent): void {
-        if (this.isDisabled()) {
+        if ((event.currentTarget as HTMLInputElement).matches(':disabled')) {
+            return;
+        }
+        this.selected.emit({ originalEvent: event, value: this.value() });
+    }
+
+    protected onInputChange(event: Event): void {
+        const radio = event.currentTarget as HTMLInputElement;
+        if (!radio.checked || radio.matches(':disabled')) {
             return;
         }
         this.cvaValue.set(this.value());
         this.onModelChange(this.value());
-        this.selected.emit({ originalEvent: event, value: this.value() });
     }
 
     protected onBlur(): void {

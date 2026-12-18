@@ -173,6 +173,20 @@ describe('Autocomplete', () => {
         expect(host.search.mock.calls).toEqual([['']]);
     });
 
+    it('does not reopen with an empty query when a form subscriber resets the edit synchronously', async () => {
+        host.completeOnFocus.set(false);
+        await render();
+        field.focus();
+        host.control.valueChanges.subscribe(() => host.control.reset(null, { emitEvent: false }));
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        type('a');
+        vi.advanceTimersByTime(400);
+        fixture.detectChanges();
+        expect(host.search).not.toHaveBeenCalled();
+        expect(field.value).toBe('');
+        expect(field.getAttribute('aria-expanded')).toBe('false');
+    });
+
     it('coalesces edits, respects the minimum length and accepts server matches outside the label', async () => {
         host.completeOnFocus.set(false);
         host.minLength.set(2);
@@ -211,6 +225,16 @@ describe('Autocomplete', () => {
         vi.advanceTimersByTime(300);
         expect(host.control.value).toBe('学');
         expect(host.search.mock.calls).toEqual([['学']]);
+    });
+
+    it.each([{ isComposing: true }, { keyCode: 229 }])('leaves Escape to the input method during composition (%j)', async (composition) => {
+        await render();
+        field.focus();
+        await fixture.whenStable();
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...composition }));
+        await render();
+        expect(field.getAttribute('aria-expanded')).toBe('true');
+        expect(document.activeElement).toBe(field);
     });
 
     it('keeps free text on blur and reports touched without selecting an item', async () => {
@@ -277,6 +301,27 @@ describe('Autocomplete', () => {
         expect(host.control.value).toBe(ada);
     });
 
+    it('preserves keyboard focus on a chip when a form refresh replaces its object', async () => {
+        host.multiple.set(true);
+        host.completeOnFocus.set(false);
+        host.control.setValue([ada, grace]);
+        await render();
+        field.focus();
+        key('ArrowLeft');
+        const chip = form.querySelector<HTMLElement>('[role="group"][aria-label="Grace Hopper"]')!;
+        expect(document.activeElement).toBe(chip);
+        const renamed = { ...grace, name: 'Rear Admiral Hopper' };
+        host.control.setValue([{ ...ada }, renamed]);
+        await render();
+        expect(document.activeElement).toBe(chip);
+        expect(chip.getAttribute('aria-label')).toBe(renamed.name);
+        expect(host.control.untouched).toBe(true);
+        key('Delete', chip);
+        await render();
+        expect(host.removed.mock.calls[0][0]).toBe(renamed);
+        expect(host.control.value).toEqual([ada]);
+    });
+
     it('commits chip removal on leaving the control with updateOn blur', async () => {
         host.multiple.set(true);
         host.completeOnFocus.set(false);
@@ -341,6 +386,36 @@ describe('Autocomplete', () => {
         expect(host.removed.mock.calls).toEqual([[ada], [grace]]);
         expect(host.control.value).toEqual([]);
         expect(chips()).toEqual([]);
+    });
+
+    it('skips a picked key and an unavailable result after a server refresh, preserving the original chip', async () => {
+        host.multiple.set(true);
+        host.control.setValue([ada]);
+        await render();
+        field.focus();
+        await fixture.whenStable();
+        const changes = vi.fn();
+        host.control.valueChanges.subscribe(changes);
+        const refreshed = { ...grace };
+        host.people.set([{ ...ada }, { login: 'blocked', name: 'Unavailable', unavailable: true }, refreshed]);
+        await render();
+        const [picked, blocked, next] = options();
+        expect(picked.getAttribute('aria-selected')).toBe('true');
+        expect(picked.getAttribute('aria-disabled')).toBe('true');
+        expect(blocked.getAttribute('aria-disabled')).toBe('true');
+        picked.click();
+        blocked.click();
+        expect(changes).not.toHaveBeenCalled();
+        key('ArrowDown');
+        expect(field.getAttribute('aria-activedescendant')).toBe(next.id);
+        key('Enter');
+        await settle();
+        expect(changes).toHaveBeenCalledExactlyOnceWith([ada, refreshed]);
+        expect(changes.mock.calls[0][0][0]).toBe(ada);
+        expect(changes.mock.calls[0][0][1]).toBe(refreshed);
+        expect(host.selected).toHaveBeenCalledExactlyOnceWith(refreshed);
+        expect(host.removed).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(field);
     });
 
     it('prevents duplicate selections across server refreshes without merging equal labels', async () => {

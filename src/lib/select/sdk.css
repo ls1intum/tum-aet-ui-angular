@@ -229,7 +229,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    :where([data-tumaet]) :is([data-slot='select-trigger'], [data-slot='select-clear'], [data-slot='select-item'], .tumaet-ui-multi-select-box) {
+    /* A form can restore its selection after layout. Show the value at full contrast on its first frame. */
+    :where([data-tumaet]) [data-slot='select-trigger'] {
+        transition: border-color var(--tumaet-ui-state-duration) ease-out;
+    }
+
+    :where([data-tumaet]) :is([data-slot='select-clear'], [data-slot='select-item'], .tumaet-ui-multi-select-box) {
         transition:
             background-color var(--tumaet-ui-state-duration) ease-out,
             border-color var(--tumaet-ui-state-duration) ease-out,

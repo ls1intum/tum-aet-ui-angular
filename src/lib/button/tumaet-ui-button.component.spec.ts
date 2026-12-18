@@ -44,6 +44,7 @@ describe('TumAetUiButtonComponent', () => {
         const button = nativeButton();
         expect(button.disabled).toBe(true);
         button.click();
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         expect(emitSpy).not.toHaveBeenCalled();
     });
 
@@ -68,6 +69,7 @@ describe('TumAetUiButtonComponent', () => {
         expect(button.getAttribute('aria-busy')).toBe('true');
         expect(button.querySelector('tumaet-ui-icon[aria-hidden="true"] svg')).not.toBeNull();
         button.click();
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         expect(emitSpy).not.toHaveBeenCalled();
     });
 });

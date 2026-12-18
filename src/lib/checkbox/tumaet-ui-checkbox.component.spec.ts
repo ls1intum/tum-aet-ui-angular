@@ -69,6 +69,15 @@ describe('TumAetUiCheckboxComponent', () => {
         expect(input().getAttribute('aria-label')).toBe('Accept terms');
     });
 
+    it('restores the native value when the form rejects a change synchronously', () => {
+        component.registerOnChange(() => component.writeValue(false));
+        input().click();
+        fixture.detectChanges();
+        expect(component.checked()).toBe(false);
+        expect(input().checked).toBe(false);
+        expect(tick()).toBeUndefined();
+    });
+
     it('references the describing element with aria-describedby, also while disabled', () => {
         expect(input().hasAttribute('aria-describedby')).toBe(false);
 
@@ -90,6 +99,7 @@ describe('TumAetUiCheckboxComponent', () => {
         expect(input().disabled).toBe(true);
 
         input().click();
+        input().dispatchEvent(new Event('change'));
         fixture.detectChanges();
         expect(onChangeSpy).not.toHaveBeenCalled();
     });

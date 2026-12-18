@@ -147,3 +147,27 @@ describe('TumAetUiFormFieldComponent', () => {
         expect(control().getAttribute('aria-invalid')).toBeNull();
     });
 });
+
+@Component({
+    imports: [TumAetUiFormFieldComponent],
+    template: `
+        <tumaet-ui-form-field controlId="view">
+            <span tumAetUiFormFieldLabel>View</span>
+            <div id="view" tabindex="0"></div>
+        </tumaet-ui-form-field>
+    `,
+})
+class CustomControlHost {}
+
+it('focuses a non-labelable control on a projected label click unless the click was cancelled', () => {
+    const fixture = TestBed.createComponent(CustomControlHost);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const label = host.querySelector('span')!;
+    const control = host.querySelector('#view')!;
+    label.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    label.click();
+    expect(document.activeElement).not.toBe(control);
+    label.click();
+    expect(document.activeElement).toBe(control);
+});

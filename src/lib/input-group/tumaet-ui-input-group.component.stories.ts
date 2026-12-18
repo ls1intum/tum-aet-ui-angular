@@ -49,10 +49,6 @@ const meta = preview.meta({
 
 /** Keep the currency outside the editable amount. Reference the EUR suffix with `aria-describedby` so screen readers announce the unit. */
 export const Default = meta.story({
-    play: async ({ canvas }) => {
-        const amount = canvas.getByRole('textbox', { name: 'Budget' });
-        await expect(amount).toHaveAccessibleDescription('EUR');
-    },
     parameters: {
         docs: {
             canvas: { sourceState: 'hidden' },
@@ -78,4 +74,9 @@ export class ExampleComponent {}`,
             },
         },
     },
+});
+
+Default.test('describes the amount with its currency', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    const amount = canvas.getByRole('textbox', { name: 'Budget' });
+    await expect(amount).toHaveAccessibleDescription('EUR');
 });

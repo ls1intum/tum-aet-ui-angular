@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import dayjs from 'dayjs/esm';
+import utc from 'dayjs/esm/plugin/utc';
 import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
 import { TumAetUiCalendarComponent } from './tumaet-ui-calendar.component';
 
@@ -234,4 +235,28 @@ it('updates month, weekday, day and navigation labels when the translator locale
     expect(host.querySelector('th')?.getAttribute('aria-label')).toBe('Montag');
     expect(host.querySelector('td')?.getAttribute('aria-label')).toBe('Montag, 1. Juni 2026');
     expect(host.querySelector('button')?.getAttribute('aria-label')).toBe('tumAetUi.datePicker.previousMonth Mai 2026');
+});
+
+it('names the UTC month each button opens, even when the page locale defaults to a different calendar', () => {
+    dayjs.extend(utc);
+    const fixture = TestBed.createComponent(TumAetUiCalendarComponent);
+    const host: HTMLElement = fixture.nativeElement;
+    host.lang = 'fa-IR';
+    fixture.componentRef.setInput('activeMonth', dayjs.utc('2026-12-01'));
+    fixture.componentInstance.monthChange.subscribe((month) => {
+        expect(month.isUTC()).toBe(true);
+        fixture.componentRef.setInput('activeMonth', month);
+    });
+    fixture.detectChanges();
+
+    const [previous, next] = host.querySelectorAll('button');
+    const label = new Intl.DateTimeFormat('fa-IR', { calendar: 'gregory', timeZone: 'UTC', month: 'long', year: 'numeric' });
+    const december = label.format(Date.UTC(2026, 11));
+    const january = label.format(Date.UTC(2027, 0));
+    expect(host.querySelector('h2')?.textContent).toBe(december);
+    expect(next.getAttribute('aria-label')).toBe(`Next month: ${january}`);
+    next.click();
+    fixture.detectChanges();
+    expect(host.querySelector('h2')?.textContent).toBe(january);
+    expect(previous.getAttribute('aria-label')).toBe(`Previous month: ${december}`);
 });

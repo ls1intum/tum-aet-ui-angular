@@ -22,6 +22,7 @@
     [disabled]="isDisabled()"
     [tumAetUiInputInvalid]="invalid()"
     (input)="onInput($event)"
+    (compositionend)="onInput($event)"
     (blur)="onBlurHandler()"
     (keydown)="onKeydown($event)"
 />

@@ -1,8 +1,7 @@
 import { Directive, computed, effect, inject, input, signal } from '@angular/core';
 import type { ControlValueAccessor } from '@angular/forms';
-import { createSelectController } from '@ui-sdk/angular/select';
 import { TUM_AET_UI_FORM_FIELD } from '../form-field/tumaet-ui-form-field.token';
-import { OptionControl } from '../internal/option-control';
+import { OptionControl, createOptionKey } from '../internal/option-control';
 
 /** Shared Angular forms and field wiring. The SDK owns the popup and selection interaction. */
 @Directive()
@@ -23,17 +22,11 @@ export abstract class SelectControl<Value> extends OptionControl implements Cont
     protected readonly describedBy = computed(() => this.field?.describedBy());
     protected readonly isInvalid = computed(() => this.field?.invalid() ?? false);
 
-    protected readonly controller = createSelectController<unknown, boolean>();
     protected onChange: (value: Value) => void = () => {};
     protected onTouched: () => void = () => {};
 
     constructor() {
         super();
-        effect(() => {
-            if (this.isDisabled()) {
-                this.controller.close();
-            }
-        });
         effect(() => {
             const id = this.inputId();
             if (id) {
@@ -56,19 +49,5 @@ export abstract class SelectControl<Value> extends OptionControl implements Cont
         this.disabledByForm.set(disabled);
     }
 
-    // SDK keys must be strings. Keep the actual values in the form, including object references
-    // and primitives with identical text (e.g. 1 and '1'). Keys must survive filtering and reorder.
-    private readonly references = new WeakMap<object, string>();
-    private nextReference = 0;
-    protected readonly itemKey = (value: unknown): string => {
-        if (typeof value === 'object' && value !== null) {
-            let key = this.references.get(value);
-            if (!key) {
-                key = `object:${this.nextReference++}`;
-                this.references.set(value, key);
-            }
-            return key;
-        }
-        return `${typeof value}:${String(value)}`;
-    };
+    protected readonly itemKey = createOptionKey();
 }

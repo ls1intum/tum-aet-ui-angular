@@ -44,6 +44,21 @@ describe('TumAetUiSearchFieldComponent', () => {
         expect(emitted).toEqual(['al', 'alp']);
     });
 
+    it('filters once when the input method commits a term, with or without a final input event', () => {
+        const emitted: string[] = [];
+        component.value.subscribe((value) => emitted.push(value));
+        input().value = '学';
+        input().dispatchEvent(new InputEvent('input', { isComposing: true }));
+        fixture.detectChanges();
+        expect(emitted).toEqual([]);
+        expect(input().value).toBe('学');
+        input().value = '学生';
+        input().dispatchEvent(new CompositionEvent('compositionend'));
+        expect(emitted).toEqual(['学生']);
+        type('学生');
+        expect(emitted).toEqual(['学生']);
+    });
+
     it('reflects a term set from outside', () => {
         fixture.componentRef.setInput('value', 'beta');
         fixture.detectChanges();

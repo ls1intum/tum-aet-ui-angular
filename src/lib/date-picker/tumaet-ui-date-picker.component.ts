@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, compu
 import { NgTemplateOutlet } from '@angular/common';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger, createPopoverController } from '@ui-sdk/angular/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/angular/tooltip';
+import { isComposing } from '@ui-sdk/core';
+import { wrap } from '@ui-sdk/core/number';
 import type { FormValueControl } from '@angular/forms/signals';
 import dayjs from 'dayjs/esm';
 import { TumAetUiIconComponent, calendarIcon, chevronDownIcon, chevronUpIcon, clockIcon, closeIcon, timeZoneIcon } from '../internal/icon';
@@ -173,7 +175,8 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         return true;
     });
     protected readonly popup = createPopoverController();
-    protected readonly isOpen = signal(false);
+    private readonly trigger = viewChild(PopoverTrigger);
+    protected readonly isOpen = computed(() => this.trigger()?.state().open ?? false);
     protected readonly initialFocus = computed(() => (this.timeOnly() ? '[data-time-part="hour"]' : '[role="gridcell"][tabindex="0"]'));
     protected readonly showNow = computed(() => !this.hideNow() && !this.dateOnly() && !this.timeOnly());
     protected readonly nowAllowed = signal(true);
@@ -220,7 +223,7 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
     constructor() {
         effect(() => this.inputValidityChange.emit(this.isInputValid()));
         effect(() => {
-            if (this.disabled()) {
+            if (this.disabled() && this.isOpen()) {
                 this.popup.close();
             }
         });
@@ -251,7 +254,10 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
     /** Whether the entered text parses successfully and the external `invalid` state is clear. */
     readonly isValid = computed(() => !this.invalid() && this.isInputValid());
 
-    protected onInput(raw: string): void {
+    protected onInput(raw: string, event?: Event): void {
+        if (event instanceof InputEvent && isComposing(event)) {
+            return;
+        }
         this.isEditingText.set(true);
         this.inputText.set(raw);
         const parsed = parseDisplay(raw, this.timeOnly(), this.value(), this.dateOnly());
@@ -285,7 +291,7 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
     }
 
     protected onTimeKeydown(event: KeyboardEvent, field: HTMLInputElement, part: TimePart): void {
-        if (event.isComposing || !['ArrowUp', 'ArrowDown', 'Enter'].includes(event.key)) {
+        if (isComposing(event) || !['ArrowUp', 'ArrowDown', 'Enter'].includes(event.key)) {
             return;
         }
         event.preventDefault();
@@ -299,7 +305,7 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         if (!this.disabled() && (valid || step !== 0)) {
             const base = this.value() ?? dayjs().startOf('day');
             const start = valid ? parsed : base.get(part.unit);
-            const next = (start + step + part.limit) % part.limit;
+            const next = wrap(start + step, 0, part.limit);
             this.commit(base.set(part.unit, next).startOf('minute'));
         }
         // Angular won't rewrite an unchanged binding after an invalid edit or a single digit like "8" for "08".
@@ -327,7 +333,9 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         const now = dayjs();
         if (!isDayOutsideRange(now, this.min(), this.max())) {
             this.replaceValue(now);
-            this.popup.close();
+            if (this.isOpen()) {
+                this.popup.close();
+            }
         }
     }
 
@@ -341,6 +349,9 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
     }
 
     protected openFromInput(event: Event): void {
+        if (event instanceof KeyboardEvent && isComposing(event)) {
+            return;
+        }
         event.preventDefault();
         if (!this.disabled()) {
             this.popup.setOpen(true);
@@ -358,7 +369,6 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         if (open) {
             this.activeMonth.set(this.openingMonth());
         }
-        this.isOpen.set(open);
     }
 
     private openingMonth(): dayjs.Dayjs {

@@ -191,6 +191,8 @@ test('preserves component transitions in AutoDocs', async ({ page }) => {
     const toggle = page.getByRole('switch').first();
     const handle = page.locator('.tumaet-ui-toggle-switch-handle').first();
 
+    await expect(handle).toHaveCSS('transition-duration', '0s');
+    await toggle.focus();
     await expect(handle).toHaveCSS('transition-property', /inset-inline-start/);
     const duration = await handle.evaluate((element) => getComputedStyle(element).transitionDuration);
     expect(Number.parseFloat(duration)).toBeGreaterThan(0);

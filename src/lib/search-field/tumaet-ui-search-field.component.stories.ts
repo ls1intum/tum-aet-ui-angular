@@ -1,5 +1,7 @@
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn } from 'storybook/test';
 import preview from '../../../.storybook/preview';
+import { TumAetUiFormFieldComponent } from '../form-field/tumaet-ui-form-field.component';
 import { TumAetUiSearchFieldComponent } from './tumaet-ui-search-field.component';
 
 const meta = preview.meta({
@@ -47,6 +49,26 @@ export class ExampleComponent {
     },
 });
 
+/** Use a visible label when a page has several searches. The hint describes which terms match. */
+export const WithLabel = meta.story({
+    decorators: [moduleMetadata({ imports: [TumAetUiFormFieldComponent] })],
+    render: (args) => ({
+        props: args,
+        template: `
+            <tumaet-ui-form-field label="Find a tutor" hint="Search by name or email address.">
+                <tumaet-ui-search-field ${argsToTemplate(args)} />
+            </tumaet-ui-form-field>
+        `,
+    }),
+});
+
+WithLabel.test('focuses the search input through its visible label', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('Find a tutor'));
+    const input = canvas.getByRole('searchbox', { name: 'Find a tutor' });
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveAccessibleDescription('Search by name or email address.');
+});
+
 /** Restore a saved term through `value`. Clear search empties the field and returns focus to it. */
 export const WithTerm = meta.story({
     args: {
@@ -55,7 +77,7 @@ export const WithTerm = meta.story({
 });
 
 export const ClearWithKeyboard = meta.story({
-    tags: ['!dev', '!autodocs'],
+    tags: ['!dev', '!autodocs', '!manifest'],
     args: { value: 'Garching' },
     play: async ({ args, canvas, userEvent }) => {
         const field = canvas.getByRole('searchbox', { name: 'Search' });
@@ -84,8 +106,9 @@ export const Disabled = meta.story({
         value: 'Munich',
         disabled: true,
     },
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('searchbox', { name: 'Search' })).toBeDisabled();
-        await expect(canvas.getByRole('button', { name: 'Clear search' })).toBeDisabled();
-    },
+});
+
+Disabled.test('prevents editing and clearing', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('searchbox', { name: 'Search' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: 'Clear search' })).toBeDisabled();
 });

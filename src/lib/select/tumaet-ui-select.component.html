@@ -1,28 +1,28 @@
 <ng-container
     uiSelect
     virtualFocus
-    [controller]="controller"
+    [open]="isDisabled() ? false : undefined"
     [items]="items()"
     [itemToValue]="itemKey"
     [value]="selected()?.value ?? null"
     [disabled]="isDisabled()"
     [required]="required()"
     [filter]="match()"
-    (queryChange)="filterTextChange.emit($event.trim())"
+    (beforeQueryChange)="!$event.composing && filterTextChange.emit($event.value.trim())"
     (valueChange)="select($event)"
     (openChange)="!$event && onTouched()"
 >
     <button
         uiSelectTrigger
+        #trigger="uiSelectTrigger"
         type="button"
         [attr.id]="resolvedInputId()"
         [attr.name]="name()"
         [attr.aria-label]="ariaLabel()"
         [attr.aria-describedby]="describedBy()"
         [attr.aria-invalid]="isInvalid() || null"
-        [class]="isInvalid() ? 'tumaet:border-state-danger' : ''"
         [attr.data-size]="size()"
-        (blur)="!controller.isOpen() && onTouched()"
+        (blur)="!trigger.state().open && !isDisabled() && onTouched()"
     >
         @if (selected() && optionIcon(); as icon) {
             <span aria-hidden="true" class="tumaet:inline-flex"><ng-container [ngTemplateOutlet]="icon" [ngTemplateOutletContext]="{ $implicit: selected()?.option }" /></span>

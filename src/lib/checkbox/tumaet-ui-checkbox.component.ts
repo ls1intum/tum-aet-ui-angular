@@ -56,13 +56,20 @@ export class TumAetUiCheckboxComponent implements ControlValueAccessor {
     private onModelTouched: () => void = () => {};
 
     protected onInputChange(event: Event): void {
-        const input = event.target as HTMLInputElement;
+        const input = event.currentTarget as HTMLInputElement;
+        if (input.matches(':disabled')) {
+            return;
+        }
         const newChecked = input.checked;
         // Activation clears the native mixed state even when the parent keeps it set.
         input.indeterminate = this.indeterminate();
         this.checked.set(newChecked);
         this.onModelChange(newChecked);
         this.changed.emit({ originalEvent: event, checked: newChecked });
+        // A synchronous form rollback can leave Angular's binding unchanged while the browser already toggled the input.
+        if (input.checked !== this.checked()) {
+            input.checked = this.checked();
+        }
     }
 
     protected onBlur(): void {

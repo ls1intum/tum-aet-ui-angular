@@ -35,6 +35,8 @@ describe('TumAetUiRadioButtonComponent', () => {
 
     it('emits selected with the radio value on every click', () => {
         const events: TumAetUiRadioButtonSelectEvent[] = [];
+        const change = vi.fn();
+        component.registerOnChange(change);
         component.selected.subscribe((event) => events.push(event));
 
         input().click();
@@ -44,6 +46,17 @@ describe('TumAetUiRadioButtonComponent', () => {
         expect(events).toHaveLength(2);
         expect(events[0].value).toBe('a');
         expect(events[0].originalEvent).toBeInstanceOf(MouseEvent);
+        expect(change).toHaveBeenCalledExactlyOnceWith('a');
+    });
+
+    it('does not commit a canceled native activation to the form', () => {
+        const change = vi.fn();
+        component.registerOnChange(change);
+        input().addEventListener('click', (event) => event.preventDefault());
+        input().click();
+        fixture.detectChanges();
+        expect(input().checked).toBe(false);
+        expect(change).not.toHaveBeenCalled();
     });
 
     it('forwards inputId, name and aria-label onto the native input', () => {
@@ -70,12 +83,17 @@ describe('TumAetUiRadioButtonComponent', () => {
 
     it('does not emit selected when disabled', () => {
         const onClickSpy = vi.fn();
+        const change = vi.fn();
+        component.registerOnChange(change);
         component.selected.subscribe(onClickSpy);
         fixture.componentRef.setInput('disabled', true);
         fixture.detectChanges();
 
         expect(input().disabled).toBe(true);
         input().click();
+        input().checked = true;
+        input().dispatchEvent(new Event('change'));
+        expect(change).not.toHaveBeenCalled();
         expect(onClickSpy).not.toHaveBeenCalled();
     });
 });

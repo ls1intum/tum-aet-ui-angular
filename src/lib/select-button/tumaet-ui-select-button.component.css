@@ -88,7 +88,9 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        button {
+        /* ngModel can restore a choice after the SDK measures the indicator. */
+        :host(:focus-within) button,
+        button:hover:not([data-disabled]) {
             transition:
                 background-color var(--tumaet-ui-state-duration) ease-out,
                 color var(--tumaet-ui-state-duration) ease-out;

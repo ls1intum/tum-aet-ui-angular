@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, computed, forwardRef, input, linkedSignal, numberAttribute, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { isComposing } from '@ui-sdk/core';
+import { clamp, numberFormatter, roundTo, stepFromKey, stepValue } from '@ui-sdk/core/number';
 import { TumAetUiIconComponent, chevronDownIcon, chevronUpIcon, minusIcon, plusIcon } from '../internal/icon';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 import { TumAetUiInputDirective } from '../input/tumaet-ui-input.directive';
@@ -105,7 +107,6 @@ export class TumAetUiInputNumberComponent implements ControlValueAccessor {
     protected readonly minusIcon = minusIcon;
     protected readonly plusIcon = plusIcon;
 
-    private readonly numberFormatter = computed(() => new Intl.NumberFormat(this.locale(), { useGrouping: this.useGrouping(), maximumFractionDigits: this.maxFractionDigits() }));
     private readonly localeNumberSyntax = computed(() => this.createLocaleNumberSyntax());
     private readonly formattedValue = computed(() => this.format(this.cvaValue()));
     protected readonly displayText = linkedSignal(() => this.formattedValue());
@@ -119,12 +120,12 @@ export class TumAetUiInputNumberComponent implements ControlValueAccessor {
         if (value === undefined || value === null || Number.isNaN(value)) {
             return '';
         }
-        const formatted = this.numberFormatter().format(value);
+        const formatted = numberFormatter(this.locale(), { useGrouping: this.useGrouping(), maximumFractionDigits: this.maxFractionDigits() }).format(value);
         return `${this.prefix() ?? ''}${formatted}${this.suffix() ?? ''}`;
     }
 
     private createLocaleNumberSyntax(): LocaleNumberSyntax {
-        const formatter = new Intl.NumberFormat(this.locale(), { useGrouping: true, maximumFractionDigits: 0 });
+        const formatter = numberFormatter(this.locale(), { useGrouping: true });
         const digitBySymbol = new Map<string, string>();
         for (let digit = 0; digit <= 9; digit++) {
             const localizedDigit = formatter
@@ -158,7 +159,7 @@ export class TumAetUiInputNumberComponent implements ControlValueAccessor {
         // fields that deliberately do not support digit grouping and therefore have no separator ambiguity.
         const decimalSeparators = [
             ...new Set([
-                ...new Intl.NumberFormat(this.locale(), { minimumFractionDigits: 1 })
+                ...formatter
                     .formatToParts(1.1)
                     .filter((part) => part.type === 'decimal')
                     .map((part) => part.value),
@@ -251,19 +252,6 @@ export class TumAetUiInputNumberComponent implements ControlValueAccessor {
         return false;
     }
 
-    private clamp(value: number): number {
-        const min = this.min();
-        const max = this.max();
-        let clamped = value;
-        if (min !== undefined && clamped < min) {
-            clamped = min;
-        }
-        if (max !== undefined && clamped > max) {
-            clamped = max;
-        }
-        return clamped;
-    }
-
     private matchAt(text: string, index: number, candidates: readonly string[]): string | undefined {
         return candidates.find((candidate) => candidate.length > 0 && text.startsWith(candidate, index));
     }
@@ -320,11 +308,19 @@ export class TumAetUiInputNumberComponent implements ControlValueAccessor {
     }
 
     protected onInput(event: Event): void {
+        if (this.isDisabled() || (event instanceof InputEvent && isComposing(event))) {
+            return;
+        }
         const el = event.target as HTMLInputElement;
-        const caret = el.selectionStart ?? el.value.length;
-        const prefixLength = (this.prefix() ?? '').length;
-        const digitsBeforeCaret = this.digitCount(el.value.slice(prefixLength, caret));
         const parsed = this.parse(el.value);
+        // A final input can repeat compositionend. Identical text alone can hide a more precise model value.
+        if (el.value === this.displayText() && parsed === this.cvaValue()) {
+            return;
+        }
+        const caret = el.selectionStart ?? el.value.length;
+        const prefix = this.prefix() ?? '';
+        const prefixLength = el.value.startsWith(prefix) ? prefix.length : 0;
+        const digitsBeforeCaret = this.digitCount(el.value.slice(prefixLength, caret));
         this.cvaValue.set(parsed);
         this.onModelChange(parsed);
         const syntax = this.localeNumberSyntax();
@@ -336,23 +332,11 @@ export class TumAetUiInputNumberComponent implements ControlValueAccessor {
             this.displayText.set(el.value);
             return;
         }
-        const formatted = this.format(parsed);
+        const formatted = this.formattedValue();
         this.displayText.set(formatted);
         el.value = formatted;
         const nextCaret = this.caretAfterDigits(formatted, digitsBeforeCaret);
         el.setSelectionRange(nextCaret, nextCaret);
-    }
-
-    private steppedValue(base: number, delta: number): number {
-        const step = Math.abs(delta);
-        if (!this.snapToStep() || step === 0) {
-            return base + delta;
-        }
-        const gridPosition = base / step;
-        if (Math.abs(gridPosition - Math.round(gridPosition)) < 1e-9) {
-            return base + delta;
-        }
-        return (delta > 0 ? Math.ceil(gridPosition) : Math.floor(gridPosition)) * step;
     }
 
     protected onStep(delta: number): void {
@@ -360,37 +344,36 @@ export class TumAetUiInputNumberComponent implements ControlValueAccessor {
             return;
         }
         const base = this.cvaValue() ?? 0;
-        // Round to the field's precision so a fractional step does not leak binary float error into the model
-        // (0.2 + 0.1 is 0.30000000000000004). Harmless in integer mode, where the step is a whole number.
-        const stepped = Number(this.steppedValue(base, delta).toFixed(this.maxFractionDigits()));
-        const next = this.clamp(stepped);
-        this.cvaValue.set(next);
-        this.displayText.set(this.format(next));
-        this.onModelChange(next);
+        // The optional grid starts at zero. Apply bounds afterwards so an off-grid limit remains reachable.
+        const stepped = this.snapToStep() && delta !== 0 ? stepValue(base, Math.sign(delta), { min: -Infinity, max: Infinity, step: Math.abs(delta) }) : base + delta;
+        this.commit(roundTo(stepped, this.maxFractionDigits()));
         this.inputRef().nativeElement.focus();
     }
 
     protected onKeydown(event: KeyboardEvent): void {
-        if (event.key === 'ArrowUp') {
+        // Keep Home, End and page keys native. Each vertical arrow moves exactly one configured step.
+        if (this.isDisabled() || event.ctrlKey || event.metaKey || !event.key.startsWith('Arrow')) {
+            return;
+        }
+        const move = stepFromKey(event, { arrows: 'vertical' });
+        if (move?.direction) {
             event.preventDefault();
-            this.onStep(this.step());
-        } else if (event.key === 'ArrowDown') {
-            event.preventDefault();
-            this.onStep(-this.step());
+            this.onStep(move.direction * this.step());
         }
     }
 
     protected onBlurHandler(): void {
-        const value = this.cvaValue();
-        if (value !== undefined) {
-            const clamped = this.clamp(value);
-            if (clamped !== value) {
-                this.cvaValue.set(clamped);
-                this.onModelChange(clamped);
-            }
-        }
-        this.displayText.set(this.format(this.cvaValue()));
+        this.commit(this.cvaValue());
         this.onModelTouched();
+    }
+
+    private commit(value: number | undefined): void {
+        const next = value === undefined ? undefined : clamp(value, this.min() ?? -Infinity, this.max() ?? Infinity);
+        if (next !== this.cvaValue()) {
+            this.cvaValue.set(next);
+            this.onModelChange(next);
+        }
+        this.displayText.set(this.formattedValue());
     }
 
     writeValue(value: number | undefined): void {

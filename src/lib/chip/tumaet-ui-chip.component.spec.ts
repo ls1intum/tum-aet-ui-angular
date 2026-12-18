@@ -71,6 +71,33 @@ describe('TumAetUiChipComponent', () => {
         removeButton()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
         expect(emitSpy).not.toHaveBeenCalled();
     });
+
+    it.each([
+        { key: 'Backspace', isComposing: true },
+        { key: 'Delete', keyCode: 229 },
+        { key: 'Delete', shiftKey: true },
+        { key: 'Backspace', ctrlKey: true },
+    ])('leaves composition and modified shortcuts alone for %o', (init) => {
+        fixture.componentRef.setInput('removable', true);
+        fixture.detectChanges();
+        const removed = vi.fn();
+        component.removed.subscribe(removed);
+        const event = new KeyboardEvent('keydown', { ...init, cancelable: true });
+        removeButton()!.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+        expect(removed).not.toHaveBeenCalled();
+    });
+
+    it('respects a deletion already handled by a parent', () => {
+        fixture.componentRef.setInput('removable', true);
+        fixture.detectChanges();
+        const removed = vi.fn();
+        component.removed.subscribe(removed);
+        const event = new KeyboardEvent('keydown', { key: 'Delete', cancelable: true });
+        event.preventDefault();
+        removeButton()!.dispatchEvent(event);
+        expect(removed).not.toHaveBeenCalled();
+    });
 });
 
 @Component({

@@ -8,8 +8,9 @@
     [value]="value()"
     [disabled]="disabled()"
     [placeholder]="placeholder() | tumAetUiTranslate"
-    [attr.aria-label]="accessibleNameKey() | tumAetUiTranslate"
-    (input)="onInput(searchInput.value)"
+    [attr.aria-label]="(accessibleNameKey() | tumAetUiTranslate) || null"
+    (input)="onInput($event, searchInput.value)"
+    (compositionend)="value.set(searchInput.value)"
 />
 
 @if (value()) {
@@ -18,7 +19,7 @@
         class="tumaet-ui-search-field-clear tumaet:cursor-pointer tumaet:appearance-none tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-muted tumaet:hover:text-text"
         [disabled]="disabled()"
         [attr.aria-label]="'tumAetUi.searchField.clear' | tumAetUiTranslate"
-        (click)="clear()"
+        (click)="value.set(''); searchInput.focus()"
     >
         <tumaet-ui-icon [path]="closeIcon" />
     </button>
