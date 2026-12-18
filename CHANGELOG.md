@@ -48,6 +48,11 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
   in that handler or use `ngModelChange` for committed changes. Canceled clicks leave the model unchanged.
 - Autocomplete skips previously selected keys after a results refresh. Search, date and number inputs wait for
   text composition to finish. Input Number preserves pasted edits when a rounded display hides extra precision.
+- Search Field clears the term on Escape before dismissing a dialog and hides Clear when disabled. Autocomplete
+  keeps focus inside the field when a form reorders or removes the focused chip.
+- Number and time fields respect canceled key events. Time fields leave modified arrow keys and Enter to the host.
+- Button Group supports mixed component and native buttons. Direct Select parts use the same typography as Select.
+  Add `tumaet-ui-dialog-close` to an icon-only SDK close button for the circular style.
 - Restored form selections render without a startup transition. Avatar shows initials while the portrait loads
   and when it fails. Storybook examples no longer run interaction tests as you open them.
 

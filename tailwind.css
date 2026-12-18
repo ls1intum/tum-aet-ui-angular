@@ -6,14 +6,7 @@
 @import 'tailwindcss/theme.css' prefix(tumaet);
 @import 'tailwindcss/utilities.css' layer(tumaet-ui) prefix(tumaet) source(none);
 @import './tailwind-theme.css';
-@import './src/lib/accordion/sdk.css' layer(tumaet-ui);
-@import './src/lib/dialog/sdk.css' layer(tumaet-ui);
-@import './src/lib/menu/sdk.css' layer(tumaet-ui);
-@import './src/lib/popover/sdk.css' layer(tumaet-ui);
-@import './src/lib/select/sdk.css' layer(tumaet-ui);
-@import './src/lib/splitter/sdk.css' layer(tumaet-ui);
-@import './src/lib/tabs/sdk.css' layer(tumaet-ui);
-@import './src/lib/tooltip/sdk.css' layer(tumaet-ui);
+@import './src/sdk.css' layer(tumaet-ui);
 
 @source './src';
 @source not './src/**/*.mdx';
@@ -101,44 +94,6 @@
         font: inherit;
     }
 
-    /* Opt in once on an ancestor. Never reset unrelated links, buttons or form controls. */
-    :where([data-tumaet]) :where([data-slot]) {
-        box-sizing: border-box;
-    }
-
-    :where([data-tumaet])
-        :where(
-            [data-slot='tabs'],
-            [data-slot='accordion'],
-            [data-slot='menu-content'],
-            [data-slot='popover-content'],
-            [data-slot='tooltip-content'],
-            [data-slot='dialog-content']
-        ) {
-        font-family: var(--tumaet-ui-font-family);
-        line-height: var(--tumaet-ui-line-height-base);
-    }
-
-    /* The SDK reports the actual origin after collision handling. Sheets and instant hints skip this motion. */
-    @media (prefers-reduced-motion: no-preference) {
-        :where([data-tumaet])
-            :is(
-                [data-slot='menu-content'][data-presentation='popover'],
-                [data-slot='popover-content'][data-presentation='popover'],
-                [data-slot='tooltip-content']:not([data-instant])
-            ) {
-            transform-origin: var(--transform-origin, center);
-            transition:
-                opacity var(--tumaet-ui-state-duration) ease-out,
-                scale var(--tumaet-ui-panel-enter-duration) ease-out;
-
-            &:is([data-starting-style], [data-ending-style]) {
-                opacity: 0;
-                scale: 0.98;
-            }
-        }
-    }
-
     .tumaet-ui-btn {
         position: relative;
         appearance: none;
@@ -196,31 +151,22 @@
         display: inline-flex;
     }
 
-    .tumaet-ui-button-group > tumaet-ui-button,
-    .tumaet-ui-button-group > button {
+    .tumaet-ui-button-group > :is(tumaet-ui-button, button) {
         margin: 0;
     }
 
-    .tumaet-ui-button-group > tumaet-ui-button:not(:first-of-type, :last-of-type) .tumaet-ui-btn,
-    .tumaet-ui-button-group > button:not(:first-of-type, :last-of-type) {
-        border-radius: 0;
-    }
-
-    .tumaet-ui-button-group > tumaet-ui-button:first-of-type:not(:only-of-type) .tumaet-ui-btn,
-    .tumaet-ui-button-group > button:first-of-type:not(:only-of-type) {
+    /* A button can sit directly in the group or inside the component host. */
+    .tumaet-ui-button-group > tumaet-ui-button:not(:last-child) > .tumaet-ui-btn,
+    .tumaet-ui-button-group > button:not(:last-child) {
         border-start-end-radius: 0;
         border-end-end-radius: 0;
+        border-inline-end: 0;
     }
 
-    .tumaet-ui-button-group > tumaet-ui-button:last-of-type:not(:only-of-type) .tumaet-ui-btn,
-    .tumaet-ui-button-group > button:last-of-type:not(:only-of-type) {
+    .tumaet-ui-button-group > tumaet-ui-button:not(:first-child) > .tumaet-ui-btn,
+    .tumaet-ui-button-group > button:not(:first-child) {
         border-start-start-radius: 0;
         border-end-start-radius: 0;
-    }
-
-    .tumaet-ui-button-group > tumaet-ui-button:not(:last-of-type) .tumaet-ui-btn,
-    .tumaet-ui-button-group > button:not(:last-of-type) {
-        border-inline-end: 0 none;
     }
 
     .tumaet-ui-button-group .tumaet-ui-btn:focus-visible,

@@ -86,6 +86,19 @@ describe('TumAetUiSearchFieldComponent', () => {
         expect(document.activeElement).toBe(input());
     });
 
+    it('leaves Escape to the input method or an earlier handler', () => {
+        type('delta');
+        const canceled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+        canceled.preventDefault();
+        input().dispatchEvent(canceled);
+        expect(component.value()).toBe('delta');
+
+        const composing = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, isComposing: true });
+        input().dispatchEvent(composing);
+        expect(composing.defaultPrevented).toBe(false);
+        expect(component.value()).toBe('delta');
+    });
+
     it('names the field by its placeholder unless given an explicit label', () => {
         expect(input().getAttribute('aria-label')).toBe('Search');
 
@@ -95,12 +108,17 @@ describe('TumAetUiSearchFieldComponent', () => {
         expect(input().getAttribute('aria-label')).toBe('Filter options');
     });
 
-    it('disables both the field and the clear control', () => {
+    it('preserves the term and removes the clear action while disabled', async () => {
         type('epsilon');
         fixture.componentRef.setInput('disabled', true);
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         expect(input().disabled).toBe(true);
-        expect(clearButton()!.disabled).toBe(true);
+        expect(input().value).toBe('epsilon');
+        expect(clearButton()).toBeUndefined();
+
+        fixture.componentRef.setInput('disabled', false);
+        await fixture.whenStable();
+        expect(clearButton()).toBeDefined();
     });
 });

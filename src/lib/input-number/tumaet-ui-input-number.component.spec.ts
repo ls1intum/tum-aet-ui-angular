@@ -93,6 +93,19 @@ describe('TumAetUiInputNumberComponent', () => {
         expect(changed).toHaveBeenCalledTimes(2);
     });
 
+    it('ignores a step already canceled by another handler', () => {
+        const changed = vi.fn();
+        fixture.componentInstance.registerOnChange(changed);
+        fixture.componentInstance.writeValue(7);
+        fixture.detectChanges();
+        const event = new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true });
+        event.preventDefault();
+        input().dispatchEvent(event);
+        fixture.detectChanges();
+        expect(input().value).toBe('7');
+        expect(changed).not.toHaveBeenCalled();
+    });
+
     it('keeps text navigation native and moves one configured step for Shift and Alt arrows', () => {
         const changed = vi.fn();
         fixture.componentInstance.registerOnChange(changed);

@@ -290,3 +290,42 @@ test('keeps button component and directive sizes aligned', async ({ page }) => {
         expect(componentHeight).toBe(directiveHeight);
     }
 });
+
+test('uses the same theme typography for Select and its SDK parts inside a custom layout', async ({ page }) => {
+    async function typography(id: string, name: string) {
+        await page.goto(`./iframe.html?id=forms-select--${id}&viewMode=story`);
+        const trigger = page.getByRole('combobox', { name });
+        await expect(trigger).toBeVisible();
+        return trigger.evaluate((button) => {
+            const parent = button.closest<HTMLElement>('#storybook-root')!;
+            parent.style.font = '22px/2 serif';
+            parent.style.setProperty('--tumaet-ui-font-family', 'monospace');
+            const { fontFamily, fontSize, lineHeight } = getComputedStyle(button);
+            return { fontFamily, fontSize, lineHeight };
+        });
+    }
+    const component = await typography('default', 'Course language');
+    expect(component.fontFamily).toBe('monospace');
+    expect(await typography('native-parts', 'Submission access')).toEqual(component);
+});
+
+test('keeps the dialog close target intact when its accessible name comes from another element', async ({ page }) => {
+    await page.goto('./iframe.html?id=overlays-dialog--default&viewMode=story');
+    await page.getByRole('button', { name: 'Open confirmation' }).click();
+    const close = page.getByRole('button', { name: 'Close', exact: true });
+    await expect(close).toBeVisible();
+    const size = () => close.evaluate((button) => [button.clientWidth, button.clientHeight]);
+    const original = await size();
+    await close.evaluate((button) => {
+        const label = document.createElement('span');
+        label.hidden = true;
+        label.id = 'close-label';
+        label.textContent = 'Close';
+        button.after(label);
+        button.setAttribute('aria-labelledby', label.id);
+        button.removeAttribute('aria-label');
+    });
+    expect(await size()).toEqual(original);
+    await close.click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+});

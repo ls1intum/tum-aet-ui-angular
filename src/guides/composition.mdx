@@ -11,6 +11,12 @@ Use tabs to switch between sections of a course. Use a menu for actions on the c
 Both examples use [UI SDK directives](https://ui-sdk.dev/docs/angular/parts-and-composition) on ordinary HTML elements.
 The [package stylesheet](./?path=/docs/introduction--install) supplies the AET theme inside `data-tumaet`.
 
+## Choose a control
+
+- Use a native button for a form action. Add `tumAetUiButton` for the theme. Keep `type="submit"` on the button that submits the form.
+- Add an SDK directive when a button opens a menu or dialog. [Week navigation](./?path=/story/actions-button-group--week-navigation) combines a menu trigger with two ordinary actions.
+- Use [Select](./?path=/docs/forms-select--docs) for a typed Angular form value. Use its SDK parts when you need to arrange the trigger, options and popup yourself.
+
 ## Read a template
 
 In `<button uiDialogTrigger tumAetUiButton>`, two directives share one button.
@@ -19,6 +25,8 @@ Import `TumAetUiDialogParts` and `TumAetUiButtonDirective` to use them together.
 
 Each `Parts` import groups the SDK declarations used in our examples. They keep their original `ui` names.
 For a ready-made dialog, import `TumAetUiDialogComponent` and bind `[(visible)]` on `<tumaet-ui-dialog>`.
+For a circular close button, add `class="tumaet-ui-dialog-close"` to the button with `uiDialogClose`.
+Give it an accessible name such as `aria-label="Close"`. A text button such as Cancel needs only its visible label.
 Compare both examples on the [Dialog page](./?path=/docs/overlays-dialog--docs).
 
 ## Keep an edit while switching tabs

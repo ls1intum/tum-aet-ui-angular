@@ -17,7 +17,7 @@ import { Switch, SwitchThumb } from '@ui-sdk/angular/switch';
     templateUrl: './tumaet-ui-toggle-switch.component.html',
     styleUrl: './tumaet-ui-toggle-switch.component.css',
     imports: [Switch, SwitchThumb],
-    host: { class: 'tumaet-ui-toggle-switch' },
+    host: { class: 'tumaet-ui-toggle-switch', 'data-tumaet': '' },
     providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => TumAetUiToggleSwitchComponent), multi: true }],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })

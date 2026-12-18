@@ -1,10 +1,11 @@
 import { moduleMetadata } from '@storybook/angular-vite';
 
-import { expect, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiButtonComponent } from '../button/tumaet-ui-button.component';
+import { TumAetUiMenuParts } from '../menu';
 import { TumAetUiButtonGroupComponent } from './tumaet-ui-button-group.component';
 
 interface ButtonGroupStoryArgs {
@@ -92,7 +93,7 @@ Default.test('keeps date actions in order', { tags: ['!dev', '!manifest'] }, asy
     await checkDateNavigation(canvas.getByRole('group', { name: 'Date navigation' }), [args.firstLabel, args.secondLabel, args.thirdLabel]);
 });
 
-/** Use `<button tumAetUiButton>` for every direct child when the actions need native button attributes. */
+/** Use `<button tumAetUiButton>` when the actions need native button attributes. */
 export const NativeButtons = meta.story({
     render: (args) => ({
         props: args,
@@ -127,4 +128,42 @@ export const NativeButtonsRtl = meta.story({
 
 NativeButtonsRtl.test('preserves logical order in RTL', { tags: ['!dev', '!manifest'] }, async ({ canvas, args }) => {
     await checkDateNavigation(canvas.getByRole('group', { name: 'Date navigation' }), [args.firstLabel, args.secondLabel, args.thirdLabel]);
+});
+
+/** Put `uiMenuTrigger` on a native button so the menu can manage keyboard focus. Use the same severity for adjacent actions. */
+export const WeekNavigation = meta.story({
+    parameters: { controls: { disable: true } },
+    decorators: [moduleMetadata({ imports: [TumAetUiMenuParts] })],
+    render: () => ({
+        props: { week: 4 },
+        template: `
+            <div data-tumaet>
+                <ng-container uiMenu (action)="week = +$event.value">
+                    <tumaet-ui-button-group aria-label="Week navigation">
+                        <tumaet-ui-button severity="secondary" [disabled]="week <= 1" (clicked)="week = week - 1">Previous</tumaet-ui-button>
+                        <button type="button" tumAetUiButton severity="secondary" uiMenuTrigger>Jump to</button>
+                        <tumaet-ui-button severity="secondary" [disabled]="week >= 14" (clicked)="week = week + 1">Next</tumaet-ui-button>
+                    </tumaet-ui-button-group>
+                    <div *uiMenuContent="{ side: 'bottom', align: 'center' }">
+                        <div uiMenuItem value="1">First week</div>
+                        <div uiMenuItem value="7">Midterm</div>
+                        <div uiMenuItem value="14">Last week</div>
+                    </div>
+                </ng-container>
+                <p role="status">Week {{ week }} of 14</p>
+            </div>
+        `,
+    }),
+});
+
+WeekNavigation.test('keeps the menu trigger in the group and restores focus', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await checkDateNavigation(canvas.getByRole('group', { name: 'Week navigation' }), ['Previous', 'Jump to', 'Next']);
+    const trigger = canvas.getByRole('button', { name: 'Jump to' });
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.click(await canvas.findByRole('menuitem', { name: 'Midterm' }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(canvas.getByRole('status')).toHaveTextContent('Week 7 of 14');
+    await userEvent.click(canvas.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Week 8 of 14'));
 });

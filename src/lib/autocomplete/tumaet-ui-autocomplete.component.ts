@@ -3,6 +3,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
+    ElementRef,
     TemplateRef,
     booleanAttribute,
     computed,
@@ -13,6 +14,9 @@ import {
     numberAttribute,
     output,
     signal,
+    untracked,
+    viewChild,
+    viewChildren,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import {
@@ -29,7 +33,7 @@ import {
     type ComboboxQueryChange,
     type ComboboxValueChange,
 } from '@ui-sdk/angular/combobox';
-import { isComposing } from '@ui-sdk/core';
+import { isComposing, keepFocus } from '@ui-sdk/core';
 import { TUM_AET_UI_FORM_FIELD } from '../form-field/tumaet-ui-form-field.token';
 import { TumAetUiIconComponent, closeIcon } from '../internal/icon';
 import { optionText } from '../internal/option-control';
@@ -135,7 +139,11 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
     private readonly disabledByForm = signal(false);
     protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
 
-    protected readonly chips = signal<T[]>([]);
+    private readonly chipSelection = signal<{ items: T[]; fromForm: boolean }>({ items: [], fromForm: false });
+    protected readonly chips = computed(() => this.chipSelection().items);
+    private readonly chipElements = viewChildren<ComboboxChip, ElementRef<HTMLElement>>(ComboboxChip, { read: ElementRef });
+    private readonly field = viewChild<ComboboxInput, ElementRef<HTMLInputElement>>(ComboboxInput, { read: ElementRef });
+    private refreshingChip?: HTMLElement;
     private readonly selected = signal<T | null>(null);
     protected readonly selection = computed(() => (this.multiple() ? this.chips() : this.selected()));
     protected readonly query = signal('');
@@ -156,12 +164,43 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
                 this.hide();
             }
         });
+        effect(() => {
+            // Combobox already moves focus for Delete and Backspace. Only external writes need recovery.
+            if (this.chipSelection().fromForm) {
+                untracked(() => this.preserveChipFocus());
+            }
+        });
         inject(DestroyRef).onDestroy(() => clearTimeout(this.debounceTimer));
+    }
+
+    private preserveChipFocus(): void {
+        const field = this.field()?.nativeElement;
+        const active = field?.ownerDocument.activeElement;
+        if (!field || !(active instanceof HTMLElement) || active === field) {
+            return;
+        }
+        const index = this.chipElements().findIndex(({ nativeElement }) => nativeElement.contains(active));
+        if (index < 0) {
+            return;
+        }
+
+        // Angular can briefly detach a tracked chip. That blur and the focus we restore belong to one interaction.
+        this.refreshingChip = active;
+        keepFocus(() => {
+            if (this.refreshingChip !== active || this.isDisabled() || !field.isConnected) {
+                return undefined;
+            }
+            const remaining = this.chipElements();
+            const neighbour = remaining[Math.max(0, index - 1)] ?? remaining.at(-1);
+            return active.isConnected ? active : (neighbour?.nativeElement ?? field);
+        });
+        // Limit recovery to this render. Core's later retry must not undo a subsequent blur.
+        queueMicrotask(() => (this.refreshingChip = undefined));
     }
 
     writeValue(value: T | T[] | string | null | undefined): void {
         this.hide();
-        this.chips.set(this.multiple() && Array.isArray(value) ? value : []);
+        this.chipSelection.set({ items: this.multiple() && Array.isArray(value) ? value : [], fromForm: true });
         this.selected.set(this.multiple() || typeof value === 'string' || Array.isArray(value) ? null : (value ?? null));
         this.query.set(this.multiple() ? '' : this.valueLabel(value));
     }
@@ -212,13 +251,16 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
     }
 
     protected onFocus(event: FocusEvent): void {
-        if (this.completeOnFocus() && !this.isDisabled()) {
+        if (this.completeOnFocus() && !this.isDisabled() && !this.refreshingChip) {
             this.search(event);
         }
     }
 
     protected onFocusOut(event: FocusEvent, control: HTMLElement): void {
         clearTimeout(this.debounceTimer);
+        if (!event.relatedTarget && event.target === this.refreshingChip) {
+            return;
+        }
         if (!(event.relatedTarget instanceof Node && control.contains(event.relatedTarget))) {
             this.onTouched();
         }
@@ -289,7 +331,7 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
         const { value, event: originalEvent } = change;
         if (Array.isArray(value) && change.reason === 'remove-press') {
             const removed = this.chips().find((item, index) => !Object.is(item, value[index]));
-            this.chips.set(value);
+            this.chipSelection.set({ items: value, fromForm: false });
             this.onChange(value);
             if (removed !== undefined) {
                 this.optionRemoved.emit({ originalEvent, value: removed });
@@ -297,7 +339,7 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
             return;
         }
         if (Array.isArray(value)) {
-            this.chips.set(value);
+            this.chipSelection.set({ items: value, fromForm: false });
             this.query.set('');
         } else {
             this.selected.set(value);

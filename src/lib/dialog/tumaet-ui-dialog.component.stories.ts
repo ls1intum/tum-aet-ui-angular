@@ -89,7 +89,7 @@ import { TumAetUiDialogParts } from '@tumaet/ui-angular/dialog';
             <section *uiDialogContent>
                 <header>
                     <h2 uiDialogTitle>Confirm enrollment</h2>
-                    <button type="button" uiDialogClose aria-label="Close">×</button>
+                    <button type="button" uiDialogClose class="tumaet-ui-dialog-close" aria-label="Close">×</button>
                 </header>
                 <p uiDialogDescription>Enroll in Advanced Software Engineering?</p>
                 <footer>
@@ -116,7 +116,7 @@ export class ExampleComponent {
                 <section *uiDialogContent>
                     <header>
                         <h2 uiDialogTitle>{{ header }}</h2>
-                        <button type="button" uiDialogClose aria-label="Close">×</button>
+                        <button type="button" uiDialogClose class="tumaet-ui-dialog-close" aria-label="Close">×</button>
                     </header>
                     <p uiDialogDescription>{{ description }}</p>
                     <footer>

@@ -1,6 +1,7 @@
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
+import { TumAetUiDialogComponent } from '../dialog';
 import { TumAetUiFormFieldComponent } from '../form-field/tumaet-ui-form-field.component';
 import { TumAetUiSearchFieldComponent } from './tumaet-ui-search-field.component';
 
@@ -100,7 +101,7 @@ export const Small = meta.story({
     },
 });
 
-/** Disabling the field also disables Clear search, so the current term stays visible. */
+/** A disabled field shows the current term and hides Clear search. */
 export const Disabled = meta.story({
     args: {
         value: 'Munich',
@@ -110,5 +111,33 @@ export const Disabled = meta.story({
 
 Disabled.test('prevents editing and clearing', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
     await expect(canvas.getByRole('searchbox', { name: 'Search' })).toBeDisabled();
-    await expect(canvas.getByRole('button', { name: 'Clear search' })).toBeDisabled();
+    await expect(canvas.getByRole('searchbox')).toHaveValue('Munich');
+    await expect(canvas.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+});
+
+export const SearchInDialog = meta.story({
+    tags: ['!dev', '!autodocs', '!manifest'],
+    decorators: [moduleMetadata({ imports: [TumAetUiDialogComponent] })],
+    render: () => ({
+        props: { visible: false },
+        template: `
+            <button type="button" (click)="visible = true">Find a course</button>
+            <tumaet-ui-dialog [(visible)]="visible" header="Find a course">
+                <tumaet-ui-search-field value="Garching" />
+            </tumaet-ui-dialog>
+        `,
+    }),
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole('button', { name: 'Find a course' }));
+        const dialog = await canvas.findByRole('dialog', { name: 'Find a course' });
+        const search = within(dialog).getByRole('searchbox');
+        await expect(search).toHaveValue('Garching');
+        await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Clear search' })).toBeVisible());
+        await userEvent.click(search);
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(search).toHaveValue(''));
+        await expect(search).toHaveFocus();
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    },
 });

@@ -352,7 +352,7 @@ export class TumAetUiInputNumberComponent implements ControlValueAccessor {
 
     protected onKeydown(event: KeyboardEvent): void {
         // Keep Home, End and page keys native. Each vertical arrow moves exactly one configured step.
-        if (this.isDisabled() || event.ctrlKey || event.metaKey || !event.key.startsWith('Arrow')) {
+        if (this.isDisabled() || event.defaultPrevented || event.ctrlKey || event.metaKey || !event.key.startsWith('Arrow')) {
             return;
         }
         const move = stepFromKey(event, { arrows: 'vertical' });

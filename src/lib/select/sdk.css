@@ -17,7 +17,7 @@
     border-radius: var(--tumaet-ui-radius-md);
     background: var(--tumaet-ui-control-background);
     color: var(--tumaet-ui-text-color);
-    font: inherit;
+    font-weight: inherit;
     text-align: start;
 }
 

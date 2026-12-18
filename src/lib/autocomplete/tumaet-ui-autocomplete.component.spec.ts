@@ -322,6 +322,73 @@ describe('Autocomplete', () => {
         expect(host.control.value).toEqual([ada]);
     });
 
+    it('keeps focus on a reordered chip and recovers to its neighbour after an external removal', async () => {
+        host.multiple.set(true);
+        host.control.setValue([ada, grace]);
+        await render();
+        field.focus();
+        key('ArrowLeft');
+        const [first, last] = form.querySelectorAll<HTMLElement>('[role="group"]');
+        expect(document.activeElement).toBe(last);
+
+        host.control.setValue([{ ...grace }, { ...ada }]);
+        await settle();
+        expect(chips()).toEqual([grace.name, ada.name]);
+        expect(document.activeElement).toBe(last);
+
+        host.control.setValue([ada]);
+        await settle();
+        expect(document.activeElement).toBe(first);
+        expect(host.removed).not.toHaveBeenCalled();
+        expect(host.control.untouched).toBe(true);
+        expect(host.search).toHaveBeenCalledOnce();
+    });
+
+    it('returns to the input on a form reset without requesting suggestions until the next focus', async () => {
+        host.multiple.set(true);
+        host.control.setValue([ada]);
+        await render();
+        field.focus();
+        key('ArrowLeft');
+        expect(document.activeElement).toBe(form.querySelector('[role="group"]'));
+        host.control.reset();
+        await settle();
+        expect(document.activeElement).toBe(field);
+        expect(host.search).toHaveBeenCalledOnce();
+        expect(host.control.untouched).toBe(true);
+        field.blur();
+        field.focus();
+        expect(host.search).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves focus outside when another control takes it during an external removal', async () => {
+        host.multiple.set(true);
+        host.control.setValue([ada, grace]);
+        await render();
+        field.focus();
+        key('ArrowLeft');
+        const outside = document.createElement('button');
+        form.append(outside);
+        host.control.setValue([ada]);
+        fixture.detectChanges();
+        outside.focus();
+        await settle();
+        expect(document.activeElement).toBe(outside);
+    });
+
+    it('respects a chip blur before the form update renders', async () => {
+        host.multiple.set(true);
+        host.control.setValue([ada]);
+        await render();
+        field.focus();
+        key('ArrowLeft');
+        host.control.reset();
+        form.querySelector<HTMLElement>('[role="group"]')!.blur();
+        await settle();
+        expect(host.control.touched).toBe(true);
+        expect(document.activeElement).not.toBe(field);
+    });
+
     it('commits chip removal on leaving the control with updateOn blur', async () => {
         host.multiple.set(true);
         host.completeOnFocus.set(false);
@@ -334,13 +401,14 @@ describe('Autocomplete', () => {
         const last = form.querySelector<HTMLElement>('[role="group"][aria-label="Grace Hopper"]')!;
         expect(document.activeElement).toBe(last);
         key('Delete', last);
-        await fixture.whenStable();
         const remaining = form.querySelector<HTMLElement>('[role="group"][aria-label="Ada Lovelace"]')!;
         expect(document.activeElement).toBe(remaining);
         expect(chips()).toEqual([ada.name]);
         expect(changes).not.toHaveBeenCalled();
         expect(host.control.touched).toBe(false);
         remaining.blur();
+        await fixture.whenStable();
+        expect(document.activeElement).not.toBe(remaining);
         expect(changes).toHaveBeenCalledExactlyOnceWith([ada]);
         expect(host.control.touched).toBe(true);
     });

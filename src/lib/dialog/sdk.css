@@ -96,7 +96,7 @@
     margin: 0;
 }
 
-:where([data-tumaet]) header > :is([data-slot='dialog-close'], [data-slot='alert-dialog-close'])[aria-label] {
+:where([data-tumaet]) .tumaet-ui-dialog-close {
     display: inline-grid;
     flex: none;
     place-items: center;
@@ -112,12 +112,12 @@
     cursor: pointer;
 }
 
-:where([data-tumaet]) header > :is([data-slot='dialog-close'], [data-slot='alert-dialog-close'])[aria-label]:hover {
+:where([data-tumaet]) .tumaet-ui-dialog-close:hover {
     background: var(--tumaet-ui-hover-background);
     color: var(--tumaet-ui-text-hover-color);
 }
 
-:where([data-tumaet]) header > :is([data-slot='dialog-close'], [data-slot='alert-dialog-close'])[aria-label]:focus-visible {
+:where([data-tumaet]) .tumaet-ui-dialog-close:focus-visible {
     outline: 2px solid var(--tumaet-ui-focus-color);
     outline-offset: 2px;
 }
@@ -163,7 +163,7 @@
         transition: opacity var(--tumaet-ui-state-duration) ease-out;
     }
 
-    :where([data-tumaet]) :is([data-slot='dialog-close'], [data-slot='alert-dialog-close'])[aria-label] {
+    :where([data-tumaet]) .tumaet-ui-dialog-close {
         transition:
             background-color var(--tumaet-ui-state-duration) ease-out,
             color var(--tumaet-ui-state-duration) ease-out;

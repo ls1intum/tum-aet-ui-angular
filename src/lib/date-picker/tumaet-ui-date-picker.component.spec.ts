@@ -598,6 +598,28 @@ describe('TumAetUiDatePickerComponent', () => {
         expect(timeField('Hour').value).toBe('11');
     });
 
+    it('preserves the time draft on canceled keys and leaves modified shortcuts native', () => {
+        const original = dayjs('2026-06-13T08:30');
+        fixture.componentRef.setInput('value', original);
+        fixture.detectChanges();
+        openPanel();
+        const hour = timeField('Hour');
+        hour.value = '5';
+        for (const key of ['ArrowUp', 'ArrowDown', 'Enter']) {
+            const canceled = new KeyboardEvent('keydown', { key, cancelable: true });
+            canceled.preventDefault();
+            hour.dispatchEvent(canceled);
+            expect(hour.value).toBe('5');
+            for (const modifier of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }]) {
+                const event = new KeyboardEvent('keydown', { key, cancelable: true, ...modifier });
+                hour.dispatchEvent(event);
+                expect(event.defaultPrevented).toBe(false);
+                expect(hour.value).toBe('5');
+            }
+        }
+        expect(component.value()).toBe(original);
+    });
+
     it('keeps the time draft through IME keys, then wraps a single step on the original UTC date', () => {
         dayjs.extend(utc);
         fixture.componentRef.setInput('value', dayjs.utc('2026-12-31T08:30Z'));

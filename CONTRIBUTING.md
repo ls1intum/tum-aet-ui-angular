@@ -43,10 +43,12 @@ The matching reference ships in `node_modules/@ui-sdk/angular/docs`.
 - **Custom interactions.** Read part state or call the SDK handle before adding a second state variable or keyboard handler.
   [Paginator](src/lib/paginator/tumaet-ui-paginator.component.html) uses the pagination handle on native buttons.
   For a new interaction, [compose Core behaviors](https://ui-sdk.dev/docs/core/compose-behaviors).
-  [Chart marks](src/lib/chart/tumaet-ui-chart-navigation.directive.ts) share one tab stop and recover focus when data disappears.
+  [Chart navigation](src/lib/chart/chart-navigation.ts) defines focus and selection in Core.
+  The [Angular directives](src/lib/chart/tumaet-ui-chart-navigation.directive.ts) bind those behaviors to the plot and its marks.
 - **Styling.** Target documented slots and state attributes. Scope shared part rules under `:where([data-tumaet])` in
-  the entry's `sdk.css`. Import it into the `tumaet-ui` layer in [tailwind.css](tailwind.css). Keep application-wide resets
-  out of the package. Use semantic tokens and logical properties.
+  the entry's `sdk.css`. Import it in [src/sdk.css](src/sdk.css) so the same rules style direct parts and Angular components.
+  Keep host layout in the component. Use semantic tokens, logical properties and explicit classes for visual variants.
+  Changing how a control gets its accessible name must not change its appearance.
 - **Verification.** Exercise the accessible name, focus after dismissal, one event per user action and form values after
   the options change. Test the behavior with a keyboard in a browser. For virtual rows, check a deep scroll, a resize and a shorter list.
 - **Dependencies.** Use native elements and projected application content first. The package check compares imports in the

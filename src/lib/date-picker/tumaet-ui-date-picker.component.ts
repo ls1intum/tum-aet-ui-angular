@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, compu
 import { NgTemplateOutlet } from '@angular/common';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger, createPopoverController } from '@ui-sdk/angular/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/angular/tooltip';
-import { isComposing } from '@ui-sdk/core';
+import { isComposing, matchesShortcut } from '@ui-sdk/core';
 import { wrap } from '@ui-sdk/core/number';
 import type { FormValueControl } from '@angular/forms/signals';
 import dayjs from 'dayjs/esm';
@@ -291,7 +291,7 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
     }
 
     protected onTimeKeydown(event: KeyboardEvent, field: HTMLInputElement, part: TimePart): void {
-        if (isComposing(event) || !['ArrowUp', 'ArrowDown', 'Enter'].includes(event.key)) {
+        if (event.defaultPrevented || isComposing(event) || !matchesShortcut(event, 'ArrowUp ArrowDown Enter')) {
             return;
         }
         event.preventDefault();

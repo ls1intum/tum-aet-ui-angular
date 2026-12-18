@@ -1,0 +1,51 @@
+@import './lib/accordion/sdk.css';
+@import './lib/dialog/sdk.css';
+@import './lib/menu/sdk.css';
+@import './lib/popover/sdk.css';
+@import './lib/select/sdk.css';
+@import './lib/splitter/sdk.css';
+@import './lib/tabs/sdk.css';
+@import './lib/toggle-switch/sdk.css';
+@import './lib/tooltip/sdk.css';
+
+/* Opt in once on an ancestor. Never reset unrelated links, buttons or form controls. */
+:where([data-tumaet]) :where([data-slot]) {
+    box-sizing: border-box;
+}
+
+:where([data-tumaet])
+    :where(
+        [data-slot='tabs'],
+        [data-slot='accordion'],
+        [data-slot='menu-content'],
+        [data-slot='popover-content'],
+        [data-slot='tooltip-content'],
+        [data-slot='dialog-content'],
+        [data-slot='select-label'],
+        [data-slot='select-trigger'],
+        [data-slot='select-input']
+    ) {
+    font-family: var(--tumaet-ui-font-family);
+    font-size: var(--tumaet-ui-font-size-base);
+    line-height: var(--tumaet-ui-line-height-base);
+}
+
+/* The SDK reports the actual origin after collision handling. Sheets and instant hints skip this motion. */
+@media (prefers-reduced-motion: no-preference) {
+    :where([data-tumaet])
+        :is(
+            [data-slot='menu-content'][data-presentation='popover'],
+            [data-slot='popover-content'][data-presentation='popover'],
+            [data-slot='tooltip-content']:not([data-instant])
+        ) {
+        transform-origin: var(--transform-origin, center);
+        transition:
+            opacity var(--tumaet-ui-state-duration) ease-out,
+            scale var(--tumaet-ui-panel-enter-duration) ease-out;
+
+        &:is([data-starting-style], [data-ending-style]) {
+            opacity: 0;
+            scale: 0.98;
+        }
+    }
+}
