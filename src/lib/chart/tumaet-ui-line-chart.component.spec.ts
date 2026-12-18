@@ -50,6 +50,173 @@ describe('TumAetUiLineChartComponent', () => {
         vi.restoreAllMocks();
     });
 
+    function buttons(): SVGCircleElement[] {
+        return Array.from(fixture.nativeElement.querySelectorAll('svg [role="button"]'));
+    }
+
+    function key(key: string, init?: KeyboardEventInit): KeyboardEvent {
+        const event = new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true, ...init });
+        document.activeElement!.dispatchEvent(event);
+        return event;
+    }
+
+    it('navigates sparse and disjoint series, skipping gaps, hidden series and reference lines', async () => {
+        fixture.componentRef.setInput('interactive', true);
+        await render(
+            [
+                { label: 'First', data: [1, undefined, 3, NaN] },
+                { label: 'Benchmark', data: [4, 4, 4, 4], referenceLine: true },
+                { label: 'Hidden', data: [1, 2, 3, 4] },
+                { label: 'Empty', data: [] },
+                { label: 'Last', data: [undefined, 5, Infinity, 7] },
+            ],
+            { legend: true },
+        );
+        const legend = fixture.nativeElement.querySelectorAll('button')[1] as HTMLButtonElement;
+        legend.click();
+        await fixture.whenStable();
+        const [first, third, second, fourth] = buttons();
+        expect(buttons().map((button) => button.tabIndex)).toEqual([0, -1, -1, -1]);
+        expect(first.closest('svg')!.hasAttribute('aria-hidden')).toBe(false);
+        expect(fixture.nativeElement.querySelector('table').textContent).toContain('Hidden: 3');
+        first.focus();
+        for (const modifier of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true }, { keyCode: 229 }]) {
+            expect(key('ArrowRight', modifier).defaultPrevented).toBe(false);
+        }
+        expect(document.activeElement).toBe(first);
+        expect(key('ArrowRight').defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(third);
+        key('ArrowRight');
+        expect(document.activeElement).toBe(third);
+        key('ArrowDown');
+        expect(document.activeElement).toBe(fourth);
+        key('Home');
+        expect(document.activeElement).toBe(second);
+        key('End');
+        expect(document.activeElement).toBe(fourth);
+        key('ArrowUp');
+        expect(document.activeElement).toBe(third);
+        expect(buttons().map((button) => button.tabIndex)).toEqual([-1, 0, -1, -1]);
+        expect(key('Tab').defaultPrevented).toBe(false);
+    });
+
+    it('recovers within a series, then across series, then on the named empty canvas without taking focus back on refill', async () => {
+        fixture.componentRef.setInput('ariaLabel', 'Scores');
+        fixture.componentRef.setInput('interactive', true);
+        await render([{ data: [1, 2, 3] }, { data: [4, 5, 6] }]);
+        buttons()[1].focus();
+        await render([{ data: [1, undefined, 3] }, { data: [4, 5, 6] }]);
+        expect(document.activeElement).toBe(buttons()[1]);
+        expect(document.activeElement!.getAttribute('aria-label')).toBe('#1, Week 3: 3');
+        await render([{ data: [] }, { data: [4, 5, 6] }]);
+        expect(document.activeElement).toBe(buttons()[2]);
+        await render([{ data: [] }, { data: [4, 5] }]);
+        expect(document.activeElement).toBe(buttons()[1]);
+        const canvas = buttons()[1].closest('svg')!;
+        await render([]);
+        expect(buttons()).toHaveLength(0);
+        expect(document.activeElement).toBe(canvas);
+        expect(canvas.tabIndex).toBe(-1);
+        await render([{ data: [10, 20] }]);
+        expect(buttons().map((button) => button.tabIndex)).toEqual([0, -1]);
+        expect(buttons()).not.toContain(document.activeElement);
+    });
+
+    it('keeps keyboard focus when Angular moves an existing point to the start', async () => {
+        fixture.componentRef.setInput('interactive', true);
+        await render([{ data: [1, 2, 3, 4] }]);
+        const point = buttons()[1];
+        point.focus();
+        fixture.componentRef.setInput('labels', ['Week 2', 'Week 1', 'Week 3', 'Week 4']);
+        fixture.componentRef.setInput('series', [{ data: [2, 1, 3, 4] }]);
+        await fixture.whenStable();
+        expect(buttons()[0]).toBe(point);
+        expect(document.activeElement).toBe(point);
+        key('ArrowRight');
+        expect(document.activeElement).toBe(buttons()[1]);
+    });
+
+    it('keeps focus on a surviving category after a splice and emits the new position', async () => {
+        fixture.componentRef.setInput('interactive', true);
+        const emit = vi.fn();
+        fixture.componentInstance.dataSelect.subscribe(emit);
+        await render([
+            { label: 'Old', data: [5] },
+            { label: 'Kept', data: [1, 2, 3, 4] },
+            { label: 'Other', data: [7, 8, 9] },
+        ]);
+        const point = buttons()[3];
+        point.focus();
+        fixture.componentRef.setInput('labels', labels.slice(1));
+        fixture.componentRef.setInput('series', [
+            { label: 'Kept', data: [2, 30, 4] },
+            { label: 'Other', data: [8, 9] },
+        ]);
+        await fixture.whenStable();
+        expect(document.activeElement).toBe(point);
+        key('Enter');
+        expect(emit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ seriesIndex: 0, seriesLabel: 'Kept', index: 1, label: 'Week 3', value: 30 }));
+        key('ArrowRight');
+        expect(document.activeElement).toBe(buttons()[2]);
+    });
+
+    it('skips points clipped by explicit axis limits but keeps them in the data table', async () => {
+        fixture.componentRef.setInput('interactive', true);
+        await render([{ data: [-20, 0, 100, 120] }], { yAxis: { min: 0, max: 100 } });
+        expect(buttons().map((point) => point.getAttribute('aria-label'))).toEqual(['Week 2: 0', 'Week 3: 100']);
+        expect(fixture.nativeElement.querySelector('table').textContent).toContain('120');
+    });
+
+    it('leaves focus with the legend when it hides the last focused series', async () => {
+        fixture.componentRef.setInput('interactive', true);
+        await render(
+            [
+                { label: 'A', data: [1, 2] },
+                { label: 'B', data: [3, 4] },
+            ],
+            { legend: true },
+        );
+        const legend = fixture.nativeElement.querySelectorAll('button')[1] as HTMLButtonElement;
+        buttons()[3].focus();
+        legend.focus();
+        legend.click();
+        await fixture.whenStable();
+        expect(document.activeElement).toBe(legend);
+        expect(buttons().map((button) => button.tabIndex)).toEqual([0, -1]);
+    });
+
+    it('retains the focused point across data refreshes and activates its latest metadata only once per press', async () => {
+        fixture.componentRef.setInput('interactive', true);
+        const emit = vi.fn();
+        fixture.componentInstance.dataSelect.subscribe(emit);
+        await render([{ data: [0, 1] }]);
+        const point = buttons()[1];
+        point.focus();
+        const meta = { id: 21 };
+        await render([{ data: [4, 5], meta: [null, meta] }]);
+        expect(document.activeElement).toBe(point);
+        key('Enter', { isComposing: true });
+        key('Enter', { repeat: true });
+        expect(emit).not.toHaveBeenCalled();
+        key('Enter');
+        expect(emit).toHaveBeenCalledExactlyOnceWith({ seriesIndex: 0, index: 1, label: 'Week 2', seriesLabel: undefined, value: 5, meta });
+        expect(key(' ').defaultPrevented).toBe(true);
+        expect(emit).toHaveBeenCalledTimes(1);
+        point.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+        expect(emit).toHaveBeenCalledTimes(2);
+        point.dispatchEvent(new MouseEvent('click'));
+        expect(emit).toHaveBeenCalledTimes(3);
+        const at = clientPositionOf(point);
+        hitArea().dispatchEvent(new MouseEvent('mousemove', at));
+        hitArea().dispatchEvent(new MouseEvent('click', at));
+        expect(emit).toHaveBeenCalledTimes(4);
+        expect(emit).toHaveBeenLastCalledWith(expect.objectContaining({ index: 1, value: 5, meta }));
+        await render([{ data: [4, 5] }], { points: false });
+        expect(buttons()).toHaveLength(0);
+        point.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        expect(emit).toHaveBeenCalledTimes(4);
+    });
+
     it('should lead an interactive point with its series so that two series stay distinguishable', async () => {
         fixture.componentRef.setInput('interactive', true);
         await render([

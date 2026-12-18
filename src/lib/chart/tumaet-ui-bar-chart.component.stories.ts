@@ -63,27 +63,37 @@ export class ExampleComponent {
             },
         },
     },
-
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('img', { name: 'Score distribution' })).toBeVisible();
-    },
 });
 
-/** Set `interactive` to let readers tab to each bar. Enter or Space emits `dataSelect` with the score range and student count. */
+Default.test('names the distribution graphic', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('img', { name: 'Score distribution' })).toBeVisible();
+});
+
+/** Tab into the plot once. Use Left and Right to explore score ranges, then Enter or Space to emit `dataSelect`. */
 export const Interactive = meta.story({
     args: {
         dataSelect: fn(),
         interactive: true,
     },
-    play: async ({ args, canvas, userEvent }) => {
-        const firstBar = await canvas.findByRole('button', { name: '[0, 20): 4' });
-        await expect(canvas.getByRole('group', { name: 'Score distribution' })).toBeVisible();
-        await userEvent.tab();
-        await expect(firstBar).toHaveFocus();
+});
 
-        await userEvent.keyboard('{Enter}');
-        await expect(args.dataSelect).toHaveBeenCalledWith(expect.objectContaining({ seriesIndex: 0, index: 0, label: '[0, 20)', value: 4 }));
-    },
+Interactive.test('activates the focused bar by keyboard and pointer', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    const firstBar = await canvas.findByRole('button', { name: '[0, 20): 4' });
+    await expect(canvas.getByRole('group', { name: 'Score distribution' })).toBeVisible();
+    await userEvent.tab();
+    await expect(firstBar).toHaveFocus();
+
+    await userEvent.keyboard('{End}');
+    await expect(canvas.getByRole('button', { name: '[80, 100]: 12' })).toHaveFocus();
+    await userEvent.keyboard('{Home}{ArrowRight}');
+    const secondBar = canvas.getByRole('button', { name: '[20, 40): 9' });
+    await expect(secondBar).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.dataSelect).toHaveBeenCalledTimes(1);
+    await expect(args.dataSelect).toHaveBeenCalledWith(expect.objectContaining({ seriesIndex: 0, index: 1, label: '[20, 40)', value: 9 }));
+    await userEvent.click(firstBar);
+    await expect(args.dataSelect).toHaveBeenCalledTimes(2);
+    await expect(args.dataSelect).toHaveBeenLastCalledWith(expect.objectContaining({ index: 0, value: 4 }));
 });
 
 /** Format the exercise completion rates with `dataLabels.formatter` to show percentages on the bars. `percentScale` adds the axis units. */
@@ -100,10 +110,11 @@ export const WithDataLabels = meta.story({
     },
 });
 
-/** Stack the test cases to compare how much each contributes to the total weight with and without a bonus. */
+/** For horizontal bars, Up and Down change categories. Left and Right move between test cases in the stack. */
 export const StackedHorizontal = meta.story({
     args: {
         ariaLabel: 'Test case weights',
+        interactive: true,
         labels: ['Weight', 'Weight and bonus'],
         series: [
             { label: 'testSortStable', data: [40, 30], color: 'hsl(0, 55%, 50%)' },
@@ -118,6 +129,18 @@ export const StackedHorizontal = meta.story({
             tooltip: { title: (items) => items[0].seriesLabel ?? '', label: (item) => `${item.value.toFixed(2)}%` },
         },
     },
+});
+
+StackedHorizontal.test('moves focus across horizontal bars', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await canvas.findByRole('button', { name: 'testSortStable, Weight: 40' });
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+    const segment = canvas.getByRole('button', { name: 'testMergeSort, Weight and bonus: 45' });
+    await expect(segment).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'testSortStable' })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    await expect(segment).toHaveFocus();
 });
 
 /** Give each semester its own series to compare scores side by side. Select a semester in the legend to hide or restore it. */

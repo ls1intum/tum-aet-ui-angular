@@ -1,7 +1,7 @@
 import { Directive, booleanAttribute, input } from '@angular/core';
 
 /**
- * An unnamed chart is decorative; a label or visible heading makes its SVG available to assistive technology. A named chart is an
+ * An unnamed static chart is decorative; a label or visible heading makes its SVG available to assistive technology. A named chart is an
  * image, unless its data points are buttons: the children of an image are presentational, so an interactive chart is a group instead.
  */
 @Directive({
@@ -11,7 +11,7 @@ import { Directive, booleanAttribute, input } from '@angular/core';
         '[attr.role]': 'interactive() ? "group" : "img"',
         '[attr.aria-label]': 'ariaLabel()',
         '[attr.aria-labelledby]': 'ariaLabelledBy()',
-        '[attr.aria-hidden]': 'ariaLabel() || ariaLabelledBy() ? undefined : true',
+        '[attr.aria-hidden]': 'interactive() || ariaLabel() || ariaLabelledBy() ? undefined : true',
     },
 })
 export class TumAetUiChartCanvasDirective {

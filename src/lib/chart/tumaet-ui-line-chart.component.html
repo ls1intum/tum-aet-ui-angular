@@ -1,5 +1,14 @@
 <div class="tumaet-ui-chart-layout" [attr.data-legend]="legendPosition() ?? 'none'">
-    <svg #canvas tumAetUiChartCanvas [ariaLabel]="ariaLabel()" [ariaLabelledBy]="ariaLabelledBy()" [interactive]="hasPointButtons()">
+    <svg
+        #canvas
+        tumAetUiChartCanvas
+        tumAetUiChartNavigation
+        (activateMark)="onPointSelect($event)"
+        [attr.tabindex]="interactive() && !hasPointButtons() && (ariaLabel() || ariaLabelledBy()) ? -1 : undefined"
+        [ariaLabel]="ariaLabel()"
+        [ariaLabelledBy]="ariaLabelledBy()"
+        [interactive]="hasPointButtons()"
+    >
         <svg:defs tumAetUiChartClipPath [clipId]="clipId" [plot]="plot()" />
         <g [attr.transform]="'translate(' + plot().left + ' ' + plot().top + ')'">
             <svg:g tumAetUiChartAxes [gridLines]="gridLines()" [ticks]="ticks()" [titles]="axisTitles()" />
@@ -19,19 +28,19 @@
 
                 @for (line of lines(); track line.key) {
                     @for (point of line.points; track point.key) {
-                        <circle
-                            class="tumaet-ui-line-chart-point"
-                            [class.tumaet-ui-line-chart-point-interactive]="interactive()"
-                            [attr.cx]="point.x"
-                            [attr.cy]="point.y"
-                            [attr.r]="pointRadius"
-                            [attr.fill]="line.color"
-                            [attr.role]="interactive() ? 'button' : undefined"
-                            [attr.tabindex]="interactive() ? 0 : undefined"
-                            [attr.aria-label]="interactive() ? accessibleName(point.context) : undefined"
-                            (keydown.enter)="onPointSelect(point.context)"
-                            (keydown.space)="onPointSelect(point.context); $event.preventDefault()"
-                        />
+                        @if (interactive() && point.visible) {
+                            <circle
+                                class="tumaet-ui-line-chart-point"
+                                [attr.cx]="point.x"
+                                [attr.cy]="point.y"
+                                [attr.r]="pointRadius"
+                                [attr.fill]="line.color"
+                                [tumAetUiChartMark]="point"
+                                [attr.aria-label]="accessibleName(point.context)"
+                            />
+                        } @else {
+                            <circle class="tumaet-ui-line-chart-point" [attr.cx]="point.x" [attr.cy]="point.y" [attr.r]="pointRadius" [attr.fill]="line.color" />
+                        }
                     }
                 }
             </g>

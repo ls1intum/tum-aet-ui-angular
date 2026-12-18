@@ -1,5 +1,15 @@
 <div class="tumaet-ui-chart-layout" [attr.data-legend]="legendPosition() ?? 'none'">
-    <svg #canvas tumAetUiChartCanvas [ariaLabel]="ariaLabel()" [ariaLabelledBy]="ariaLabelledBy()" [interactive]="interactive()">
+    <svg
+        #canvas
+        tumAetUiChartCanvas
+        tumAetUiChartNavigation
+        [horizontalBars]="horizontal()"
+        (activateMark)="onBarSelect($event)"
+        [attr.tabindex]="interactive() && !hasBarButtons() && (ariaLabel() || ariaLabelledBy()) ? -1 : undefined"
+        [ariaLabel]="ariaLabel()"
+        [ariaLabelledBy]="ariaLabelledBy()"
+        [interactive]="hasBarButtons()"
+    >
         <svg:defs tumAetUiChartClipPath [clipId]="clipId" [plot]="plot()" />
         <g [attr.transform]="'translate(' + plot().left + ' ' + plot().top + ')'">
             <svg:g tumAetUiChartAxes [gridLines]="gridLines()" [ticks]="ticks()" [titles]="axisTitles()" />
@@ -8,24 +18,34 @@
                  heading above it. The data labels stay outside this group so they remain readable. -->
             <g [attr.clip-path]="'url(#' + clipId + ')'">
                 @for (bar of bars(); track bar.key) {
-                    <rect
-                        class="tumaet-ui-bar-chart-bar"
-                        [class.tumaet-ui-bar-chart-bar-interactive]="interactive()"
-                        [attr.x]="bar.x"
-                        [attr.y]="bar.y"
-                        [attr.width]="bar.width"
-                        [attr.height]="bar.height"
-                        [attr.fill]="bar.color"
-                        [attr.role]="interactive() ? 'button' : undefined"
-                        [attr.tabindex]="interactive() ? 0 : undefined"
-                        [attr.aria-label]="interactive() ? accessibleName(bar.context) : undefined"
-                        (mouseenter)="onBarEnter(bar, $event)"
-                        (mousemove)="onBarEnter(bar, $event)"
-                        (mouseleave)="onBarLeave()"
-                        (click)="onBarSelect(bar)"
-                        (keydown.enter)="onBarSelect(bar)"
-                        (keydown.space)="onBarSelect(bar); $event.preventDefault()"
-                    />
+                    @if (interactive() && bar.visible) {
+                        <rect
+                            class="tumaet-ui-bar-chart-bar"
+                            [attr.x]="bar.x"
+                            [attr.y]="bar.y"
+                            [attr.width]="bar.width"
+                            [attr.height]="bar.height"
+                            [attr.fill]="bar.color"
+                            (mouseenter)="onBarEnter(bar, $event)"
+                            (mousemove)="onBarEnter(bar, $event)"
+                            (mouseleave)="onBarLeave()"
+                            [tumAetUiChartMark]="bar"
+                            [attr.aria-label]="accessibleName(bar.context)"
+                        />
+                    } @else {
+                        <rect
+                            class="tumaet-ui-bar-chart-bar"
+                            [attr.x]="bar.x"
+                            [attr.y]="bar.y"
+                            [attr.width]="bar.width"
+                            [attr.height]="bar.height"
+                            [attr.fill]="bar.color"
+                            (mouseenter)="onBarEnter(bar, $event)"
+                            (mousemove)="onBarEnter(bar, $event)"
+                            (mouseleave)="onBarLeave()"
+                            (click)="onBarSelect(bar.context)"
+                        />
+                    }
                 }
             </g>
 

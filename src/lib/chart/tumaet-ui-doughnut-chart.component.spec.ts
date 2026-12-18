@@ -83,6 +83,26 @@ describe('TumAetUiDoughnutChartComponent', () => {
         expect(legend).toEqual(labels);
     });
 
+    it('keeps hidden slices with their labels and skips empty arcs during keyboard selection', async () => {
+        fixture.componentRef.setInput('interactive', true);
+        fixture.componentRef.setInput('ariaLabel', 'Assessment');
+        const selected = vi.fn();
+        fixture.componentInstance.dataSelect.subscribe(selected);
+        await render([{ data: [30, 50, 20] }], { legend: true });
+        const legend = () => fixture.debugElement.queryAll(By.css('button[aria-pressed]')).map((node) => node.nativeElement as HTMLButtonElement);
+        legend()[1].click();
+        fixture.componentRef.setInput('labels', ['Open', 'Assessed', 'Missing', 'Locked']);
+        fixture.componentRef.setInput('series', [{ data: [50, 30, 0, 20], meta: [null, null, null, 'review'] }]);
+        await fixture.whenStable();
+        expect(legend()[0].getAttribute('aria-pressed')).toBe('false');
+        expect(slices().filter((slice) => slice.getAttribute('role') === 'button')).toEqual([slices()[1], slices()[3]]);
+        slices()[1].focus();
+        slices()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        expect(document.activeElement).toBe(slices()[3]);
+        slices()[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        expect(selected).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ label: 'Locked', value: 20, index: 3, meta: 'review' }));
+    });
+
     it('should show a tooltip built from the configured callback', async () => {
         await render([{ data: [30, 50, 20] }], { tooltip: { label: (item) => `${item.value} submissions` } });
         slices()[1].dispatchEvent(new MouseEvent('mouseenter', { clientX: 40, clientY: 40 }));
