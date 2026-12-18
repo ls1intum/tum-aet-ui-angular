@@ -74,7 +74,7 @@ describe('TumAetUiPanelComponent', () => {
         expect(toggle.getAttribute('aria-label')).toBe('Expand');
     });
 
-    it('reflects both directions of collapsed and retains the draft and footer while inert', async () => {
+    it('reflects both directions of collapsed and retains the draft and footer while hidden', async () => {
         const { fixture, host, toggle, panel } = render();
         const input = panel.querySelector('input')!;
         input.value = 'Add a counterexample';
@@ -82,7 +82,7 @@ describe('TumAetUiPanelComponent', () => {
         await fixture.whenStable();
         expect(host.collapsed()).toBe(true);
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
-        expect(panel.hasAttribute('inert')).toBe(true);
+        expect(panel.hidden).toBe(true);
         expect(panel.querySelector('button')?.textContent).toBe('Save draft');
         host.collapsed.set(false);
         await fixture.whenStable();

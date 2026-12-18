@@ -5,13 +5,7 @@
             <button type="button" uiCollapsibleTrigger [attr.aria-label]="toggleLabel()" [attr.aria-labelledby]="toggleLabelledBy()"></button>
         }
     </div>
-    <div
-        uiCollapsiblePanel
-        keepMounted
-        [attr.role]="toggleable() && header().trim() ? 'region' : null"
-        [attr.aria-labelledby]="toggleable() && header().trim() ? headerId : null"
-        [attr.inert]="isCollapsed() ? '' : null"
-    >
+    <div uiCollapsiblePanel keepMounted [attr.role]="toggleable() && header().trim() ? 'region' : null" [attr.aria-labelledby]="toggleable() && header().trim() ? headerId : null">
         <div class="tumaet-ui-panel-content">
             <ng-content />
         </div>

@@ -35,6 +35,18 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
   on dismissal. Use the same item type when passing an Autocomplete instance to a method.
 - Keep disabled calendars read-only, honor the initial sort direction on an unsorted column and preserve focused controls
   across keyed table updates. Choosing the current day again restores the last valid date and time after an invalid edit.
+- Interactive line, bar and doughnut charts have one Tab stop per plot. Use arrows to move between categories and series,
+  Home or End to reach a series boundary, and Enter or Space to select a mark. Hidden series and slices follow their labels when data moves.
+- Virtual tables retain the focused row during scrolling. Provide a stable `trackBy` when replacing records.
+  Removing the focused row returns focus to the viewport.
+- Place projected `#header` and `#footer` templates directly inside their Dialog. Consecutive confirmations
+  wait for dismissal and focus Cancel for each new request.
+- Radio Button emits `selected` on click before the native change commits the form value. Read `$event.value`
+  in that handler or use `ngModelChange` for committed changes. Canceled clicks leave the model unchanged.
+- Autocomplete skips previously selected keys after a results refresh. Search, date and number inputs wait for
+  text composition to finish. Input Number preserves pasted edits when a rounded display hides extra precision.
+- Restored form selections render without a startup transition. Avatar shows initials while the portrait loads
+  and when it fails. Storybook examples no longer run interaction tests as you open them.
 
 ## 0.4.1
 

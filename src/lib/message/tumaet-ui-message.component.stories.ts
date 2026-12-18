@@ -39,9 +39,7 @@ export const Default = meta.story({
             </tumaet-ui-message>
         `,
     }),
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('status')).toHaveTextContent('The exercise opens tomorrow.');
-    },
+
     parameters: {
         docs: {
             canvas: { sourceState: 'hidden' },
@@ -65,6 +63,10 @@ export class ExampleComponent {}`,
             },
         },
     },
+});
+
+Default.test('announces information as a status', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('status')).toHaveTextContent('The exercise opens tomorrow.');
 });
 
 /** Use `success` to confirm that changes were saved without interrupting the next edit. */
@@ -94,13 +96,14 @@ export const Warning = meta.story({
 
 /** A failed upload needs immediate attention. Setting `severity="error"` gives the message the `alert` role. */
 export const Error = meta.story({
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('alert')).toHaveTextContent('The submission could not be uploaded.');
-    },
     args: {
         severity: 'error',
         text: 'The submission could not be uploaded.',
     },
+});
+
+Error.test('announces a failed upload as an alert', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('alert')).toHaveTextContent('The submission could not be uploaded.');
 });
 
 /** Use `secondary` for a quiet explanation of missing information, such as a pending assessment. */

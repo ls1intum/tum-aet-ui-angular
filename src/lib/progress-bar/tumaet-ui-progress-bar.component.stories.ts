@@ -63,19 +63,21 @@ export const Empty = meta.story({ args: { value: 0 } });
 /** At 100%, include the result in the task name so color alone never signals completion. */
 export const Complete = meta.story({
     args: { ariaLabel: 'All 20 submissions graded', value: 100, severity: 'success' },
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('progressbar', { name: 'All 20 submissions graded' })).toHaveAttribute('aria-valuenow', '100');
-    },
+});
+
+Complete.test('reports full progress to assistive technology', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('progressbar', { name: 'All 20 submissions graded' })).toHaveAttribute('aria-valuenow', '100');
 });
 
 /** Use a slim track for dense lists. Include the count in the task name when readers need the exact figures. */
 export const Small = meta.story({
     args: { ariaLabel: '12 of 20 submissions graded', size: 'small' },
-    play: async ({ canvas }) => {
-        const bar = canvas.getByRole('progressbar', { name: '12 of 20 submissions graded' });
-        await expect(bar).toHaveAttribute('aria-valuetext', '60%');
-        await expect(canvas.getByText('60%')).not.toBeVisible();
-    },
+});
+
+Small.test('keeps the percentage accessible without visible text', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    const bar = canvas.getByRole('progressbar', { name: '12 of 20 submissions graded' });
+    await expect(bar).toHaveAttribute('aria-valuetext', '60%');
+    await expect(canvas.getByText('60%')).not.toBeVisible();
 });
 
 /** Project a count next to the track when the number of items matters. A short fill still leaves the entire count legible. */

@@ -94,38 +94,35 @@ export const MultiExpandable = meta.story({
     args: { multiple: true },
 });
 
-export const KeyboardNavigation = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ canvas, userEvent }) => {
-        const languages = canvas.getByRole('button', { name: 'Which languages can I use?' });
-        const grading = canvas.getByRole('button', { name: 'How is my submission graded?' });
-        const solutions = canvas.getByRole('button', { name: /Sample solutions/ });
+Default.test('switches answers while retaining keyboard access to disabled questions', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const languages = canvas.getByRole('button', { name: 'Which languages can I use?' });
+    const grading = canvas.getByRole('button', { name: 'How is my submission graded?' });
+    const solutions = canvas.getByRole('button', { name: /Sample solutions/ });
 
-        await userEvent.tab();
-        await expect(languages).toHaveFocus();
-        await userEvent.keyboard('{Enter}');
-        const answer = await canvas.findByRole('region', { name: 'Which languages can I use?' });
-        await waitFor(() => expect(answer.clientHeight).toBe(answer.scrollHeight));
+    await userEvent.tab();
+    await expect(languages).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    const answer = await canvas.findByRole('region', { name: 'Which languages can I use?' });
+    await waitFor(() => expect(answer.clientHeight).toBe(answer.scrollHeight));
 
-        await userEvent.tab();
-        await expect(grading).toHaveFocus();
-        await userEvent.keyboard(' ');
-        await waitFor(() => expect(grading).toHaveAttribute('aria-expanded', 'true'));
-        await expect(languages).toHaveAttribute('aria-expanded', 'false');
-        await waitFor(() => expect(answer).toHaveAttribute('hidden'));
-        const details = canvas.getByRole('region', { name: 'How is my submission graded?' });
-        await waitFor(() => expect(details.clientHeight).toBe(details.scrollHeight));
+    await userEvent.tab();
+    await expect(grading).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await waitFor(() => expect(grading).toHaveAttribute('aria-expanded', 'true'));
+    await expect(languages).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(answer).toHaveAttribute('hidden'));
+    const details = canvas.getByRole('region', { name: 'How is my submission graded?' });
+    await waitFor(() => expect(details.clientHeight).toBe(details.scrollHeight));
 
-        await userEvent.tab();
-        await expect(solutions).toHaveFocus();
-        await expect(solutions).toHaveAttribute('aria-disabled', 'true');
-        await userEvent.keyboard('{Enter}');
-        await expect(solutions).toHaveAttribute('aria-expanded', 'false');
-        await expect(grading).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.tab();
+    await expect(solutions).toHaveFocus();
+    await expect(solutions).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Enter}');
+    await expect(solutions).toHaveAttribute('aria-expanded', 'false');
+    await expect(grading).toHaveAttribute('aria-expanded', 'true');
 
-        await userEvent.tab({ shift: true });
-        await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(details).not.toBeInTheDocument());
-        await expect(grading).toHaveFocus();
-    },
+    await userEvent.tab({ shift: true });
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(details).not.toBeInTheDocument());
+    await expect(grading).toHaveFocus();
 });

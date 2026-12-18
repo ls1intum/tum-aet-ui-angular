@@ -37,6 +37,10 @@ The matching reference ships in `node_modules/@ui-sdk/angular/docs`.
 - **Angular integration.** Add a component when it owns a contract such as a typed form value, translated validation or
   dynamic content. [Select](src/lib/select) supports Angular forms and also exports its parts for custom markup.
   Use standalone declarations, signal APIs, `ChangeDetectionStrategy.OnPush` and native input coercion.
+- **Custom interactions.** Read part state or call the SDK handle before adding a second state variable or keyboard handler.
+  [Paginator](src/lib/paginator/tumaet-ui-paginator.component.html) uses the pagination handle on native buttons.
+  For a new interaction, [compose Core behaviors](https://ui-sdk.dev/docs/core/compose-behaviors).
+  [Chart marks](src/lib/chart/tumaet-ui-chart-navigation.directive.ts) share one tab stop and recover focus when data disappears.
 - **Styling.** Target documented slots and state attributes. Scope shared part rules under `:where([data-tumaet])` in
   the entry's `sdk.css`. Import it into the `tumaet-ui` layer in [tailwind.css](tailwind.css). Keep application-wide resets
   out of the package. Use semantic tokens and logical properties.
@@ -83,11 +87,12 @@ meaningful serializable controls; keep callbacks, templates, and framework objec
 Source JSDoc is the canonical description for non-obvious inputs and outputs. Test compact, narrow,
 dark, reduced-motion, or right-to-left conditions only when they affect the contract.
 
-Add a `play` function for browser-only behavior such as focus, keyboard navigation, overlays, or
-dismissal. Hide a tested story from the sidebar and AutoDocs only when the interaction is valuable
-but its final state is not a useful reference; do not create hidden duplicates of unit tests. Query
-by accessible role and name. Do not assert CSS classes, duplicate unit-test matrices, add snapshots,
-or disable accessibility rules to make a story pass.
+Open a public story and reload it. It should show the requested state without typing, clicking or moving focus for the reader.
+Set initial state through inputs or SDK defaults. Attach browser interactions with
+`Example.test('describes the behavior', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => { … })`
+as in [Panel](src/lib/panel/tumaet-ui-panel.component.stories.ts). The browser suite runs the example and its tests separately.
+Reserve `play` for fixtures that need their own setup and carry `!dev`, `!autodocs` and `!manifest`.
+Query by accessible role and name. Avoid duplicate unit checks, CSS class assertions and snapshots. Keep accessibility rules enabled.
 
 To review a pull request, download the tested Storybook from the CI run summary. Extract the archive and run
 `python3 -m http.server 6006 --bind 127.0.0.1` next to `index.html`. Open <http://127.0.0.1:6006/>. The preview

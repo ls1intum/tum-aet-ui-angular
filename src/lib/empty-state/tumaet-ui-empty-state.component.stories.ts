@@ -157,9 +157,11 @@ export const WithDocumentation = meta.story({
 /** The help link appears below both actions, keeping the options to create or import an exercise together. */
 export const WithActionsAndDocumentation = meta.story({
     name: 'With Actions & Documentation',
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('button', { name: 'Add exercise' })).toBeVisible();
-        await expect(canvas.getByRole('link', { name: 'Learn about exercises' })).toHaveAttribute('href', 'https://docs.artemis.tum.de/instructor/exercises/intro');
-    },
+
     render: (args) => renderEmptyState(args, listIcon + actionsContent + documentationContent),
+});
+
+WithActionsAndDocumentation.test('exposes the action alongside documentation', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Add exercise' })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Learn about exercises' })).toHaveAttribute('href', 'https://docs.artemis.tum.de/instructor/exercises/intro');
 });

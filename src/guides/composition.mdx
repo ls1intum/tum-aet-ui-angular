@@ -26,6 +26,15 @@ It groups the [Tabs directives](https://ui-sdk.dev/docs/angular/components/tabs)
 
 The [Tabs examples](./?path=/docs/navigation-tabs--docs) cover vertical lists and manual activation.
 
+## Keep or discard hidden content
+
+Use [Panel](./?path=/docs/data-display-panel--docs) for a single section. Set `collapsed` before the first render
+to start closed. The content stays mounted, so reopening the panel preserves edits.
+
+Use [Accordion](./?path=/docs/data-display-accordion--docs) for several questions. Put `uiAccordionPanel` on an
+element to preserve its contents. Choose `*uiAccordionPanel` for expensive content that can start fresh on each visit.
+Save any edits outside that view before closing it.
+
 ## Let the menu choose a side
 
 Open **Course actions** and choose a role with the keyboard. The menu closes after selection and the example reports the role.

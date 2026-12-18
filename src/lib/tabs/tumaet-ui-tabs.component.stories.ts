@@ -105,48 +105,46 @@ export class ExampleComponent {
     },
 });
 
-export const KeyboardNavigation = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ canvas, userEvent }) => {
-        const overview = canvas.getByRole('tab', { name: 'Overview' });
-        const settings = canvas.getByRole('tab', { name: 'Settings' });
-        const grading = canvas.getByRole('tab', { name: 'Grading' });
-        await userEvent.tab();
-        await expect(overview).toHaveFocus();
-        await userEvent.keyboard('{End}');
-        await expect(settings).toHaveFocus();
-        await waitFor(() => expect(canvas.getByRole('tabpanel', { name: 'Settings' })).toBeVisible());
-        await userEvent.keyboard('{ArrowRight}');
-        await expect(overview).toHaveFocus();
-        await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
-        await expect(grading).toHaveFocus();
-        await expect(grading).toHaveAttribute('aria-disabled', 'true');
-        await userEvent.keyboard('{Enter}');
-        await expect(grading).toHaveAttribute('aria-selected', 'false');
-        await expect(settings).toHaveAttribute('aria-selected', 'true');
-    },
+Default.test('wraps focus and prevents activation of disabled tabs', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const overview = canvas.getByRole('tab', { name: 'Overview' });
+    const settings = canvas.getByRole('tab', { name: 'Settings' });
+    const grading = canvas.getByRole('tab', { name: 'Grading' });
+    await userEvent.tab();
+    await expect(overview).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    await expect(settings).toHaveFocus();
+    await waitFor(() => expect(canvas.getByRole('tabpanel', { name: 'Settings' })).toBeVisible());
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(overview).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    await expect(grading).toHaveFocus();
+    await expect(grading).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Enter}');
+    await expect(grading).toHaveAttribute('aria-selected', 'false');
+    await expect(settings).toHaveAttribute('aria-selected', 'true');
 });
 
 /** For expensive views, set `activation="manual"`. Arrow keys move focus and Enter or Space opens the focused view. */
 export const ManualActivation = meta.story({
     args: { activation: 'manual', orientation: 'vertical' },
-    play: async ({ canvas, userEvent }) => {
-        await userEvent.tab();
-        await userEvent.keyboard('{ArrowDown}');
-        const exercises = canvas.getByRole('tab', { name: 'Exercises' });
-        await expect(exercises).toHaveFocus();
-        const overview = canvas.getByRole('tabpanel', { name: 'Overview' });
-        await expect(overview).toBeVisible();
-        const previousStart = overview.getBoundingClientRect().left;
-        await userEvent.keyboard('{Enter}');
-        const panel = await canvas.findByRole('tabpanel', { name: 'Exercises' });
-        await expect(overview.hidden || overview.inert).toBe(true);
-        await expect(panel.getBoundingClientRect().left).toBeCloseTo(previousStart, 0);
-        await waitFor(() => expect(overview).toHaveAttribute('hidden'));
-        await expect(panel).toBeVisible();
-        await userEvent.tab();
-        await expect(panel).toHaveFocus();
-    },
+});
+
+ManualActivation.test('moves focus independently of selection until Enter', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    const exercises = canvas.getByRole('tab', { name: 'Exercises' });
+    await expect(exercises).toHaveFocus();
+    const overview = canvas.getByRole('tabpanel', { name: 'Overview' });
+    await expect(overview).toBeVisible();
+    const previousStart = overview.getBoundingClientRect().left;
+    await userEvent.keyboard('{Enter}');
+    const panel = await canvas.findByRole('tabpanel', { name: 'Exercises' });
+    await expect(overview.hidden || overview.inert).toBe(true);
+    await expect(panel.getBoundingClientRect().left).toBeCloseTo(previousStart, 0);
+    await waitFor(() => expect(overview).toHaveAttribute('hidden'));
+    await expect(panel).toBeVisible();
+    await userEvent.tab();
+    await expect(panel).toHaveFocus();
 });
 
 const OVERFLOW_TABS = ['Overview', 'Exercises', 'Lectures', 'Communication', 'Competencies', 'Tutorials', 'Statistics', 'Settings'];
@@ -216,7 +214,7 @@ async function checkOverflow(list: HTMLElement): Promise<void> {
 
 // Keep tags and play on the exports so Storybook can index both keyboard checks without executing a helper.
 export const OverflowKeyboardReveal = meta.story({
-    tags: ['!dev', '!autodocs'],
+    tags: ['!dev', '!autodocs', '!manifest'],
     parameters: { controls: { disable: true } },
     render: () => ({ props: { tabs: OVERFLOW_TABS, width: '16rem', direction: 'ltr' }, template: OVERFLOW_TEMPLATE }),
     play: async ({ canvas, userEvent }) => {
@@ -227,7 +225,7 @@ export const OverflowKeyboardReveal = meta.story({
 
 /** In a narrow right-to-left strip the Left arrow advances to the next tab. */
 export const OverflowKeyboardRevealNarrow = meta.story({
-    tags: ['!dev', '!autodocs'],
+    tags: ['!dev', '!autodocs', '!manifest'],
     parameters: { controls: { disable: true } },
     render: () => ({ props: { tabs: OVERFLOW_TABS, width: '172px', direction: 'rtl' }, template: OVERFLOW_TEMPLATE }),
     play: async ({ canvas, userEvent }) => {
@@ -262,31 +260,32 @@ export const BoundedContent = meta.story({
             </div>
         `,
     }),
-    play: async ({ canvas, userEvent }) => {
-        const bounds = canvas.getByTestId('bounded-tabs');
-        const chat = canvas.getByRole('region', { name: 'Chat conversation' });
-        const messages = canvas.getByRole('log', { name: 'Messages' });
-        const composer = canvas.getByRole('textbox', { name: 'Message' });
+});
 
-        await waitFor(async () => {
-            await expect(chat.getBoundingClientRect().bottom).toBeLessThanOrEqual(bounds.getBoundingClientRect().bottom + 0.5);
-            await expect(chat.getBoundingClientRect().height).toBeGreaterThan(0);
-            await expect(chat.getBoundingClientRect().height).toBeLessThan(bounds.getBoundingClientRect().height);
-            await expect(composer.getBoundingClientRect().bottom).toBeLessThanOrEqual(bounds.getBoundingClientRect().bottom + 0.5);
-            await expect(messages.scrollHeight).toBeGreaterThan(messages.clientHeight);
-            await expect(messages.clientHeight).toBeGreaterThan(0);
-        });
-        await userEvent.type(composer, 'Unsaved draft');
-        const composerTop = composer.getBoundingClientRect().top;
-        messages.scrollTop = messages.scrollHeight;
-        await fireEvent.scroll(messages);
-        await expect(composer.getBoundingClientRect().top).toBeCloseTo(composerTop, 1);
+BoundedContent.test('retains the unsent draft when switching views', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const bounds = canvas.getByTestId('bounded-tabs');
+    const chat = canvas.getByRole('region', { name: 'Chat conversation' });
+    const messages = canvas.getByRole('log', { name: 'Messages' });
+    const composer = canvas.getByRole('textbox', { name: 'Message' });
 
-        await userEvent.click(canvas.getByRole('tab', { name: 'Notes' }));
-        await waitFor(() => expect(chat).not.toBeVisible());
-        await userEvent.click(canvas.getByRole('tab', { name: 'Chat' }));
-        await waitFor(() => expect(chat).toBeVisible());
-        await expect(canvas.getByRole('textbox', { name: 'Message' })).toBe(composer);
-        await expect(composer).toHaveValue('Unsaved draft');
-    },
+    await waitFor(async () => {
+        await expect(chat.getBoundingClientRect().bottom).toBeLessThanOrEqual(bounds.getBoundingClientRect().bottom + 0.5);
+        await expect(chat.getBoundingClientRect().height).toBeGreaterThan(0);
+        await expect(chat.getBoundingClientRect().height).toBeLessThan(bounds.getBoundingClientRect().height);
+        await expect(composer.getBoundingClientRect().bottom).toBeLessThanOrEqual(bounds.getBoundingClientRect().bottom + 0.5);
+        await expect(messages.scrollHeight).toBeGreaterThan(messages.clientHeight);
+        await expect(messages.clientHeight).toBeGreaterThan(0);
+    });
+    await userEvent.type(composer, 'Unsaved draft');
+    const composerTop = composer.getBoundingClientRect().top;
+    messages.scrollTop = messages.scrollHeight;
+    await fireEvent.scroll(messages);
+    await expect(composer.getBoundingClientRect().top).toBeCloseTo(composerTop, 1);
+
+    await userEvent.click(canvas.getByRole('tab', { name: 'Notes' }));
+    await waitFor(() => expect(chat).not.toBeVisible());
+    await userEvent.click(canvas.getByRole('tab', { name: 'Chat' }));
+    await waitFor(() => expect(chat).toBeVisible());
+    await expect(canvas.getByRole('textbox', { name: 'Message' })).toBe(composer);
+    await expect(composer).toHaveValue('Unsaved draft');
 });

@@ -66,7 +66,7 @@
         padding: 0 calc(4 * var(--tumaet-ui-spacing)) calc(4 * var(--tumaet-ui-spacing));
     }
 
-    [data-slot='collapsible-panel'] {
+    [data-slot='collapsible-panel']:not([hidden]) {
         display: flow-root;
     }
 

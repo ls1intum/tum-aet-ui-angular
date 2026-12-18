@@ -97,16 +97,17 @@ export const Toggleable = meta.story({
             </tumaet-ui-panel>
         `,
     }),
-    play: async ({ canvas, userEvent }) => {
-        const toggle = canvas.getByRole('button', { name: 'Submission checklist' });
-        const hide = canvas.getByRole('button', { name: 'Hide checklist' });
-        await userEvent.click(hide);
-        await waitFor(() => expect(toggle).toHaveFocus());
-        await waitFor(() => expect(hide).not.toBeVisible());
-        await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(hide).toBeVisible());
-        await expect(canvas.getByRole('button', { name: 'Hide checklist' })).toBe(hide);
-    },
+});
+
+Toggleable.test('returns focus to the toggle when the footer closes the panel', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const toggle = canvas.getByRole('button', { name: 'Submission checklist' });
+    const hide = canvas.getByRole('button', { name: 'Hide checklist' });
+    await userEvent.click(hide);
+    await waitFor(() => expect(toggle).toHaveFocus());
+    await waitFor(() => expect(hide).not.toBeVisible());
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(hide).toBeVisible());
+    await expect(canvas.getByRole('button', { name: 'Hide checklist' })).toBe(hide);
 });
 
 /** Start with `collapsed` set to true to show only the header. Enter or Space toggles the details and keeps focus on the button. */
@@ -115,20 +116,21 @@ export const Collapsed = meta.story({
         collapsed: true,
         toggleable: true,
     },
-    play: async ({ canvas, userEvent }) => {
-        const toggle = canvas.getByRole('button', { name: 'Submission checklist' });
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        await userEvent.tab();
-        await expect(toggle).toHaveFocus();
-        await userEvent.keyboard('{Enter}');
-        const details = await canvas.findByRole('region', { name: 'Submission checklist' });
-        await expect(toggle).toHaveAttribute('aria-controls', details.id);
-        await waitFor(() => expect(details.clientHeight).toBe(details.scrollHeight));
-        await userEvent.keyboard(' ');
-        await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
-        await waitFor(() => expect(details).toHaveAttribute('hidden'));
-        await expect(details).toBeInTheDocument();
-        await expect(toggle).toHaveAttribute('aria-controls', details.id);
-        await expect(toggle).toHaveFocus();
-    },
+});
+
+Collapsed.test('opens and closes from the keyboard without unmounting content', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const toggle = canvas.getByRole('button', { name: 'Submission checklist' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.tab();
+    await expect(toggle).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    const details = await canvas.findByRole('region', { name: 'Submission checklist' });
+    await expect(toggle).toHaveAttribute('aria-controls', details.id);
+    await waitFor(() => expect(details.clientHeight).toBe(details.scrollHeight));
+    await userEvent.keyboard(' ');
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
+    await waitFor(() => expect(details).toHaveAttribute('hidden'));
+    await expect(details).toBeInTheDocument();
+    await expect(toggle).toHaveAttribute('aria-controls', details.id);
+    await expect(toggle).toHaveFocus();
 });

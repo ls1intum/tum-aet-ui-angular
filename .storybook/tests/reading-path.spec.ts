@@ -140,6 +140,52 @@ test('the composition guide keeps the draft intact while changing views and choo
 const { entries } = JSON.parse(readFileSync('build/storybook/index.json', 'utf8')) as {
     entries: Record<string, { type: string; id: string; importPath: string; tags: string[] }>;
 };
+
+test('opening an example never runs its interaction test', () => {
+    const publicTests = Object.values(entries).filter(
+        ({ tags }) => (tags.includes('play-fn') || tags.includes('test-fn')) && (tags.includes('dev') || tags.includes('autodocs') || tags.includes('manifest')),
+    );
+    expect(
+        publicTests.map(({ id }) => id),
+        "Attach interactions with Story.test() and tags ['!dev', '!manifest']",
+    ).toEqual([]);
+});
+
+for (const [story, expanded] of [
+    ['toggleable', true],
+    ['collapsed', false],
+] as const) {
+    test(`Panel starts ${expanded ? 'expanded' : 'collapsed'} without toggling on load or refresh`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.addInitScript(() => {
+            // Observe from the first paint. Checking only the final state misses a close/reopen cycle.
+            window.addEventListener('transitionrun', (event) => {
+                if (event.target instanceof Element && event.target.matches('[data-slot="collapsible-panel"]')) {
+                    document.documentElement.dataset.panelTransition = event.propertyName;
+                }
+            });
+        });
+        await page.goto(`./?path=/story/data-display-panel--${story}`);
+        const preview = page.frameLocator('#storybook-preview-iframe');
+        const toggle = preview.getByRole('button', { name: 'Submission checklist' });
+        const panel = preview.locator('[data-slot="collapsible-panel"]');
+        for (const refresh of [false, true]) {
+            if (refresh) await page.reload();
+            await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
+            await expect(panel).toBeVisible({ visible: expanded });
+            await expect(panel).toHaveJSProperty('hidden', !expanded);
+            await panel.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+            await expect(preview.locator('html')).not.toHaveAttribute('data-panel-transition');
+            await expect(toggle).not.toBeFocused();
+        }
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', String(!expanded));
+        await expect(panel).toBeVisible({ visible: !expanded });
+        await expect(panel).toHaveJSProperty('hidden', expanded);
+        await expect(preview.locator('html')).toHaveAttribute('data-panel-transition', /^(height|block-size)$/);
+    });
+}
+
 for (const entry of Object.values(entries)) {
     if (entry.type !== 'docs' || !entry.tags.includes('autodocs') || !entry.importPath.startsWith('./src/lib/')) continue;
     test(`${entry.id} documents its API and copies the packed consumer example`, async ({ page, context }) => {
