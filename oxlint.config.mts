@@ -41,7 +41,7 @@ const productionTypeScript = {
 };
 
 export default defineConfig({
-    plugins: ['eslint', 'typescript'],
+    plugins: ['eslint', 'typescript', 'vitest'],
     jsPlugins: ['@angular-eslint/eslint-plugin', 'eslint-plugin-storybook', { name: 'localRules', specifier: './config/lint/rules/index.mjs' }],
     // Only the rules listed here run: Oxlint would otherwise enable its whole `correctness` category.
     categories: { correctness: 'off' },
@@ -114,6 +114,25 @@ export default defineConfig({
         'valid-typeof': 'error',
     },
     overrides: [
+        {
+            // Keep Playwright and Storybook play functions on their own assertion APIs.
+            files: ['src/**/*.spec.ts', 'config/**/*.spec.mjs', 'scripts/**/*.spec.mjs'],
+            rules: {
+                'vitest/require-awaited-expect-poll': 'error',
+                'vitest/valid-expect-in-promise': 'error',
+                'vitest/no-focused-tests': 'error',
+                'vitest/no-disabled-tests': 'error',
+                'vitest/no-identical-title': 'error',
+                'vitest/no-standalone-expect': 'error',
+                'vitest/valid-describe-callback': 'error',
+                'vitest/valid-title': 'error',
+                'vitest/valid-expect': ['error', { maxArgs: 2 }],
+            },
+        },
+        {
+            files: ['src/**/*.spec.ts'],
+            rules: { 'vitest/no-conditional-expect': 'error' },
+        },
         {
             files: ['**/*.mjs'],
             globals: { clearTimeout: 'readonly', console: 'readonly', process: 'readonly', setTimeout: 'readonly' },
