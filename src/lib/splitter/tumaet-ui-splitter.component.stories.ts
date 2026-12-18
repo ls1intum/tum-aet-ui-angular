@@ -102,13 +102,14 @@ export class ExampleComponent {}`,
             },
         },
     },
-    play: async ({ canvas, userEvent }) => {
-        const handle = canvas.getByRole('separator', { name: 'Resize submission' });
-        await userEvent.tab();
-        await expect(handle).toHaveFocus();
-        await userEvent.keyboard('{ArrowRight}');
-        await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '62'));
-    },
+});
+
+Default.test('resizes from the keyboard', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const handle = canvas.getByRole('separator', { name: 'Resize submission' });
+    await userEvent.tab();
+    await expect(handle).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '62'));
 });
 
 /** Set `orientation="vertical"` to stack the panes. The Up and Down keys adjust their heights. */
@@ -117,36 +118,38 @@ export const Vertical = meta.story({ args: { orientation: 'vertical' } });
 /** Set `collapsible` on the second pane. Enter on the divider hides the feedback and a second press restores the draft. */
 export const CollapsedSecondPanel = meta.story({
     args: { collapsible: true },
-    play: async ({ canvas, userEvent }) => {
-        const handle = canvas.getByRole('separator', { name: 'Resize submission' });
-        await userEvent.tab();
-        await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '100'));
-        await expect(handle).toHaveFocus();
-        await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '60'));
-        await userEvent.tab();
-        await expect(canvas.getByRole('textbox', { name: 'Feedback' })).toHaveFocus();
-    },
+});
+
+CollapsedSecondPanel.test('restores a collapsed pane', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const handle = canvas.getByRole('separator', { name: 'Resize submission' });
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '100'));
+    await expect(handle).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '60'));
+    await userEvent.tab();
+    await expect(canvas.getByRole('textbox', { name: 'Feedback' })).toHaveFocus();
 });
 
 /** In a right-to-left group, the submission starts on the right. Moving the divider left grows the submission. */
 export const RightToLeft = meta.story({
     args: { direction: 'rtl' },
-    play: async ({ canvas, userEvent }) => {
-        const handle = canvas.getByRole('separator', { name: 'Resize submission' });
-        await userEvent.tab();
-        await userEvent.keyboard('{ArrowLeft}');
-        await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '62'));
-        const bounds = handle.getBoundingClientRect();
-        const origin = bounds.left + bounds.width / 2;
-        const pointer = { pointerId: 1, pointerType: 'mouse', isPrimary: true, clientY: bounds.top + 10, buttons: 1 };
-        await fireEvent.pointerDown(handle, { ...pointer, clientX: origin });
-        await fireEvent.pointerMove(handle, { ...pointer, clientX: origin - 50 });
-        await waitFor(() => expect(Number(handle.getAttribute('aria-valuenow'))).toBeGreaterThan(62));
-        await userEvent.keyboard('{Escape}');
-        await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '62'));
-    },
+});
+
+RightToLeft.test('follows the physical direction of the arrow in RTL', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const handle = canvas.getByRole('separator', { name: 'Resize submission' });
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '62'));
+    const bounds = handle.getBoundingClientRect();
+    const origin = bounds.left + bounds.width / 2;
+    const pointer = { pointerId: 1, pointerType: 'mouse', isPrimary: true, clientY: bounds.top + 10, buttons: 1 };
+    await fireEvent.pointerDown(handle, { ...pointer, clientX: origin });
+    await fireEvent.pointerMove(handle, { ...pointer, clientX: origin - 50 });
+    await waitFor(() => expect(Number(handle.getAttribute('aria-valuenow'))).toBeGreaterThan(62));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '62'));
 });
 
 /** Nest a horizontal group inside a vertical one to adjust the file list and test output independently. */
@@ -174,15 +177,16 @@ export const Nested = meta.story({
             </div>
         </div>`,
     }),
-    play: async ({ canvas, userEvent }) => {
-        const files = canvas.getByRole('separator', { name: 'Resize files' });
-        const editor = canvas.getByRole('separator', { name: 'Resize editor' });
-        await expect(getComputedStyle(files).cursor).toBe('ew-resize');
-        await expect(getComputedStyle(editor).cursor).toBe('ns-resize');
-        await userEvent.tab();
-        await expect(files).toHaveFocus();
-        await userEvent.keyboard('{ArrowRight}');
-        await waitFor(() => expect(files).toHaveAttribute('aria-valuenow', '31'));
-        await expect(editor).toHaveAttribute('aria-valuenow', '65');
-    },
+});
+
+Nested.test('resizes only the targeted panes', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const files = canvas.getByRole('separator', { name: 'Resize files' });
+    const editor = canvas.getByRole('separator', { name: 'Resize editor' });
+    await expect(getComputedStyle(files).cursor).toBe('ew-resize');
+    await expect(getComputedStyle(editor).cursor).toBe('ns-resize');
+    await userEvent.tab();
+    await expect(files).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(files).toHaveAttribute('aria-valuenow', '31'));
+    await expect(editor).toHaveAttribute('aria-valuenow', '65');
 });

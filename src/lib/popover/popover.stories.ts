@@ -103,55 +103,50 @@ export const NoPadding = meta.story({
     }),
 });
 
-export const OpensAndTrapsFocus = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole('button', { name: 'Mute notifications' });
-        await userEvent.click(trigger);
-        const dialog = await canvas.findByRole('dialog', { name: 'Notification options' });
-        await expect(dialog).toHaveAccessibleDescription('Only notifications for this exercise will pause.');
-        await expect(dialog).toHaveAttribute('aria-modal', 'true');
-        const confirm = within(dialog).getByRole('button', { name: 'Mute for one hour' });
-        await waitFor(() => expect(confirm).toHaveFocus());
-        await userEvent.tab();
-        await expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
-        await userEvent.tab();
-        await waitFor(() => expect(confirm).toHaveFocus());
-        await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Notifications muted for one hour'));
-        await waitFor(() => expect(trigger).toHaveFocus());
-    },
+Default.test('contains focus while modal', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Mute notifications' });
+    await userEvent.click(trigger);
+    const dialog = await canvas.findByRole('dialog', { name: 'Notification options' });
+    await expect(dialog).toHaveAccessibleDescription('Only notifications for this exercise will pause.');
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    const confirm = within(dialog).getByRole('button', { name: 'Mute for one hour' });
+    await waitFor(() => expect(confirm).toHaveFocus());
+    await userEvent.tab();
+    await expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await userEvent.tab();
+    await waitFor(() => expect(confirm).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Notifications muted for one hour'));
+    await waitFor(() => expect(trigger).toHaveFocus());
 });
 
-export const ClosesOnEscape = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole('button', { name: 'Mute notifications' });
-        await userEvent.click(trigger);
-        await canvas.findByRole('dialog', { name: 'Notification options' });
-        await userEvent.keyboard('{Escape}');
-        await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
-        await expect(canvas.queryByRole('status')).toBeNull();
-        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-        await waitFor(() => expect(trigger).toHaveFocus());
-    },
+Default.test('returns focus after Escape', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Mute notifications' });
+    await userEvent.click(trigger);
+    await canvas.findByRole('dialog', { name: 'Notification options' });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+    await expect(canvas.queryByRole('status')).toBeNull();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(trigger).toHaveFocus());
 });
 
 /** Hover to preview the options without moving focus. A press still opens the popover for keyboard and touch users. */
 export const OpensOnHover = meta.story({
     args: { modal: false, openOnHover: true },
-    play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole('button', { name: 'Mute notifications' });
-        await userEvent.hover(trigger);
-        const panel = await canvas.findByRole('dialog', { name: 'Notification options' });
-        await expect(panel).not.toHaveAttribute('aria-modal', 'true');
-        const option = within(panel).getByRole('button', { name: 'Mute for one hour' });
-        await userEvent.hover(option);
-        await waitFor(() => expect(option).toBeVisible());
-        await expect(option).not.toHaveFocus();
-        await expect(trigger).not.toHaveFocus();
-        await userEvent.keyboard('{Escape}');
-        await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
-        await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
-    },
+});
+
+OpensOnHover.test('leaves focus in place on hover', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Mute notifications' });
+    await userEvent.hover(trigger);
+    const panel = await canvas.findByRole('dialog', { name: 'Notification options' });
+    await expect(panel).not.toHaveAttribute('aria-modal', 'true');
+    const option = within(panel).getByRole('button', { name: 'Mute for one hour' });
+    await userEvent.hover(option);
+    await waitFor(() => expect(option).toBeVisible());
+    await expect(option).not.toHaveFocus();
+    await expect(trigger).not.toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
 });

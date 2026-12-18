@@ -16,7 +16,7 @@ import { AetMenu } from './index';
     imports: [AetMenu, TumAetUiButtonDirective],
     host: { 'data-tumaet': '' },
     template: `
-        <ng-container uiMenu (action)="role.set($event.value)">
+        <ng-container uiMenu [defaultOpen]="defaultOpen()" (action)="role.set($event.value)">
             <button type="button" tumAetUiButton uiMenuTrigger>Course actions</button>
             <div *uiMenuContent="{ side: side(), align: align() }">
                 <div uiMenuGroup>
@@ -35,6 +35,8 @@ import { AetMenu } from './index';
     `,
 })
 class MenuDemoComponent {
+    /** Start with the menu visible. */
+    readonly defaultOpen = input(false);
     /** Preferred edge of the trigger. Start and end follow the reading direction. */
     readonly side = input<'top' | 'bottom' | 'start' | 'end'>('bottom');
     /** Alignment along the chosen edge. */
@@ -49,6 +51,7 @@ const meta = preview.meta({
     parameters: { docs: { source: { code: '' } } },
     args: { side: 'bottom', align: 'start' },
     argTypes: {
+        defaultOpen: { control: false },
         side: { control: 'inline-radio', options: ['top', 'bottom', 'start', 'end'] },
         align: { control: 'inline-radio', options: ['start', 'center', 'end'] },
     },
@@ -95,16 +98,22 @@ export class ExampleComponent {
     },
 });
 
-/** Press Arrow Down to open the menu with focus on the first command. */
+/** Inspect the open menu. Press Escape to dismiss it and Arrow Down to reopen it on the first command. */
 export const Opened = meta.story({
+    args: { defaultOpen: true },
     tags: ['!autodocs'],
-    play: async ({ canvas, userEvent }) => {
-        canvas.getByRole('button', { name: 'Course actions' }).focus();
-        await userEvent.keyboard('{ArrowDown}');
-        const menu = await canvas.findByRole('menu', { name: 'Course actions' });
-        await waitFor(() => expect(within(menu).getByRole('group', { name: 'Participants' })).toBeVisible());
-        await waitFor(() => expect(within(menu).getByRole('menuitem', { name: 'Add students' })).toHaveFocus());
-    },
+});
+
+Opened.test('opens with an accessible name', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole('menu', { name: 'Course actions' })).toBeVisible());
+});
+
+Default.test('opens with Arrow Down', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    canvas.getByRole('button', { name: 'Course actions' }).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    const menu = await canvas.findByRole('menu', { name: 'Course actions' });
+    await waitFor(() => expect(within(menu).getByRole('group', { name: 'Participants' })).toBeVisible());
+    await waitFor(() => expect(within(menu).getByRole('menuitem', { name: 'Add students' })).toHaveFocus());
 });
 
 /** Arrow Down skips the separator and the Language heading to reach English. */
@@ -131,19 +140,16 @@ export const SeparatorsAndGroup = meta.story({
     }),
 });
 
-export const SkipsSeparators = SeparatorsAndGroup.extend({
-    tags: ['!dev', '!autodocs', '!manifest'],
-    play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole('button', { name: 'Account' });
-        trigger.focus();
-        await userEvent.keyboard('{ArrowDown}');
-        const menu = await canvas.findByRole('menu', { name: 'Account' });
-        await expect(within(menu).getAllByRole('separator')).toHaveLength(2);
-        const group = within(menu).getByRole('group', { name: 'Language' });
-        await waitFor(() => expect(within(menu).getByRole('menuitem', { name: 'Settings' })).toHaveFocus());
-        await userEvent.keyboard('{ArrowDown}');
-        await expect(within(group).getByRole('menuitem', { name: 'English' })).toHaveFocus();
-    },
+SeparatorsAndGroup.test('skips separators during keyboard navigation', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Account' });
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    const menu = await canvas.findByRole('menu', { name: 'Account' });
+    await expect(within(menu).getAllByRole('separator')).toHaveLength(2);
+    const group = within(menu).getByRole('group', { name: 'Language' });
+    await waitFor(() => expect(within(menu).getByRole('menuitem', { name: 'Settings' })).toHaveFocus());
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(within(group).getByRole('menuitem', { name: 'English' })).toHaveFocus();
 });
 
 /** Nest export formats under one command. Escape closes one level at a time. */
@@ -171,24 +177,25 @@ export const ExportSubmenu = meta.story({
             </ng-container>
         `,
     }),
-    play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole('button', { name: 'Results' });
-        trigger.focus();
-        await userEvent.keyboard('{ArrowDown}');
-        const submenu = await canvas.findByRole('menuitem', { name: 'Export' });
-        await waitFor(() => expect(submenu).toHaveFocus());
-        await userEvent.keyboard(getComputedStyle(submenu).direction === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}');
-        await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'CSV' })).toHaveFocus());
-        await userEvent.keyboard('{Escape}');
-        await waitFor(() => expect(submenu).toHaveFocus());
-        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-        await userEvent.keyboard('{Escape}');
-        await waitFor(() => expect(trigger).toHaveFocus());
-    },
+});
+
+ExportSubmenu.test('closes the submenu before the parent menu', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Results' });
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    const submenu = await canvas.findByRole('menuitem', { name: 'Export' });
+    await waitFor(() => expect(submenu).toHaveFocus());
+    await userEvent.keyboard(getComputedStyle(submenu).direction === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}');
+    await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'CSV' })).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(submenu).toHaveFocus());
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
 });
 
 export const RightToLeft = meta.story({
-    tags: ['!dev', '!autodocs'],
+    tags: ['!dev', '!autodocs', '!manifest'],
     decorators: [componentWrapperDecorator((story) => `<div dir="rtl">${story}</div>`)],
     play: async ({ canvas, userEvent }) => {
         const trigger = canvas.getByRole('button', { name: 'Course actions' });
@@ -207,33 +214,30 @@ export const RightToLeft = meta.story({
     },
 });
 
-export const KeyboardNavigation = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole('button', { name: 'Course actions' });
-        await userEvent.tab();
-        await expect(trigger).toHaveFocus();
-        await userEvent.keyboard('{ArrowDown}');
-        await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'Add students' })).toHaveFocus());
-        await userEvent.keyboard('{End}');
-        await expect(canvas.getByRole('menuitem', { name: 'Open documentation' })).toHaveFocus();
-        await userEvent.keyboard('{ArrowUp}');
-        const disabled = canvas.getByRole('menuitem', { name: 'Add editors' });
-        await expect(disabled).toHaveFocus();
-        await expect(disabled).toHaveAttribute('aria-disabled', 'true');
-        await userEvent.keyboard('{Enter}');
-        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-        await expect(canvas.queryByRole('status')).toBeNull();
-        await userEvent.keyboard('{ArrowUp}{Enter}');
-        await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Adding tutors'));
-        await waitFor(() => expect(trigger).toHaveFocus());
-        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    },
+Default.test('navigates and activates commands from the keyboard', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Course actions' });
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'Add students' })).toHaveFocus());
+    await userEvent.keyboard('{End}');
+    await expect(canvas.getByRole('menuitem', { name: 'Open documentation' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    const disabled = canvas.getByRole('menuitem', { name: 'Add editors' });
+    await expect(disabled).toHaveFocus();
+    await expect(disabled).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Enter}');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(canvas.queryByRole('status')).toBeNull();
+    await userEvent.keyboard('{ArrowUp}{Enter}');
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Adding tutors'));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });
 
 /** Click outside or press Tab to dismiss and move to the next control. */
 export const Dismissal = meta.story({
-    tags: ['!dev', '!autodocs'],
+    tags: ['!dev', '!autodocs', '!manifest'],
     decorators: [moduleMetadata({ imports: [...AetMenu, TumAetUiButtonDirective] })],
     render: () => ({
         template: `

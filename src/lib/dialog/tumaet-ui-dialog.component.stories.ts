@@ -126,21 +126,22 @@ export class ExampleComponent {
             <p role="status">{{ enrolled ? 'Enrollment selected' : '' }}</p>
         `,
     }),
-    play: async ({ canvas, userEvent }) => {
-        const launcher = canvas.getByRole('button', { name: 'Open confirmation' });
-        await userEvent.click(launcher);
-        const dialog = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
-        await expect(dialog).toHaveAccessibleDescription('Enroll in Advanced Software Engineering?');
-        const close = within(dialog).getByRole('button', { name: 'Close' });
-        await waitFor(() => expect(close).toHaveFocus());
-        await userEvent.tab({ shift: true });
-        const enroll = within(dialog).getByRole('button', { name: 'Enroll' });
-        await expect(enroll).toHaveFocus();
-        await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(dialog).not.toBeInTheDocument());
-        await expect(launcher).toHaveFocus();
-        await expect(canvas.getByRole('status')).toHaveTextContent('Enrollment selected');
-    },
+});
+
+Default.test('submits from the keyboard', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const launcher = canvas.getByRole('button', { name: 'Open confirmation' });
+    await userEvent.click(launcher);
+    const dialog = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
+    await expect(dialog).toHaveAccessibleDescription('Enroll in Advanced Software Engineering?');
+    const close = within(dialog).getByRole('button', { name: 'Close' });
+    await waitFor(() => expect(close).toHaveFocus());
+    await userEvent.tab({ shift: true });
+    const enroll = within(dialog).getByRole('button', { name: 'Enroll' });
+    await expect(enroll).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await expect(launcher).toHaveFocus();
+    await expect(canvas.getByRole('status')).toHaveTextContent('Enrollment selected');
 });
 
 /** Bind `[(visible)]` to open and close the dialog. Use `ariaDescribedBy` to associate the enrollment question with it. */
@@ -181,35 +182,33 @@ export const Open = meta.story({
         visible: true,
     },
     tags: ['!autodocs'],
-    play: async ({ args }) => {
-        const dialog = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
-        await expect(dialog).toHaveAccessibleDescription('Enroll in Advanced Software Engineering?');
-        await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus());
-        await expect(args.shown).toHaveBeenCalledOnce();
-    },
 });
 
-export const ClosesDialog = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ args, canvas, userEvent }) => {
-        const launcher = canvas.getByRole('button', { name: 'Open confirmation' });
-        await userEvent.click(launcher);
+Open.test('focuses the close button on opening', { tags: ['!dev', '!manifest'] }, async ({ args }) => {
+    const dialog = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
+    await expect(dialog).toHaveAccessibleDescription('Enroll in Advanced Software Engineering?');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus());
+    await expect(args.shown).toHaveBeenCalledOnce();
+});
 
-        const dialog = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
-        const dialogRemoved = waitForElementToBeRemoved(dialog);
-        await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
-        await dialogRemoved;
-        await expect(args.hidden).toHaveBeenCalledOnce();
-        await waitFor(() => expect(launcher).toHaveFocus());
+Controlled.test('restores focus after the close button and Escape', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    const launcher = canvas.getByRole('button', { name: 'Open confirmation' });
+    await userEvent.click(launcher);
 
-        await userEvent.keyboard('{Enter}');
-        const reopened = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
-        await waitFor(() => expect(within(reopened).getByRole('button', { name: 'Close' })).toHaveFocus());
-        await userEvent.keyboard('{Escape}');
-        await waitFor(() => expect(reopened).not.toBeInTheDocument());
-        await expect(args.hidden).toHaveBeenCalledTimes(2);
-        await expect(launcher).toHaveFocus();
-    },
+    const dialog = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
+    const dialogRemoved = waitForElementToBeRemoved(dialog);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await dialogRemoved;
+    await expect(args.hidden).toHaveBeenCalledOnce();
+    await waitFor(() => expect(launcher).toHaveFocus());
+
+    await userEvent.keyboard('{Enter}');
+    const reopened = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
+    await waitFor(() => expect(within(reopened).getByRole('button', { name: 'Close' })).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(reopened).not.toBeInTheDocument());
+    await expect(args.hidden).toHaveBeenCalledTimes(2);
+    await expect(launcher).toHaveFocus();
 });
 
 /** Set `closable` and `closeOnEscape` to false to require a choice between Cancel and Submit assessment. */
@@ -224,11 +223,16 @@ export const RequiredDecision = meta.story({
         openLabel: 'Review submission',
         visible: true,
     },
-    play: async ({ userEvent }) => {
-        const dialog = await screen.findByRole('dialog', { name: 'Submit assessment' });
-        await userEvent.keyboard('{Escape}');
-        await waitFor(() => expect(dialog).toBeVisible());
-    },
+});
+
+RequiredDecision.test('keeps the question open after Escape', { tags: ['!dev', '!manifest'] }, async ({ userEvent }) => {
+    const dialog = await screen.findByRole('dialog', { name: 'Submit assessment' });
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    await waitFor(() => expect(cancel).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await expect(cancel).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
 });
 
 /** Use `contentPadding="none"` for a full-width illustration. The header and footer keep their spacing. */
@@ -247,38 +251,35 @@ export const EdgeToEdge = meta.story({
             </tumaet-ui-dialog>
         `,
     }),
-    play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('button', { name: 'Open illustration' }));
-        const dialog = await screen.findByRole('dialog', { name: 'Course preview' });
-        const illustration = within(dialog).getByText('Course illustration');
-        await waitFor(() => expect(illustration).toBeVisible());
-        const panelBounds = dialog.getBoundingClientRect();
-        const bodyBounds = illustration.getBoundingClientRect();
-        await expect(Math.abs(bodyBounds.left - panelBounds.left)).toBeLessThanOrEqual(2);
-        await expect(Math.abs(bodyBounds.right - panelBounds.right)).toBeLessThanOrEqual(2);
-        await userEvent.click(within(dialog).getByRole('button', { name: 'Close illustration' }));
-        await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    },
+});
+
+EdgeToEdge.test('uses the full content width for the illustration', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Open illustration' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Course preview' });
+    const illustration = within(dialog).getByText('Course illustration');
+    await waitFor(() => expect(illustration).toBeVisible());
+    const panelBounds = dialog.getBoundingClientRect();
+    const bodyBounds = illustration.getBoundingClientRect();
+    await expect(Math.abs(bodyBounds.left - panelBounds.left)).toBeLessThanOrEqual(2);
+    await expect(Math.abs(bodyBounds.right - panelBounds.right)).toBeLessThanOrEqual(2);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close illustration' }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
 });
 
 export const NestedHelp = meta.story({
-    tags: ['!dev', '!autodocs'],
+    tags: ['!dev', '!autodocs', '!manifest'],
     decorators: [moduleMetadata({ imports: [...AetTooltip] })],
     render: () => ({
+        props: { visible: false },
         template: `
-            <ng-container uiDialog>
-                <button type="button" uiDialogTrigger tumAetUiButton>Edit course</button>
-                <div *uiDialogBackdrop></div>
-                <div *uiDialogContent>
-                    <h2 uiDialogTitle>Course details</h2>
-                    <label>Course title <input /></label>
-                    <ng-container uiTooltip>
-                        <button type="button" uiTooltipTrigger tumAetUiButton>Help</button>
-                        <div *uiTooltipContent="{ sideOffset: 10 }">Use the full course title.</div>
-                    </ng-container>
-                    <button type="button" uiDialogClose tumAetUiButton>Done</button>
-                </div>
-            </ng-container>
+            <button type="button" tumAetUiButton (click)="visible = true">Edit course</button>
+            <tumaet-ui-dialog [(visible)]="visible" header="Course details">
+                <label>Course title <input /></label>
+                <ng-container uiTooltip>
+                    <button type="button" uiTooltipTrigger tumAetUiButton>Help</button>
+                    <div *uiTooltipContent="{ sideOffset: 10 }">Use the full course title.</div>
+                </ng-container>
+            </tumaet-ui-dialog>
         `,
     }),
     play: async ({ canvas, userEvent }) => {
@@ -289,6 +290,7 @@ export const NestedHelp = meta.story({
         await userEvent.type(title, 'Algorithms');
         await userEvent.tab();
         const tip = await screen.findByRole('tooltip', { name: 'Use the full course title.' });
+        await waitFor(() => expect(tip.matches(':popover-open')).toBe(true));
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(tip).not.toBeVisible());
         await expect(title).toBeVisible();
@@ -297,5 +299,10 @@ export const NestedHelp = meta.story({
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(dialog).not.toBeInTheDocument());
         await expect(launcher).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        const reopened = await screen.findByRole('dialog', { name: 'Course details' });
+        await expect(within(reopened).getByRole('textbox', { name: 'Course title' })).toHaveValue('Algorithms');
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(launcher).toHaveFocus());
     },
 });

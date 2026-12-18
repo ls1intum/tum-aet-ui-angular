@@ -1,7 +1,7 @@
-<ng-container uiAlertDialog [open]="!!request()" (beforeOpenChange)="decide($event)">
+<ng-container uiAlertDialog [open]="!!request() && request() === displayed()" (beforeOpenChange)="decide($event)" (openChangeComplete)="!$event && displayed.set(request())">
     <div *uiAlertDialogBackdrop></div>
     <section *uiAlertDialogContent>
-        @if (request(); as req) {
+        @if (displayed(); as req) {
             <header>
                 <h2 uiAlertDialogTitle>{{ req.header }}</h2>
                 <button uiAlertDialogClose type="button" class="tumaet-ui-dialog-close" [attr.aria-label]="'tumAetUi.dialog.close' | tumAetUiTranslate">

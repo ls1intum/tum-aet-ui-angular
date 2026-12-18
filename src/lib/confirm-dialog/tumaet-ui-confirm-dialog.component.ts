@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import {
     AlertDialog,
@@ -12,7 +12,9 @@ import {
 import { TumAetUiIconComponent, closeIcon } from '../internal/icon';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
-import { TumAetUiConfirmationService } from './tumaet-ui-confirmation.service';
+import { type TumAetUiConfirmationRequest, TumAetUiConfirmationService } from './tumaet-ui-confirmation.service';
+
+type Question = TumAetUiConfirmationRequest | undefined;
 
 /**
  * Ask for an explicit decision before a consequential action. The
@@ -47,11 +49,21 @@ export class TumAetUiConfirmDialogComponent {
     readonly key = input<string>();
 
     protected readonly request = computed(() => this.confirmationService.request(this.key()));
+    // Keep the outgoing question mounted until the SDK finishes closing. A follow-up gets its own open and initial focus.
+    protected readonly displayed = linkedSignal<Question, Question>({
+        source: this.request,
+        computation: (next, previous) => previous?.value ?? next,
+    });
     protected readonly closeIcon = closeIcon;
 
     protected decide(change: AlertDialogOpenChange): void {
-        const request = this.request();
-        if (change.value || !request) {
+        if (change.value) {
+            return;
+        }
+        const request = this.displayed();
+        // A press on the previous question must never answer its replacement before it has rendered.
+        if (!request || request !== this.request()) {
+            change.cancel();
             return;
         }
         // A callback may immediately ask a second question on this key.

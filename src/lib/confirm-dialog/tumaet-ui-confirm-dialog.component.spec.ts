@@ -90,6 +90,19 @@ describe('TumAetUiConfirmDialogComponent', () => {
         expect(reject).not.toHaveBeenCalled();
     });
 
+    it('does not apply an old button press to a question that has not rendered yet', async () => {
+        const { service, render } = setup();
+        const accept = vi.fn();
+        service.confirm({ ...question, accept });
+        await render();
+        const previous = button('Delete');
+        service.confirm({ ...question, header: 'Delete course?', accept });
+        previous.click();
+        await render();
+        expect(accept).not.toHaveBeenCalled();
+        expect(dialogs()[0].textContent).toContain('Delete course?');
+    });
+
     it('preserves a follow-up request made by the callback', async () => {
         const { service, render } = setup();
         const accept = vi.fn();

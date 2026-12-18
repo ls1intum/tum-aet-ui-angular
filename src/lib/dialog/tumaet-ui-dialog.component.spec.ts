@@ -43,6 +43,21 @@ class HostComponent {
     readonly hidden = vi.fn();
 }
 
+@Component({
+    imports: [TumAetUiDialogComponent],
+    template: `
+        <tumaet-ui-dialog [visible]="true" header="Edit course">
+            <tumaet-ui-dialog [(visible)]="childOpen">
+                <ng-template #header>Choose a tutor</ng-template>
+                <ng-template #footer><button type="button">Assign</button></ng-template>
+            </tumaet-ui-dialog>
+        </tumaet-ui-dialog>
+    `,
+})
+class NestedDialogHost {
+    readonly childOpen = signal(false);
+}
+
 function dialog(): HTMLElement | null {
     return document.querySelector('[role="dialog"]:not([hidden])');
 }
@@ -154,6 +169,18 @@ describe('TumAetUiDialogComponent', () => {
         fixture.destroy();
         expect(dialog()).toBeNull();
         expect(host.hidden).toHaveBeenCalledOnce();
+    });
+
+    it('keeps projected titles and actions with their own dialog', async () => {
+        const fixture = TestBed.createComponent(NestedDialogHost);
+        await fixture.whenStable();
+        expect(title()).toBe('Edit course');
+        expect(dialog()?.textContent).not.toContain('Assign');
+        fixture.componentInstance.childOpen.set(true);
+        await fixture.whenStable();
+        const child = document.querySelector('[role="dialog"][data-nested]')!;
+        expect(document.getElementById(child.getAttribute('aria-labelledby')!)?.textContent).toBe('Choose a tutor');
+        expect(child.textContent).toContain('Assign');
     });
 
     it('uses the supplied accessible name when the header is hidden', async () => {

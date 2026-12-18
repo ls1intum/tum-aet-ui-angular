@@ -12,6 +12,7 @@ export type TumAetUiDialogSize = 'small' | 'medium' | 'large' | 'full';
  *
  * Use `tumaet-ui-dialog` for a controlled shell with `[(visible)]`, a header, a scrolling body and
  * an optional `<ng-template #footer>`. A projected `<ng-template #header>` replaces the title text.
+ * Put both templates directly inside their dialog so nested dialogs keep their own titles and actions.
  * Supply `ariaLabel` if the dialog has no visible title. Use `TumAetUiDialogService` for dynamic components.
  * The SDK owns the dialog role. Use `tumaet-ui-confirm-dialog` or the SDK Alert Dialog parts for an urgent decision.
  */
@@ -53,8 +54,8 @@ export class TumAetUiDialogComponent {
     /** Fires after dismissal or a change to `visible` has closed the dialog. */
     readonly hidden = output<void>();
 
-    protected readonly headerTemplate = contentChild('header', { read: TemplateRef });
-    protected readonly footerTemplate = contentChild('footer', { read: TemplateRef });
+    protected readonly headerTemplate = contentChild('header', { read: TemplateRef, descendants: false });
+    protected readonly footerTemplate = contentChild('footer', { read: TemplateRef, descendants: false });
     protected readonly closeIcon = closeIcon;
     protected readonly hasTitle = computed(() => this.showHeader() && !!(this.header()?.trim() || this.headerTemplate()));
 
