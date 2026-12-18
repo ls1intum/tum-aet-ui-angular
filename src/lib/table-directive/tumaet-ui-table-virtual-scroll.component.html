@@ -21,7 +21,8 @@
         tabindex="0"
     >
         <div class="tumaet:relative" [style.height.px]="items().length * itemSize()">
-            @for (row of visibleRows(); track row.key) {
+            @for (entry of renderedRows(); track entry.view) {
+                @let row = entry.row;
                 <div
                     role="row"
                     (focusin)="focusedRow.set(row)"

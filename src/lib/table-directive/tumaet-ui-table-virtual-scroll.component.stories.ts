@@ -20,6 +20,7 @@ const meta = preview.meta({
         itemSize: 56,
         items,
         minWidth: '32rem',
+        recycleRows: true,
         rowHover: true,
         scrollHeight: '280px',
         striped: true,
@@ -74,7 +75,7 @@ const meta = preview.meta({
     },
 });
 
-/** With `itemSize` set to 56 pixels, five rows fit in the 280-pixel viewport. Scrolling brings more of the 1,000 participants into view. */
+/** Five rows fit in the viewport. The name and score come entirely from the participant, so `recycleRows` can reuse views as you scroll. Leave it off for rows that keep local edits. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -89,7 +90,7 @@ import { TumAetUiTableVirtualScrollComponent } from '@tumaet/ui-angular/table-di
     template:
         '<p id="scores-description">Participant scores for the current course</p>' +
         '<tumaet-ui-table-virtual-scroll [items]="participants" [itemSize]="56" [rowTemplate]="row"' +
-        ' ariaDescribedBy="scores-description" minWidth="32rem" scrollHeight="280px" striped rowHover>' +
+        ' ariaDescribedBy="scores-description" minWidth="32rem" scrollHeight="280px" striped rowHover recycleRows>' +
         '<div role="columnheader" style="width: 16rem">Participant</div>' +
         '<div role="columnheader">Score</div>' +
         '</tumaet-ui-table-virtual-scroll>' +
@@ -157,7 +158,7 @@ export const FocusedRow = meta.story({
             },
             template: `
                 <button type="button" (click)="reverse()">Reverse order</button>
-                <tumaet-ui-table-virtual-scroll [items]="records()" [trackBy]="byId" [itemSize]="56" [rowTemplate]="row" scrollHeight="280px">
+                <tumaet-ui-table-virtual-scroll [items]="records()" [trackBy]="byId" [itemSize]="56" [rowTemplate]="row" scrollHeight="280px" recycleRows>
                     <div role="columnheader">Participant</div>
                     <div role="columnheader">Actions</div>
                 </tumaet-ui-table-virtual-scroll>

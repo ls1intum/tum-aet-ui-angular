@@ -20,7 +20,19 @@ import { preserveFocusOnMove } from '../internal/preserve-focus-on-move';
 import { TumAetUiTableSize } from './tumaet-ui-table.directive';
 
 const BUFFER_ROWS = 5;
-const MIN_BUFFER_ROWS = 3;
+const MIN_BUFFER_ROWS = 2;
+
+interface VirtualRow<T> {
+    index: number;
+    item: T;
+    key: unknown;
+}
+
+interface RowWindow<T> {
+    rows: VirtualRow<T>[];
+    items: readonly T[];
+    trackBy: TrackByFunction<T> | undefined;
+}
 
 function positiveRowHeight(size: number): number {
     if (!Number.isFinite(size) || size <= 0) {
@@ -72,6 +84,13 @@ export class TumAetUiTableVirtualScrollComponent<T> {
 
     /** A stable, unique key keeps focused controls with their row when `items` changes. Defaults to the item itself. */
     readonly trackBy = input<TrackByFunction<T> | undefined>(undefined);
+
+    /**
+     * Reuse offscreen views for other records while scrolling. Enable this when all row state comes from bindings.
+     * Leave it off for uncontrolled inputs or components that keep their own per-record state.
+     */
+    readonly recycleRows = input(false, { transform: booleanAttribute });
+
     readonly ariaDescribedBy = input<string | undefined>(undefined);
 
     protected readonly isFlexHeight = computed(() => this.scrollHeight() === 'flex');
@@ -96,7 +115,7 @@ export class TumAetUiTableVirtualScrollComponent<T> {
     });
 
     // Look up a moved key only on data changes. Scrolling and resizing never scan the collection.
-    protected readonly focusedRow = linkedSignal<readonly T[], { index: number; item: T; key: unknown } | undefined>({
+    protected readonly focusedRow = linkedSignal<readonly T[], VirtualRow<T> | undefined>({
         source: this.items,
         computation: (items, previous) => {
             const row = previous?.value;
@@ -120,7 +139,7 @@ export class TumAetUiTableVirtualScrollComponent<T> {
     });
 
     // Tabbing between mounted controls need not rebuild the window or recalculate its keys.
-    protected readonly visibleRows = computed(() => {
+    private readonly visibleRows = computed(() => {
         const rows = this.windowRows();
         const focused = this.focusedRow();
         if (!focused || !rows.length) {
@@ -133,6 +152,23 @@ export class TumAetUiTableVirtualScrollComponent<T> {
             return [...rows, focused];
         }
         return rows;
+    });
+
+    // Reserve surviving keys first, including the focused row outside the window. Only scrolling the same
+    // collection can reassign a view. Filtering out a focused record must destroy its control, never retarget it.
+    protected readonly renderedRows = linkedSignal<RowWindow<T>, { row: VirtualRow<T>; view: symbol }[]>({
+        source: () => ({ rows: this.visibleRows(), items: this.items(), trackBy: this.trackBy() }),
+        computation: ({ rows, items, trackBy }, previous) => {
+            const available = new Map(previous?.value.map(({ row, view }) => [row.key, view]));
+            const retained = rows.map((row) => {
+                const view = available.get(row.key);
+                available.delete(row.key);
+                return view;
+            });
+            const sameCollection = items === previous?.source.items && trackBy === previous.source.trackBy;
+            const pool = this.recycleRows() && sameCollection ? available.values() : undefined;
+            return rows.map((row, i) => ({ row, view: retained[i] ?? pool?.next().value ?? Symbol() }));
+        },
     });
 
     private rowKey(index: number, item: T): unknown {

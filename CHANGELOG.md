@@ -52,6 +52,8 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
 - Virtual tables retain the focused row during scrolling. Provide a stable `trackBy` when replacing records.
   Removing the focused row returns focus to the viewport. Tabbing within the visible rows no longer rebuilds the row list.
   Short scrolls reuse the buffered rows without recomputing their keys.
+  Enable `recycleRows` to reuse offscreen views for fully data-bound rows. Leave it off for uncontrolled fields
+  and components with local edits. Keep drafts in the data model if they must survive scrolling offscreen.
   Tables honor the initial sort direction on an unsorted column and preserve focused controls across keyed updates.
 - Interactive line, bar and doughnut charts have one Tab stop per plot. Use arrows to move between categories and series,
   Home or End to reach a series boundary, and Enter or Space to select a mark. Hidden series and slices follow their labels when data moves.

@@ -240,6 +240,11 @@ Use `field` for a literal property name. Read nested values with an accessor, fo
 Use Virtual Scroll Table for long lists with a fixed row height. Set `itemSize` in pixels, including borders and padding.
 Use a regular table with pagination for wrapping content or when every row needs to be searchable with the browser's Find command.
 
+Give `trackBy` a stable, unique key when refreshing data so focus follows the same record.
+For rows made of bound values and actions, add `recycleRows` to reuse offscreen views while scrolling.
+Leave it off for uncontrolled fields or child components that store local edits. In either mode, store drafts by record
+key outside the row if they must survive scrolling out of view.
+
 ## Translations
 
 Package-owned text defaults to English. To connect an application's translation service,
