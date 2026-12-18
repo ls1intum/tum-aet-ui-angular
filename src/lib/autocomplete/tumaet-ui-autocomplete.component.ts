@@ -30,6 +30,7 @@ import {
     type ComboboxValueChange,
 } from '@ui-sdk/angular/combobox';
 import { TUM_AET_UI_FORM_FIELD } from '../form-field/tumaet-ui-form-field.token';
+import { TumAetUiIconComponent, closeIcon } from '../internal/icon';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 
 export interface TumAetUiAutoCompleteSearchEvent {
@@ -46,6 +47,8 @@ export interface TumAetUiAutoCompleteOptionEvent<T = unknown> {
  * Offer suggestions while someone types, including results fetched from a server. Supply the matches in
  * `suggestions` after each `searchRequested`. Their order and filtering stay with the application.
  *
+ * Use a Form Field or link a visible label to `inputId`. In a compact toolbar, `ariaLabel` can name the field instead.
+ *
  * With `ngModel` or reactive forms, a single field holds the typed string, the selected item, or
  * `undefined` when cleared. With `multiple`, the form holds only the picked items as an array.
  * Editing the search text leaves that array alone.
@@ -58,6 +61,7 @@ export interface TumAetUiAutoCompleteOptionEvent<T = unknown> {
     templateUrl: './tumaet-ui-autocomplete.component.html',
     styleUrl: './tumaet-ui-autocomplete.component.css',
     imports: [
+        TumAetUiIconComponent,
         Combobox,
         ComboboxInput,
         ComboboxChips,
@@ -106,7 +110,9 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
     readonly required = input(false, { transform: booleanAttribute });
     /** Native submission includes the displayed text in single mode or one key per selected chip in multiple mode. */
     readonly name = input<string>();
+    /** Use when no visible label is available. A placeholder only hints at what to enter. */
     readonly ariaLabel = input<string>();
+    protected readonly closeIcon = closeIcon;
     /** Action preceding the selected item's label on each remove button. Defaults to the translated "Remove". */
     readonly removeAriaLabel = input<string>();
     /** Message when there are no suggestions. An application can supply a loading message during a search. */

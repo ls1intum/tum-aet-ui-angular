@@ -8,6 +8,7 @@ import { AetPopover } from './index';
 /**
  * Keep a short task beside its trigger. Import `AetPopover` for the
  * [SDK popover parts](https://ui-sdk.dev/docs/angular/components/popover) and use a `data-tumaet` ancestor for styling.
+ * The panel opens centered below the trigger and can flip or shift to stay on screen.
  * The title names the dialog and the description explains what the choice affects.
  * Set `modal` to keep focus inside until the user finishes or dismisses the task.
  */
@@ -19,7 +20,7 @@ import { AetPopover } from './index';
     template: `
         <ng-container uiPopover [modal]="modal()" [openOnHover]="openOnHover()">
             <button type="button" tumAetUiButton uiPopoverTrigger>Mute notifications</button>
-            <div *uiPopoverContent="{ side: 'bottom', align: 'start', sideOffset: 6 }">
+            <div *uiPopoverContent>
                 <h2 uiPopoverTitle>Notification options</h2>
                 <p uiPopoverDescription>Only notifications for this exercise will pause.</p>
                 <button type="button" tumAetUiButton uiPopoverClose (click)="muted.set(true)">Mute for one hour</button>
@@ -65,7 +66,7 @@ import { AetPopover } from '@tumaet/ui-angular/popover';
     template: \`
         <ng-container uiPopover [modal]="true">
             <button type="button" tumAetUiButton uiPopoverTrigger>Mute notifications</button>
-            <div *uiPopoverContent="{ side: 'bottom', align: 'start', sideOffset: 6 }">
+            <div *uiPopoverContent>
                 <h2 uiPopoverTitle>Notification options</h2>
                 <p uiPopoverDescription>Only notifications for this exercise will pause.</p>
                 <button type="button" tumAetUiButton uiPopoverClose (click)="muted.set(true)">Mute for one hour</button>
@@ -148,7 +149,9 @@ export const OpensOnHover = meta.story({
         await userEvent.hover(option);
         await waitFor(() => expect(option).toBeVisible());
         await expect(option).not.toHaveFocus();
+        await expect(trigger).not.toHaveFocus();
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+        await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
     },
 });

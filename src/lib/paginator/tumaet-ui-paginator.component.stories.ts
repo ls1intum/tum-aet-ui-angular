@@ -95,12 +95,31 @@ export const Empty = meta.story({
     },
 });
 
+/** Keep the page size available in a narrow table. Previous and Next fit alongside the page count. */
+export const Compact = meta.story({
+    args: { compactPageSize: true, page: 5240, totalRecords: 120000 },
+    decorators: [componentWrapperDecorator((story) => `<div style="width: 18rem; max-width: 100%">${story}</div>`)],
+    play: async ({ canvas, userEvent }) => {
+        const nav = canvas.getByRole('navigation', { name: 'Participants' });
+        await expect(nav.clientHeight).toBe(40);
+        await expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
+        await userEvent.tab();
+        await expect(canvas.getByRole('combobox', { name: 'Rows per page' })).toHaveFocus();
+        await userEvent.tab();
+        await expect(canvas.getByRole('button', { name: 'Previous page' })).toHaveFocus();
+        await userEvent.tab();
+        await expect(canvas.getByRole('button', { name: 'Next page' })).toHaveFocus();
+    },
+});
+
 /** Set `disabled` while a request is pending to prevent changes to both the page and the page size. */
 export const Disabled = meta.story({
     play: async ({ canvas }) => {
+        await expect(canvas.getByRole('combobox', { name: 'Rows per page' })).toBeDisabled();
         await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
     },
     args: {
+        compactPageSize: true,
         disabled: true,
     },
 });
@@ -122,7 +141,9 @@ export const AdvancePage = meta.story({
     tags: ['!dev', '!autodocs', '!manifest'],
     play: async ({ args, canvas, userEvent }) => {
         await expect(canvas.getByRole('navigation', { name: 'Participants' })).toBeVisible();
-        await userEvent.click(canvas.getByRole('button', { name: 'Next page' }));
+        canvas.getByRole('button', { name: 'Next page' }).focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(args.pageChange).toHaveBeenCalledTimes(1);
         await expect(args.pageChange).toHaveBeenCalledWith(3);
     },
 });

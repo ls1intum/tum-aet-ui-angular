@@ -6,6 +6,7 @@ import { formStoryDecorator } from '../../../.storybook/story-decorators';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/angular/dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/angular/tooltip';
 import { TumAetUiDatePickerComponent } from './tumaet-ui-date-picker.component';
+import { TumAetUiIconComponent, helpIcon } from '../internal/icon';
 
 const meta = preview.meta({
     parameters: { docs: { source: { code: '' } } },
@@ -116,19 +117,37 @@ export const LimitedRange = meta.story({
         min: dayjs('2026-06-10'),
         max: dayjs('2026-06-20'),
     },
-    decorators: [moduleMetadata({ imports: [Tooltip, TooltipContent, TooltipTrigger] })],
+    decorators: [moduleMetadata({ imports: [Tooltip, TooltipContent, TooltipTrigger, TumAetUiIconComponent] })],
     render: (args) => ({
-        props: args,
+        props: { ...args, helpIcon },
         template: `
             <tumaet-ui-date-picker ${argsToTemplate(args)}>
-                <ng-container tumAetUiDatePickerLabelAddon uiTooltip>
-                    <span uiTooltipTrigger tabindex="0" role="img" aria-label="Help">ⓘ</span>
-                    <div *uiTooltipContent>Choose a day from 10 to 20 June.</div>
+                <ng-container tumAetUiDatePickerLabelAddon uiTooltip toggleable>
+                    <button uiTooltipTrigger type="button" aria-label="Help" class="tumaet:inline-flex tumaet:h-6 tumaet:w-6 tumaet:cursor-help tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:rounded tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-muted tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus">
+                        <tumaet-ui-icon [path]="helpIcon" />
+                    </button>
+                    <div *uiTooltipContent="{ sideOffset: 10 }">Choose a day from 10 to 20 June.</div>
                 </ng-container>
             </tumaet-ui-date-picker>
         `,
     }),
+});
+
+export const ChecksDateLimits = LimitedRange.extend({
+    tags: ['!dev', '!autodocs', '!manifest'],
     play: async ({ canvas, userEvent }) => {
+        const help = canvas.getByRole('button', { name: 'Help' });
+        await userEvent.click(help);
+        await canvas.findByRole('tooltip', { name: 'Choose a day from 10 to 20 June.' });
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(canvas.queryByRole('tooltip')).toBeNull());
+        await expect(help).toHaveFocus();
+        const zone = canvas.getByRole('button', { name: /use the .* time zone/ });
+        await userEvent.tab();
+        await expect(zone).toHaveFocus();
+        await canvas.findByRole('tooltip', { name: /use the .* time zone/ });
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(canvas.queryByRole('tooltip')).toBeNull());
         await userEvent.click(canvas.getByRole('button', { name: 'Open calendar' }));
 
         const dialog = await screen.findByRole('dialog', { name: 'Choose date and time' });
@@ -146,7 +165,11 @@ export const TimeOnly = meta.story({
         labelName: 'Session start',
         timeOnly: true,
     },
-    play: async ({ canvas, userEvent }) => {
+});
+
+export const EditsTime = TimeOnly.extend({
+    tags: ['!dev', '!autodocs', '!manifest'],
+    play: async ({ args, canvas, userEvent }) => {
         const field = canvas.getByRole('combobox', { name: 'Session start' });
         await expect(field).toHaveValue('08:30');
 
@@ -158,11 +181,22 @@ export const TimeOnly = meta.story({
 
         const hour = within(dialog).getByRole('textbox', { name: 'Hour' });
         await waitFor(() => expect(hour).toHaveFocus());
-        await userEvent.clear(hour);
-        await userEvent.type(hour, '10');
+        await userEvent.keyboard('10');
         await userEvent.tab();
-
+        const minute = within(dialog).getByRole('textbox', { name: 'Minute' });
+        await expect(minute).toHaveFocus();
         await expect(field).toHaveValue('10:30');
+        await userEvent.keyboard('59{ArrowUp}');
+        await expect(minute).toHaveValue('00');
+        await expect(field).toHaveValue('10:00');
+        await userEvent.tab();
+        await expect(within(dialog).getByRole('button', { name: 'Done' })).toHaveFocus();
+        await userEvent.tab({ shift: true });
+        await expect(minute).toHaveFocus();
+        await userEvent.keyboard('7{Enter}');
+        await expect(minute).toHaveValue('07');
+        await expect(field).toHaveValue('10:07');
+        await expect(args.valueChange).toHaveBeenCalledTimes(3);
     },
 });
 
@@ -192,14 +226,19 @@ export const InlineTime = meta.story({
         inline: true,
         hideLabelName: true,
     },
-    play: async ({ canvas, userEvent }) => {
+    play: async ({ args, canvas, userEvent }) => {
         // No field to open: the steppers are the control, shown in place.
         await expect(canvas.queryByRole('combobox')).toBeNull();
         const hour = canvas.getByRole('textbox', { name: 'Hour' });
         await expect(hour).toHaveValue('08');
 
+        await userEvent.tab();
+        await expect(hour).toHaveFocus();
+        await userEvent.keyboard('11');
         await userEvent.click(canvas.getByRole('button', { name: 'Increment hour' }));
-        await expect(hour).toHaveValue('09');
+        await expect(hour).toHaveFocus();
+        await expect(hour).toHaveValue('12');
+        await expect(args.valueChange).toHaveBeenCalledOnce();
     },
 });
 

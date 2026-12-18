@@ -26,7 +26,7 @@
     background: transparent;
     color: inherit;
     border: 0;
-    border-radius: var(--tumaet-ui-radius-md);
+    border-radius: calc(var(--tumaet-ui-radius-md) - 1px);
     font: inherit;
     text-align: start;
     overflow-wrap: anywhere;
@@ -47,14 +47,18 @@
 
 :where([data-tumaet]) [data-slot='accordion-trigger'][data-open] {
     color: var(--tumaet-ui-accent-color);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
 }
 
 :where([data-tumaet]) [data-slot='accordion-trigger'][data-open]::after {
     transform: translateY(20%) rotate(225deg);
 }
 
-:where([data-tumaet]) [data-slot='accordion-trigger']:hover:not([aria-disabled='true']) {
-    background: var(--tumaet-ui-hover-background);
+@media (hover: hover) {
+    :where([data-tumaet]) [data-slot='accordion-trigger']:hover:not([aria-disabled='true']) {
+        background-color: var(--tumaet-ui-hover-background);
+    }
 }
 
 :where([data-tumaet]) [data-slot='accordion-trigger'][aria-disabled='true'] {
@@ -70,12 +74,49 @@
     outline-offset: -2px;
 }
 
+/* Put block padding inside the measured content. Padding on the panel itself
+   would stop its border box shrinking to zero and snap the last frame shut. */
 :where([data-tumaet]) [data-slot='accordion-panel']:not([hidden]) {
     padding: var(--tumaet-ui-accordion-content-padding);
+    padding-block: 0;
+    overflow-wrap: anywhere;
+    box-shadow: inset 0 1px var(--tumaet-ui-border-color);
+}
+
+:where([data-tumaet]) [data-slot='accordion-panel']:not([hidden])::before,
+:where([data-tumaet]) [data-slot='accordion-panel']:not([hidden])::after {
+    content: '';
+    display: block;
+    padding: var(--tumaet-ui-accordion-content-padding);
+    padding-inline: 0;
+}
+
+:where([data-tumaet]) [data-slot='accordion-panel']:not([hidden])::before {
+    padding-block-end: 0;
+}
+
+:where([data-tumaet]) [data-slot='accordion-panel']:not([hidden])::after {
+    padding-block-start: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    :where([data-tumaet]) [data-slot='accordion-trigger'] {
+        transition:
+            color var(--tumaet-ui-state-duration) ease-out,
+            background-color var(--tumaet-ui-state-duration) ease-out;
+    }
+
     :where([data-tumaet]) [data-slot='accordion-trigger']::after {
-        transition: transform 160ms ease;
+        transition: transform var(--tumaet-ui-panel-enter-duration) ease-out;
+    }
+
+    :where([data-tumaet]) [data-slot='accordion-panel'] {
+        block-size: var(--accordion-panel-height, auto);
+        overflow: clip;
+        transition: block-size var(--tumaet-ui-panel-enter-duration) ease-out;
+    }
+
+    :where([data-tumaet]) [data-slot='accordion-panel']:is([data-starting-style], [data-ending-style]) {
+        block-size: 0;
     }
 }

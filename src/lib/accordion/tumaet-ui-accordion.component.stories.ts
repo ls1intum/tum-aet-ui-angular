@@ -18,14 +18,14 @@ import { AetAccordion } from './index';
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { 'data-tumaet': '' },
     template: `
-        <div uiAccordion [multiple]="multiple()" [disabled]="disabled()" style="max-inline-size: 40rem">
+        <div uiAccordion [multiple]="multiple()" [defaultValue]="multiple() ? ['languages', 'grading'] : []" [disabled]="disabled()" style="max-inline-size: 40rem">
             <div uiAccordionItem value="languages">
                 <h3 uiAccordionHeader><button uiAccordionTrigger>Which languages can I use?</button></h3>
                 <div uiAccordionPanel keepMounted>Submit this exercise in Java or Python.</div>
             </div>
             <div uiAccordionItem value="grading">
                 <h3 uiAccordionHeader><button uiAccordionTrigger>How is my submission graded?</button></h3>
-                <div uiAccordionPanel keepMounted>Each submission runs against the test suite. Open the results to see which tests failed.</div>
+                <div *uiAccordionPanel>Each submission runs against the test suite. Open the results to see which tests failed.</div>
             </div>
             <div uiAccordionItem value="solutions" disabled>
                 <h3 uiAccordionHeader><button uiAccordionTrigger>Sample solutions (available after the deadline)</button></h3>
@@ -74,7 +74,7 @@ import { AetAccordion } from '@tumaet/ui-angular/accordion';
             </div>
             <div uiAccordionItem value="grading">
                 <h3 uiAccordionHeader><button uiAccordionTrigger>How is my submission graded?</button></h3>
-                <div uiAccordionPanel keepMounted>Each submission runs against the test suite. Open the results to see which tests failed.</div>
+                <div *uiAccordionPanel>Each submission runs against the test suite. Open the results to see which tests failed.</div>
             </div>
             <div uiAccordionItem value="solutions" disabled>
                 <h3 uiAccordionHeader><button uiAccordionTrigger>Sample solutions (available after the deadline)</button></h3>
@@ -89,7 +89,7 @@ export class ExampleComponent {}`,
     },
 });
 
-/** Set `multiple` on the group to keep several answers open for comparison. */
+/** Set `multiple` and pass both keys to `defaultValue` to start with both answers open for comparison. */
 export const MultiExpandable = meta.story({
     args: { multiple: true },
 });
@@ -104,13 +104,17 @@ export const KeyboardNavigation = meta.story({
         await userEvent.tab();
         await expect(languages).toHaveFocus();
         await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(canvas.getByRole('region', { name: 'Which languages can I use?' })).toBeVisible());
+        const answer = await canvas.findByRole('region', { name: 'Which languages can I use?' });
+        await waitFor(() => expect(answer.clientHeight).toBe(answer.scrollHeight));
 
         await userEvent.tab();
         await expect(grading).toHaveFocus();
         await userEvent.keyboard(' ');
         await waitFor(() => expect(grading).toHaveAttribute('aria-expanded', 'true'));
         await expect(languages).toHaveAttribute('aria-expanded', 'false');
+        await waitFor(() => expect(answer).toHaveAttribute('hidden'));
+        const details = canvas.getByRole('region', { name: 'How is my submission graded?' });
+        await waitFor(() => expect(details.clientHeight).toBe(details.scrollHeight));
 
         await userEvent.tab();
         await expect(solutions).toHaveFocus();
@@ -118,5 +122,10 @@ export const KeyboardNavigation = meta.story({
         await userEvent.keyboard('{Enter}');
         await expect(solutions).toHaveAttribute('aria-expanded', 'false');
         await expect(grading).toHaveAttribute('aria-expanded', 'true');
+
+        await userEvent.tab({ shift: true });
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(details).not.toBeInTheDocument());
+        await expect(grading).toHaveFocus();
     },
 });

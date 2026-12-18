@@ -39,7 +39,7 @@ import { AetTabs } from '@tumaet/ui-angular';
             <label>Title <input /></label>
             <ng-container uiTooltip>
                 <button type="button" uiTooltipTrigger>Title help</button>
-                <div *uiTooltipContent>Use the name shown in the course catalog.</div>
+                <div *uiTooltipContent="{ sideOffset: 10 }">Use the name shown in the course catalog.</div>
             </ng-container>
             <tumaet-ui-select ariaLabel="Format" [options]="['PDF', 'Video']" [formControl]="format" />
             <tumaet-ui-select ariaLabel="Lecture" [options]="['Week 1', 'Week 2']" [formControl]="lecture" filter filterAriaLabel="Filter lectures" />

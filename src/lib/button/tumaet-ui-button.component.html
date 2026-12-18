@@ -10,8 +10,11 @@
     [attr.aria-describedby]="ariaDescribedBy()"
     (click)="onClick($event)"
 >
-    <span class="tumaet:inline-flex tumaet:items-center tumaet:gap-2"><ng-content /></span>
-    @if (loading()) {
-        <tumaet-ui-icon [path]="spinnerIcon" class="tumaet:absolute tumaet:animate-spin tumaet:motion-reduce:animate-none" />
-    }
+    <span class="tumaet-ui-button-leading">
+        <span class="tumaet-ui-button-artwork" aria-hidden="true"><ng-content select="[tumAetUiIcon]" /></span>
+        @if (loading()) {
+            <tumaet-ui-icon [path]="spinnerIcon" class="tumaet:motion-safe:animate-spin" />
+        }
+    </span>
+    <span class="tumaet-ui-button-content"><ng-content /></span>
 </button>

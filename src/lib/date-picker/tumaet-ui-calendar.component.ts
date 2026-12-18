@@ -8,6 +8,8 @@ import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
 /** Adapts the SDK's ISO dates to the picker's Dayjs values and translated month buttons. */
 @Component({
     selector: 'tumaet-ui-calendar',
+    host: { class: 'tumaet:block tumaet:w-72 tumaet:max-w-full' },
+    styleUrl: './tumaet-ui-calendar.component.css',
     templateUrl: './tumaet-ui-calendar.component.html',
     imports: [Calendar, CalendarDay, CalendarGrid, CalendarHeading, CalendarNext, CalendarPrevious, CalendarWeekday, CalendarWeekdays, CalendarWeeks, TumAetUiIconComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,

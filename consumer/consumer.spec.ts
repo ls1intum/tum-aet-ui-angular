@@ -74,7 +74,8 @@ test('uses SDK menu and tab parts from the secondary and root entry points', asy
     await overview.focus();
     await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('tabpanel')).toHaveText('Settings panel');
+    // The outgoing panel stays inert during the crossfade. Only the new panel should remain.
+    await expect(page.getByRole('tabpanel')).toHaveText(['Settings panel']);
     expect(errors).toEqual([]);
 });
 
@@ -91,7 +92,7 @@ test('applies the app accent to the selected tab only inside the AET theme', asy
     await expect(overview).not.toHaveCSS('border-bottom-color', accent);
     await body.evaluate((element) => element.removeAttribute('data-tumaet'));
     await expect(settings).not.toHaveCSS('border-bottom-color', accent);
-    await expect(page.getByRole('tabpanel')).toHaveText('Settings panel');
+    await expect(page.getByRole('tabpanel')).toHaveText(['Settings panel']);
 });
 
 test('Escape dismisses help without discarding the dialog draft', async ({ page }) => {
@@ -107,6 +108,8 @@ test('Escape dismisses help without discarding the dialog draft', async ({ page 
     await expect(help).toBeFocused();
     const tooltip = page.getByRole('tooltip');
     await expect(tooltip).toBeVisible();
+    await expect(tooltip).toHaveAttribute('data-side', /^(top|bottom)$/);
+    await expect(tooltip).toHaveCSS('position', 'fixed');
     await expect(help).toHaveAccessibleDescription('Use the name shown in the course catalog.');
     await page.keyboard.press('Escape');
     await expect(tooltip).toBeHidden();

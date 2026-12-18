@@ -92,7 +92,11 @@ export const WithFormField = meta.story({
         const trigger = canvas.getByRole('combobox', { name: 'Event types' });
         await expect(trigger).toHaveFocus();
         await userEvent.keyboard('{ArrowDown}');
-        await screen.findByRole('listbox', { name: 'Event types' });
+        const list = await screen.findByRole('listbox', { name: 'Event types' });
+        const panel = list.closest('[data-slot="select-content"]')!.getBoundingClientRect();
+        const first = within(list).getByRole('option', { name: 'Lectures' }).getBoundingClientRect();
+        const last = within(list).getByRole('option', { name: 'Exams' }).getBoundingClientRect();
+        await expect(first.top - panel.top).toBeCloseTo(panel.bottom - last.bottom, 0);
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
         await expect(trigger).toHaveFocus();

@@ -27,13 +27,3 @@
     color: var(--tumaet-ui-muted-color);
     line-height: var(--tumaet-ui-line-height-sm);
 }
-
-@media (prefers-reduced-motion: no-preference) {
-    :where([data-tumaet]) [data-slot='popover-content'][data-presentation='popover'] {
-        transition: opacity 120ms ease-out;
-    }
-
-    :where([data-tumaet]) [data-slot='popover-content'][data-starting-style] {
-        opacity: 0;
-    }
-}

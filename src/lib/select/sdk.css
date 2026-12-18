@@ -153,9 +153,14 @@
 }
 
 :where([data-tumaet]) [data-slot='select-input'] {
-    margin: 0.25rem 0.25rem 0.5rem;
+    margin: 0;
+    margin-block-end: 0.5rem;
     min-block-size: 2rem;
     font-size: var(--tumaet-ui-font-size-sm);
+}
+
+:where([data-tumaet]) [data-slot='select-input']:focus-visible {
+    outline-offset: 0;
 }
 
 :where([data-tumaet]) [data-slot='select-list'] {
@@ -163,7 +168,8 @@
     overscroll-behavior: contain;
 }
 
-:where([data-tumaet]) [data-slot='select-empty'] {
+/* The SDK keeps the status region mounted when there are results. */
+:where([data-tumaet]) [data-slot='select-empty'][data-empty] {
     padding: 0.625rem;
     color: var(--tumaet-ui-muted-color);
     font-size: var(--tumaet-ui-font-size-sm);
@@ -220,4 +226,27 @@
     background: var(--tumaet-ui-primary-color);
     border-color: var(--tumaet-ui-primary-color);
     color: var(--tumaet-ui-primary-contrast-color);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :where([data-tumaet]) :is([data-slot='select-trigger'], [data-slot='select-clear'], [data-slot='select-item'], .tumaet-ui-multi-select-box) {
+        transition:
+            background-color var(--tumaet-ui-state-duration) ease-out,
+            border-color var(--tumaet-ui-state-duration) ease-out,
+            color var(--tumaet-ui-state-duration) ease-out;
+    }
+
+    :where([data-tumaet]) [data-slot='select-content'][data-presentation='popover'] {
+        transition: opacity var(--tumaet-ui-state-duration) ease-out;
+    }
+
+    :where([data-tumaet]) [data-slot='select-content'][data-presentation='popover'][data-starting-style] {
+        opacity: 0;
+    }
+
+    /* Cancel pending transitions on close. The SDK clears the query only after the panel and its items finish animating. */
+    :where([data-tumaet]) [data-slot='select-content'][data-ending-style],
+    :where([data-tumaet]) [data-slot='select-content'][data-ending-style] :is([data-slot='select-item'], .tumaet-ui-multi-select-box) {
+        transition: none;
+    }
 }

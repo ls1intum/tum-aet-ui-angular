@@ -1,5 +1,5 @@
 import { FormsModule } from '@angular/forms';
-import { moduleMetadata } from '@storybook/angular-vite';
+import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, waitFor } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
@@ -131,6 +131,20 @@ export const Disabled = meta.story({
     },
 });
 
+async function expectSelection(button: HTMLElement, fill: Element = button) {
+    const theme = getComputedStyle(button);
+    await waitFor(async () => {
+        await expect(fill).toHaveStyle({ backgroundColor: theme.getPropertyValue('--tumaet-ui-button-primary-background') });
+        await expect(button).toHaveStyle({ color: theme.getPropertyValue('--tumaet-ui-button-primary-contrast') });
+        if (fill !== button) {
+            const indicator = fill.getBoundingClientRect();
+            const selected = button.getBoundingClientRect();
+            await expect(indicator.left).toBeCloseTo(selected.left, 0);
+            await expect(indicator.width).toBeCloseTo(selected.width, 0);
+        }
+    });
+}
+
 export const KeyboardInteraction = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ args, canvas, userEvent }) => {
@@ -148,14 +162,26 @@ export const KeyboardInteraction = meta.story({
         await userEvent.keyboard(' ');
         await expect(week).toBeChecked();
         await expect(args.changed).toHaveBeenCalledOnce();
-        await waitFor(async () => {
-            const indicator = group.querySelector('[data-slot="segmented-control-indicator"]')!.getBoundingClientRect();
-            const selected = week.getBoundingClientRect();
-            await expect(indicator.left).toBeCloseTo(selected.left, 0);
-            await expect(indicator.width).toBeCloseTo(selected.width, 0);
-        });
+        await expectSelection(week, group.querySelector('[data-slot="segmented-control-indicator"]')!);
         await userEvent.tab();
         await expect(group.contains(document.activeElement)).toBe(false);
+    },
+});
+
+export const RightToLeft = meta.story({
+    tags: ['!dev', '!autodocs'],
+    decorators: [componentWrapperDecorator((story) => `<div dir="rtl">${story}</div>`)],
+    play: async ({ canvas, userEvent }) => {
+        const group = canvas.getByRole('radiogroup', { name: 'Reporting interval' });
+        const day = canvas.getByRole('radio', { name: 'Day' });
+        const week = canvas.getByRole('radio', { name: 'Week' });
+        await userEvent.tab();
+        await expect(day).toHaveFocus();
+        await userEvent.keyboard('{ArrowLeft}');
+        await expect(week).toHaveFocus();
+        await expect(week).toBeChecked();
+        await expect(week.getBoundingClientRect().left).toBeLessThan(day.getBoundingClientRect().left);
+        await expectSelection(week, group.querySelector('[data-slot="segmented-control-indicator"]')!);
     },
 });
 
@@ -170,6 +196,7 @@ export const Clearable = meta.story({
         await expect(week).toHaveAttribute('aria-pressed', 'false');
         await userEvent.keyboard(' ');
         await expect(week).toHaveAttribute('aria-pressed', 'true');
+        await expectSelection(week);
         await userEvent.keyboard(' ');
         await expect(week).toHaveAttribute('aria-pressed', 'false');
         await expect(args.changed).toHaveBeenLastCalledWith(undefined);

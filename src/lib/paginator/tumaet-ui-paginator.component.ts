@@ -5,7 +5,7 @@ import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 
 const PAGE_LINK_SIZE = 3;
 const NAV_BUTTON_CLASSES =
-    'tumaet:inline-flex tumaet:h-7 tumaet:min-w-7 tumaet:shrink-0 tumaet:cursor-pointer tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:rounded-md tumaet:border-0 tumaet:bg-transparent tumaet:px-1.5 tumaet:text-xs tumaet:tabular-nums tumaet:text-text tumaet:transition-colors tumaet:hover:bg-hover-background tumaet:disabled:pointer-events-none tumaet:disabled:opacity-40';
+    'tumaet:inline-flex tumaet:h-7 tumaet:min-w-7 tumaet:shrink-0 tumaet:cursor-pointer tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:rounded-md tumaet:border-0 tumaet:bg-transparent tumaet:px-1.5 tumaet:text-xs tumaet:tabular-nums tumaet:text-text tumaet:hover:bg-hover-background tumaet:disabled:pointer-events-none tumaet:disabled:opacity-40';
 
 /**
  * Page through records when your application controls the current page and page size. Page indexes start at zero.
@@ -40,7 +40,7 @@ export class TumAetUiPaginatorComponent {
     /** Shows the range of records on the page, such as "41–60 of 128", which shrinks to the total in a narrow paginator. */
     readonly showCurrentPageReport = input(true, { transform: booleanAttribute });
 
-    /** Keeps the page-size select available in narrow tables where the rows themselves can scroll. */
+    /** Keeps the page-size select in narrow tables. Up to 20rem wide, it replaces the first and last page shortcuts. */
     readonly compactPageSize = input(false, { transform: booleanAttribute });
     /** Shows the page-size select. A paginator narrower than 36rem hides it unless `compactPageSize` is set. */
     readonly showRowsPerPage = input(true, { transform: booleanAttribute });
@@ -57,10 +57,6 @@ export class TumAetUiPaginatorComponent {
     protected readonly pageSizeIcon = chevronDownIcon;
 
     protected readonly navButtonClasses = NAV_BUTTON_CLASSES;
-    protected readonly selectedPageClasses = NAV_BUTTON_CLASSES.replace('tumaet:bg-transparent', 'tumaet:bg-primary/15').replace(
-        'tumaet:text-text',
-        'tumaet:font-semibold tumaet:text-accent',
-    );
 
     protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalRecords() / Math.max(1, this.pageSize()))));
     protected readonly clampedPage = computed(() => Math.min(Math.max(0, this.page()), this.totalPages() - 1));

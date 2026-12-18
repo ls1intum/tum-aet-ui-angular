@@ -1,6 +1,7 @@
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, waitFor } from 'storybook/test';
 import preview from '../../../.storybook/preview';
+import { TumAetUiButtonDirective } from '../button';
 import { TumAetUiTagComponent } from '../tag';
 import { TumAetUiPanelComponent } from './tumaet-ui-panel.component';
 
@@ -20,7 +21,7 @@ const meta = preview.type<{ args: { content: string } }>().meta({
         toggleAriaLabel: { control: 'text', if: { arg: 'toggleable' } },
         collapsedChange: { control: false },
     },
-    decorators: [moduleMetadata({ imports: [TumAetUiTagComponent] })],
+    decorators: [moduleMetadata({ imports: [TumAetUiButtonDirective, TumAetUiTagComponent] })],
     render: ({ content, ...args }) => {
         return {
             props: {
@@ -31,7 +32,7 @@ const meta = preview.type<{ args: { content: string } }>().meta({
                 <tumaet-ui-panel
                     [(collapsed)]="collapsed"
                     ${argsToTemplate(args, { exclude: ['collapsed'] })}
-                    style="width: min(28rem, 100%);"
+                    style="inline-size: min(28rem, 100%);"
                 >
                     <p style="margin: 0;">{{ content }}</p>
                 </tumaet-ui-panel>
@@ -54,7 +55,7 @@ import { TumAetUiPanelComponent } from '@tumaet/ui-angular/panel';
     imports: [TumAetUiPanelComponent],
     template:
         '<tumaet-ui-panel header="Submission checklist" toggleable [(collapsed)]="collapsed">' +
-        '  <p>Run the tests and include a short explanation of your solution.</p>' +
+        '  <p style="margin: 0;">Run the tests and include a short explanation of your solution.</p>' +
         '</tumaet-ui-panel>',
 })
 export class ExampleComponent {
@@ -70,7 +71,10 @@ export const AlwaysVisible = meta.story({
     args: { header: 'Submission deadline', content: 'Submit by Friday at 17:00. Late work cannot be graded.', toggleable: false },
 });
 
-/** Use `tumAetUiPanelHeader` to add a due date beside the title. Set `toggleAriaLabel` to name the button independently of the tag. */
+/**
+ * Project a due date with `tumAetUiPanelHeader` and name the toggle independently with `toggleAriaLabel`.
+ * Closing from `tumAetUiPanelFooter` returns focus to the toggle.
+ */
 export const Toggleable = meta.story({
     name: 'Projected header',
     // The example names the toggle after the header, so its own control would change nothing.
@@ -80,14 +84,29 @@ export const Toggleable = meta.story({
     render: (args) => ({
         props: args,
         template: `
-            <tumaet-ui-panel [(collapsed)]="collapsed" [toggleable]="toggleable" [toggleAriaLabel]="header" style="width: min(28rem, 100%);">
-                <span tumAetUiPanelHeader style="display: flex; align-items: center; gap: 0.5rem;">
+            <tumaet-ui-panel [(collapsed)]="collapsed" [toggleable]="toggleable" [toggleAriaLabel]="header" style="inline-size: min(28rem, 100%);">
+                <span tumAetUiPanelHeader style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
                     {{ header }} <tumaet-ui-tag value="Due tomorrow" severity="warn" size="sm" />
                 </span>
                 <p style="margin: 0;">{{ content }}</p>
+                @if (toggleable) {
+                    <footer tumAetUiPanelFooter style="display: flex; justify-content: end; padding: 0 1rem 1rem;">
+                        <button type="button" tumAetUiButton variant="outlined" size="small" (click)="collapsed = true">Hide checklist</button>
+                    </footer>
+                }
             </tumaet-ui-panel>
         `,
     }),
+    play: async ({ canvas, userEvent }) => {
+        const toggle = canvas.getByRole('button', { name: 'Submission checklist' });
+        const hide = canvas.getByRole('button', { name: 'Hide checklist' });
+        await userEvent.click(hide);
+        await waitFor(() => expect(toggle).toHaveFocus());
+        await waitFor(() => expect(hide).not.toBeVisible());
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(hide).toBeVisible());
+        await expect(canvas.getByRole('button', { name: 'Hide checklist' })).toBe(hide);
+    },
 });
 
 /** Start with `collapsed` set to true to show only the header. Enter or Space toggles the details and keeps focus on the button. */
@@ -102,10 +121,14 @@ export const Collapsed = meta.story({
         await userEvent.tab();
         await expect(toggle).toHaveFocus();
         await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(canvas.getByRole('region', { name: 'Submission checklist' })).toBeVisible());
+        const details = await canvas.findByRole('region', { name: 'Submission checklist' });
+        await expect(toggle).toHaveAttribute('aria-controls', details.id);
+        await waitFor(() => expect(details.clientHeight).toBe(details.scrollHeight));
         await userEvent.keyboard(' ');
         await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
-        await waitFor(() => expect(canvas.queryByRole('region', { name: 'Submission checklist' })).not.toBeInTheDocument());
+        await waitFor(() => expect(details).toHaveAttribute('hidden'));
+        await expect(details).toBeInTheDocument();
+        await expect(toggle).toHaveAttribute('aria-controls', details.id);
         await expect(toggle).toHaveFocus();
     },
 });

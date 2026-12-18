@@ -65,7 +65,7 @@ const meta = preview.meta({
     },
 });
 
-/** Focus the field for the full roster. Type part of a name to narrow the results, or press Escape to keep your text without picking anyone. */
+/** The label identifies the assignee after the placeholder disappears. Type part of a name to filter the roster. Escape keeps the text without selecting a person. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -110,7 +110,8 @@ export const SelectsSuggestion = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ args, canvas, userEvent }) => {
         const input = canvas.getByRole('combobox', { name: 'Assignee' });
-        await userEvent.click(input);
+        await userEvent.click(canvas.getByText('Assignee'));
+        await expect(input).toHaveFocus();
         const list = await screen.findByRole('listbox', { name: 'Assignee' });
         await waitFor(async () => {
             const popup = list.getBoundingClientRect();
@@ -140,7 +141,7 @@ export const NoResults = meta.story({
     args: { suggestions: [] },
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(canvas.getByRole('combobox', { name: 'Assignee' }));
-        await expect(await screen.findByText('No matching people')).toBeVisible();
+        await waitFor(() => expect(screen.getByText('No matching people')).toBeVisible());
         await expect(screen.queryByRole('option')).not.toBeInTheDocument();
     },
 });

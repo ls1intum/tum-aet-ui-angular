@@ -7,33 +7,91 @@
      */
     :host {
         display: block;
-        min-width: 15rem;
+        min-inline-size: 15rem;
     }
 
     :host(.tumaet-ui-date-picker--date-only) {
-        min-width: 11.5rem;
+        min-inline-size: 11.5rem;
     }
 
     :host(.tumaet-ui-date-picker--time-only) {
-        min-width: 8rem;
+        min-inline-size: 8rem;
     }
 
     /* The small field has 10px of start padding, 64px of end padding for the buttons and a 14px text: about the width of its date. */
     :host(.tumaet-ui-date-picker--small.tumaet-ui-date-picker--date-only) {
-        min-width: 10rem;
+        min-inline-size: 10rem;
+    }
+
+    :host(.tumaet-ui-date-picker--large) {
+        min-inline-size: 16rem;
+    }
+
+    :host(.tumaet-ui-date-picker--large.tumaet-ui-date-picker--date-only) {
+        min-inline-size: 12rem;
+    }
+
+    :host(.tumaet-ui-date-picker--large.tumaet-ui-date-picker--time-only) {
+        min-inline-size: 9rem;
     }
 
     /* The inline variant has no field and keeps the natural width of its controls. */
-    :host(.tumaet-ui-date-picker--inline) {
-        min-width: 0;
+    :host(.tumaet-ui-date-picker.tumaet-ui-date-picker--inline) {
+        min-inline-size: 0;
     }
 
-    /* The seven-day grid needs its full width plus the popover padding and border. */
-    [data-slot='popover-content'] {
+    /* Let the calendar shrink with the SDK's available space, including its last weekday and the footer. */
+    .tumaet-ui-date-picker-panel {
+        grid-template-columns: minmax(0, 1fr);
+        gap: calc(2 * var(--tumaet-ui-spacing));
+        padding: calc(3 * var(--tumaet-ui-spacing));
         max-inline-size: var(--available-width, 100vi);
+        scroll-padding-block: var(--tumaet-ui-spacing);
+    }
+
+    .tumaet-ui-date-picker-icon {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        min-inline-size: calc(6 * var(--tumaet-ui-spacing));
+        block-size: calc(6 * var(--tumaet-ui-spacing));
+        padding: 0;
+        border: 0;
+        border-radius: var(--tumaet-ui-radius-sm);
+        background: transparent;
+        color: var(--tumaet-ui-muted-color);
+        font: inherit;
+    }
+
+    .tumaet-ui-date-picker-icon:enabled:hover {
+        background: var(--tumaet-ui-hover-background);
+        color: var(--tumaet-ui-accent-color);
+    }
+
+    .tumaet-ui-date-picker-icon:disabled {
+        color: var(--tumaet-ui-disabled-color);
+        cursor: not-allowed;
+    }
+
+    .tumaet-ui-date-picker-icon:focus-visible {
+        outline: 2px solid var(--tumaet-ui-focus-color);
+        outline-offset: 1px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .tumaet-ui-date-picker-icon,
+        input {
+            transition:
+                background-color var(--tumaet-ui-state-duration) ease-out,
+                color var(--tumaet-ui-state-duration) ease-out,
+                border-color var(--tumaet-ui-state-duration) ease-out;
+        }
     }
 
     .tumaet-ui-date-picker-input {
+        /* Keep DD.MM.YYYY HH:mm in typing order while the buttons and padding follow the page direction. */
+        unicode-bidi: plaintext;
         border-start-start-radius: var(--_tumaet-ui-input-group-start-radius, var(--tumaet-ui-radius-md));
         border-end-start-radius: var(--_tumaet-ui-input-group-start-radius, var(--tumaet-ui-radius-md));
         border-start-end-radius: var(--_tumaet-ui-input-group-end-radius, var(--tumaet-ui-radius-md));

@@ -173,6 +173,8 @@ export const SelectsOption = meta.story({
         await expect(trigger).toHaveFocus();
         const english = await screen.findByRole('option', { name: 'English' });
         await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', english.id));
+        // The SDK keeps the live region mounted even when the list has results.
+        await expect(screen.getByRole('status').getBoundingClientRect().height).toBe(0);
         await userEvent.keyboard('{End}');
         const spanish = await screen.findByRole('option', { name: 'Spanish' });
         await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', spanish.id));
@@ -254,6 +256,9 @@ export const FilterWithoutMatches = meta.story({
         await waitFor(async () => {
             await expect(await screen.findByText('No matching options')).toBeVisible();
         });
+        await userEvent.clear(screen.getByRole('combobox', { name: 'Filter options' }));
+        await screen.findByRole('option', { name: 'English' });
+        await waitFor(() => expect(screen.getByRole('status').getBoundingClientRect().height).toBe(0));
     },
 });
 
@@ -308,11 +313,18 @@ export const ServerSearch = meta.story({
     },
     decorators: [moduleMetadata({ imports: [SelectServerSearchStoryComponent] })],
     render: () => ({ template: '<tumaet-ui-select-server-search-story />' }),
+});
+
+export const RestoresSearchResults = ServerSearch.extend({
+    tags: ['!dev', '!autodocs', '!manifest'],
     play: async ({ canvas, userEvent }) => {
         const trigger = canvas.getByRole('combobox', { name: 'Course' });
         await userEvent.click(trigger);
         const search = await screen.findByRole('combobox', { name: 'Filter options' });
         await waitFor(() => expect(search).toHaveFocus());
+        const panel = search.closest('[data-slot="select-content"]')!;
+        const inset = search.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+        await expect(inset).toBeCloseTo(panel.clientTop + parseFloat(getComputedStyle(panel).paddingTop), 0);
         await userEvent.type(search, 'stat');
 
         // Neither course was among the first options; both came from the search.

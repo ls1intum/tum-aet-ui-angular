@@ -6,7 +6,8 @@ import { TumAetUiButtonSeverity, TumAetUiButtonSize, TumAetUiButtonVariant, tumA
  * Trigger an action with a native `<button>` that supports a loading state. For a link or a button
  * that needs attributes or directives on the native element, apply `tumAetUiButton` directly to that element.
  *
- * Project text and icons in the order they should appear. Mark decorative icons with `aria-hidden="true"`.
+ * Mark a leading icon with `tumAetUiIcon` to replace it with a spinner during loading.
+ * Other content keeps its original order. Give decorative artwork `aria-hidden="true"`.
  * For an icon-only button, set `ariaLabel` to name the action on the inner button.
  */
 @Component({
@@ -26,7 +27,7 @@ export class TumAetUiButtonComponent {
     /** Fully rounded presentation, e.g. for icon-only buttons. */
     readonly rounded = input(false, { transform: booleanAttribute });
 
-    /** Shows a spinner in place of the content and disables the button. The accessible name and button size stay the same. */
+    /** Disables the button and replaces the leading icon, or the content if there is no marked icon. Keeps the accessible name and dimensions. */
     readonly loading = input(false, { transform: booleanAttribute });
     /** `button` by default, unlike a native button, so the button submits an enclosing form only when set to `submit`. */
     readonly type = input<'button' | 'submit'>('button');

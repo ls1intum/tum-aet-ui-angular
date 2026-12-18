@@ -44,9 +44,15 @@
         transform: translateY(20%) rotate(225deg);
     }
 
-    [data-slot='collapsible-trigger']:hover {
-        background: var(--tumaet-ui-hover-background);
-        color: var(--tumaet-ui-text-hover-color);
+    [data-slot='collapsible-trigger'][data-open] {
+        color: var(--tumaet-ui-accent-color);
+    }
+
+    @media (hover: hover) {
+        [data-slot='collapsible-trigger']:hover {
+            background-color: var(--tumaet-ui-hover-background);
+            color: var(--tumaet-ui-text-hover-color);
+        }
     }
 
     [data-slot='collapsible-trigger']:focus-visible {
@@ -56,22 +62,33 @@
 
     .tumaet-ui-panel-content {
         display: flow-root;
+        overflow-wrap: anywhere;
         padding: 0 calc(4 * var(--tumaet-ui-spacing)) calc(4 * var(--tumaet-ui-spacing));
     }
 
+    [data-slot='collapsible-panel'] {
+        display: flow-root;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
+        [data-slot='collapsible-trigger'] {
+            transition:
+                color var(--tumaet-ui-state-duration) ease-out,
+                background-color var(--tumaet-ui-state-duration) ease-out;
+        }
+
         [data-slot='collapsible-trigger']::after {
-            transition: transform var(--tumaet-ui-panel-enter-duration) ease;
+            transition: transform var(--tumaet-ui-panel-enter-duration) ease-out;
         }
 
         [data-slot='collapsible-panel'] {
-            height: var(--collapsible-panel-height, auto);
-            overflow: hidden;
-            transition: height var(--tumaet-ui-panel-enter-duration) ease-out;
+            block-size: var(--collapsible-panel-height, auto);
+            overflow: clip;
+            transition: block-size var(--tumaet-ui-panel-enter-duration) ease-out;
         }
 
         [data-slot='collapsible-panel']:is([data-starting-style], [data-ending-style]) {
-            height: 0;
+            block-size: 0;
         }
     }
 }

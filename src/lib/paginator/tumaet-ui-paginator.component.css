@@ -1,5 +1,39 @@
 @layer tumaet-ui {
+    button > tumaet-ui-icon {
+        font-size: var(--tumaet-ui-font-size-base);
+    }
+
     button > tumaet-ui-icon:dir(rtl) {
         scale: -1 1;
+    }
+
+    button[aria-current='page'] {
+        background-color: var(--tumaet-ui-highlight-background);
+        color: var(--tumaet-ui-highlight-color);
+        font-weight: 600;
+    }
+
+    button:focus-visible,
+    select:focus-visible {
+        outline: 2px solid var(--tumaet-ui-focus-color);
+        outline-offset: 1px;
+    }
+
+    @container (max-width: 20rem) {
+        .tumaet-ui-paginator-compact > button:is(:first-of-type, :last-of-type) {
+            display: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        button {
+            transition:
+                background-color var(--tumaet-ui-state-duration),
+                color var(--tumaet-ui-state-duration);
+        }
+
+        select {
+            transition: border-color var(--tumaet-ui-state-duration);
+        }
     }
 }

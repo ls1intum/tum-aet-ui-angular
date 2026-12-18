@@ -274,7 +274,7 @@ export const NestedHelp = meta.story({
                     <label>Course title <input /></label>
                     <ng-container uiTooltip>
                         <button type="button" uiTooltipTrigger tumAetUiButton>Help</button>
-                        <div *uiTooltipContent>Use the full course title.</div>
+                        <div *uiTooltipContent="{ sideOffset: 10 }">Use the full course title.</div>
                     </ng-container>
                     <button type="button" uiDialogClose tumAetUiButton>Done</button>
                 </div>

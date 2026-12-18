@@ -3,16 +3,48 @@
         display: inline-flex;
     }
 
-    button[aria-busy='true'] {
+    .tumaet-ui-button-leading,
+    .tumaet-ui-button-artwork,
+    .tumaet-ui-button-content {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .tumaet-ui-button-leading,
+    .tumaet-ui-button-content {
+        min-block-size: 1lh;
+    }
+
+    .tumaet-ui-button-content {
+        gap: inherit;
+    }
+
+    /* Keep a pending action readable while the native button blocks repeat clicks. */
+    button:disabled[aria-busy='true'] {
+        opacity: 1;
+    }
+
+    .tumaet-ui-button-content:empty {
+        display: none;
+    }
+
+    /* Replace a marked icon in place. Without a slot, center the spinner over the original content. */
+    .tumaet-ui-button-leading {
         position: relative;
     }
 
-    /* Keep the projected label accessible and reserve its space while the spinner is visible. */
-    button[aria-busy='true'] > span {
-        opacity: 0;
+    .tumaet-ui-button-leading:has(.tumaet-ui-button-artwork:empty),
+    .tumaet-ui-button-leading tumaet-ui-icon {
+        position: absolute;
     }
 
-    .tumaet-ui-btn.tumaet-ui-btn-rounded {
-        border-radius: 9999px;
+    .tumaet-ui-button-leading tumaet-ui-icon {
+        font-size: 1.125em;
+    }
+
+    button[aria-busy='true'] .tumaet-ui-button-artwork,
+    button[aria-busy='true'] .tumaet-ui-button-leading:has(.tumaet-ui-button-artwork:empty) + .tumaet-ui-button-content {
+        opacity: 0;
     }
 }

@@ -3,7 +3,7 @@
     overflow: visible;
     overflow-wrap: anywhere;
     margin: 0;
-    padding: calc(1.5 * var(--tumaet-ui-spacing)) calc(2 * var(--tumaet-ui-spacing));
+    padding: calc(2 * var(--tumaet-ui-spacing)) calc(3 * var(--tumaet-ui-spacing));
     border: 0;
     border-radius: var(--tumaet-ui-radius-md);
     background: var(--tumaet-ui-tooltip-background);
@@ -13,23 +13,53 @@
     line-height: var(--tumaet-ui-line-height-sm);
 }
 
+/* Use the SDK's clamped anchor offset. A separate arrow directive can leave a
+   projected tooltip outside the popup stack in Angular production builds. */
+:where([data-tumaet]) [data-slot='tooltip-content'][data-side]::before {
+    content: '';
+    position: absolute;
+    inline-size: calc(2 * var(--tumaet-ui-spacing));
+    block-size: calc(2 * var(--tumaet-ui-spacing));
+    rotate: 45deg;
+    background: inherit;
+    pointer-events: none;
+}
+
+:where([data-tumaet]) [data-slot='tooltip-content'][data-side='top']::before {
+    bottom: 0;
+    left: var(--arrow-offset, 50%);
+    translate: -50% 50%;
+}
+
+:where([data-tumaet]) [data-slot='tooltip-content'][data-side='bottom']::before {
+    top: 0;
+    left: var(--arrow-offset, 50%);
+    translate: -50% -50%;
+}
+
+:where([data-tumaet]) [data-slot='tooltip-content'][data-side='left']::before {
+    top: var(--arrow-offset, 50%);
+    right: 0;
+    translate: 50% -50%;
+}
+
+:where([data-tumaet]) [data-slot='tooltip-content'][data-side='right']::before {
+    top: var(--arrow-offset, 50%);
+    left: 0;
+    translate: -50% -50%;
+}
+
 :where([data-tumaet]) [data-slot='tooltip-shortcut'] {
     margin-inline-start: calc(2 * var(--tumaet-ui-spacing));
     font-size: var(--tumaet-ui-font-size-xs);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    :where([data-tumaet]) [data-slot='tooltip-content']:not([data-instant]) {
-        transition: opacity 100ms ease-out;
-    }
-
-    :where([data-tumaet]) [data-slot='tooltip-content'][data-starting-style]:not([data-instant]) {
-        opacity: 0;
-    }
-}
-
 @media (forced-colors: active) {
     :where([data-tumaet]) [data-slot='tooltip-content'] {
         border: 1px solid CanvasText;
+    }
+
+    :where([data-tumaet]) [data-slot='tooltip-content'][data-side]::before {
+        background: CanvasText;
     }
 }

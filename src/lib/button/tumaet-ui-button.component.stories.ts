@@ -113,12 +113,12 @@ export const Disabled = meta.story({
 });
 
 const downloadIcon = `
-    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <svg tumAetUiIcon aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
     </svg>
 `;
 
-/** While a request is pending, `loading` shows a spinner in place of the icon and label and prevents repeat clicks. */
+/** Mark the download icon with `tumAetUiIcon`. While the request runs, a spinner takes its place and the label stays visible. */
 export const Loading = meta.story({
     args: {
         loading: true,
@@ -132,6 +132,7 @@ export const Loading = meta.story({
         const button = canvas.getByRole('button', { name: 'Download results' });
         await expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeVisible();
         await expect(button.querySelector('tumaet-ui-icon')).toBeVisible();
+        await expect(canvas.getByText('Download results')).toBeVisible();
         await expect(button).toBeDisabled();
         await expect(button).toHaveAttribute('aria-busy', 'true');
     },
@@ -160,15 +161,41 @@ export const Palette = meta.story({
     render: () => ({
         props: { severities, variants },
         template: `
-            <div style="display: flex; flex-direction: column; gap: 1rem">
+            <div class="tumaet-ui-story-palette">
                 @for (variant of variants; track variant) {
-                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem">
-                        @for (severity of severities; track severity) {
-                            <tumaet-ui-button [severity]="severity" [variant]="variant" size="small">{{ severity }} {{ variant }}</tumaet-ui-button>
-                        }
-                    </div>
+                    <strong>{{ variant }}</strong>
+                }
+                @for (severity of severities; track severity) {
+                    @for (variant of variants; track variant) {
+                        <tumaet-ui-button [severity]="severity" [variant]="variant" size="small" [ariaLabel]="severity + ' ' + variant">{{ severity }}</tumaet-ui-button>
+                    }
                 }
             </div>
         `,
     }),
+});
+
+/** Text and icon actions in the same toolbar must share a height. */
+export const ToolbarSizing = meta.story({
+    tags: ['!dev', '!autodocs', '!manifest'],
+    render: () => ({
+        props: { sizes: ['small', 'default', 'large'] },
+        template: `
+            @for (size of sizes; track size) {
+                <tumaet-ui-button [size]="size">Export {{ size }}</tumaet-ui-button>
+                <tumaet-ui-button [size]="size" [ariaLabel]="'Download ' + size">${downloadIcon}</tumaet-ui-button>
+                <tumaet-ui-button [size]="size" [ariaLabel]="'Saving ' + size" loading>${downloadIcon}</tumaet-ui-button>
+            }
+        `,
+    }),
+    play: async ({ canvas }) => {
+        for (const size of ['small', 'default', 'large']) {
+            const text = canvas.getByRole('button', { name: 'Export ' + size });
+            const icon = canvas.getByRole('button', { name: 'Download ' + size });
+            const loading = canvas.getByRole('button', { name: 'Saving ' + size });
+            await expect(icon.offsetHeight).toBe(text.offsetHeight);
+            await expect(loading.offsetHeight).toBe(icon.offsetHeight);
+            await expect(loading.offsetWidth).toBe(icon.offsetWidth);
+        }
+    },
 });

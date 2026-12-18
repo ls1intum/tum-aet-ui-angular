@@ -11,7 +11,7 @@
     background: var(--tumaet-ui-overlay-background);
     color: var(--tumaet-ui-text-color);
     box-shadow: var(--tumaet-ui-shadow-lg);
-    font-size: var(--tumaet-ui-font-size-sm);
+    font-size: var(--tumaet-ui-font-size-base);
     overflow-wrap: anywhere;
 }
 
@@ -32,8 +32,13 @@
     cursor: pointer;
 }
 
-:where([data-tumaet]) [data-slot='menu-content'] [role^='menuitem']:is([data-highlighted], [data-open]) {
-    background: var(--tumaet-ui-highlight-background);
+:where([data-tumaet]) [data-slot='menu-content'] [role^='menuitem']:is([data-highlighted], [data-open]):not([data-disabled]) {
+    background: var(--tumaet-ui-hover-background);
+    color: var(--tumaet-ui-text-hover-color);
+}
+
+:where([data-tumaet]) [data-slot='menu-content'][data-modality='keyboard'] [role^='menuitem'][data-highlighted]:not([data-disabled]) {
+    background: var(--tumaet-ui-highlight-focus-background);
     color: var(--tumaet-ui-highlight-color);
 }
 
@@ -66,6 +71,14 @@
 
 :where([data-tumaet]) [data-slot='menu-item-indicator'][data-unchecked] {
     visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :where([data-tumaet]) [data-slot='menu-content'] [role^='menuitem'] {
+        transition:
+            background-color var(--tumaet-ui-state-duration) ease-out,
+            color var(--tumaet-ui-state-duration) ease-out;
+    }
 }
 
 @media (forced-colors: active) {

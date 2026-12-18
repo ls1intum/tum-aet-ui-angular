@@ -92,6 +92,16 @@ describe('TumAetUiPanelComponent', () => {
         expect(input.value).toBe('Add a counterexample');
     });
 
+    it('restores focus to the trigger when a controlled collapse hides a focused footer action', async () => {
+        const { fixture, host, toggle, panel } = render();
+        panel.querySelector('button')!.focus();
+        host.collapsed.set(true);
+        await fixture.whenStable();
+        expect(document.activeElement).toBe(toggle);
+        expect(panel.hidden).toBe(true);
+        expect(toggle.getAttribute('aria-controls')).toBe(panel.id);
+    });
+
     it('keeps content visible while toggling is unavailable without overwriting the model', async () => {
         const { fixture, root, host, panel } = render();
         host.collapsed.set(true);

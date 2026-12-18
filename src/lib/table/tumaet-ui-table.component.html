@@ -55,7 +55,7 @@
                                     >
                                         <tumaet-ui-icon [path]="helpIcon" />
                                     </button>
-                                    <span *uiTooltipContent class="tumaet:font-normal tumaet:whitespace-normal">{{ headerTooltip | tumAetUiTranslate }}</span>
+                                    <span *uiTooltipContent="{ sideOffset: 10 }" class="tumaet:font-normal tumaet:whitespace-normal">{{ headerTooltip | tumAetUiTranslate }}</span>
                                 </ng-container>
                             }
                         </span>

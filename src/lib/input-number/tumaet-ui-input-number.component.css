@@ -41,9 +41,14 @@
         border: 0;
         background: transparent;
         cursor: pointer;
-        transition:
-            background 0.2s,
-            color 0.2s;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .tumaet-ui-input-number-button {
+            transition:
+                background-color var(--tumaet-ui-state-duration) ease-out,
+                color var(--tumaet-ui-state-duration) ease-out;
+        }
     }
 
     .tumaet-ui-input-number-button:disabled {

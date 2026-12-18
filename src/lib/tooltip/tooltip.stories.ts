@@ -8,7 +8,7 @@ import { AetTooltip } from './index';
  * Explain a control on hover or keyboard focus. Import `AetTooltip` for the
  * [SDK tooltip parts](https://ui-sdk.dev/docs/angular/components/tooltip) and use a `data-tumaet` ancestor for styling.
  * A text button keeps its name and gains a description even before the hint opens.
- * Use a popover for interactive content.
+ * The theme positions the tip using the SDK’s anchor offset. Use a popover for interactive content.
  */
 @Component({
     selector: 'tumaet-ui-tooltip-demo',
@@ -18,7 +18,9 @@ import { AetTooltip } from './index';
     template: `
         <ng-container uiTooltip [delay]="delay()" [closeDelay]="closeDelay()">
             <button type="button" tumAetUiButton uiTooltipTrigger>Export</button>
-            <div *uiTooltipContent="{ side: side(), sideOffset: 6 }">{{ hint() }}</div>
+            <div *uiTooltipContent="{ side: side(), sideOffset: 10 }">
+                {{ hint() }}
+            </div>
         </ng-container>
     `,
 })
@@ -64,7 +66,9 @@ import { AetTooltip } from '@tumaet/ui-angular/tooltip';
     template: \`
         <ng-container uiTooltip [delay]="150" [closeDelay]="100">
             <button type="button" tumAetUiButton uiTooltipTrigger>Export</button>
-            <div *uiTooltipContent="{ side: 'top', sideOffset: 6 }">Downloads the current result as a CSV file</div>
+            <div *uiTooltipContent="{ sideOffset: 10 }">
+                Downloads the current result as a CSV file
+            </div>
         </ng-container>
     \`,
 })
@@ -81,6 +85,7 @@ export const Open = meta.story({
         const trigger = canvas.getByRole('button', { name: 'Export' });
         await userEvent.tab();
         const tooltip = await canvas.findByRole('tooltip', { name: args.hint });
+        await expect(trigger).toHaveFocus();
         await expect(trigger).toHaveAttribute('aria-describedby', tooltip.id);
         await expect(trigger).toHaveAccessibleDescription(args.hint);
     },
@@ -105,6 +110,14 @@ export const Hoverable = meta.story({
         const trigger = canvas.getByRole('button', { name: 'Export' });
         await userEvent.hover(trigger);
         const tooltip = await canvas.findByRole('tooltip', { name: args.hint });
+        await waitFor(async () => {
+            const tip = getComputedStyle(tooltip, '::before');
+            const bubble = tooltip.getBoundingClientRect();
+            const anchor = trigger.getBoundingClientRect();
+            await expect(tip.content).not.toBe('none');
+            await expect(tip[tooltip.dataset['side'] === 'top' ? 'bottom' : 'top']).toBe('0px');
+            await expect(Math.abs(bubble.left + parseFloat(tip.left) - (anchor.left + anchor.width / 2))).toBeLessThan(1);
+        });
         await userEvent.hover(tooltip);
         await waitFor(() => expect(tooltip).toBeVisible());
         // Move clear of both the hint and the pointer path back to its trigger.

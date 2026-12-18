@@ -2,13 +2,14 @@
 [data-theme='light'] {
     color-scheme: light;
 
-    --tumaet-ui-panel-enter-duration: 160ms;
+    --tumaet-ui-state-duration: 120ms;
+    --tumaet-ui-panel-enter-duration: 180ms;
     --tumaet-ui-progress-bar-transition-duration: 1s;
     --tumaet-ui-spacing: 0.25rem;
     --tumaet-ui-splitter-divider-size: 6px;
     --tumaet-ui-dialog-inset: calc(5 * var(--tumaet-ui-spacing));
     --tumaet-ui-accordion-header-padding: calc(var(--tumaet-ui-spacing) * 3) calc(var(--tumaet-ui-spacing) * 4);
-    --tumaet-ui-accordion-content-padding: 0 calc(var(--tumaet-ui-spacing) * 4) calc(var(--tumaet-ui-spacing) * 4);
+    --tumaet-ui-accordion-content-padding: calc(var(--tumaet-ui-spacing) * 3) calc(var(--tumaet-ui-spacing) * 4) calc(var(--tumaet-ui-spacing) * 4);
     --tumaet-ui-accordion-icon-size: var(--tumaet-ui-font-size-sm);
     --tumaet-ui-menu-group-label-padding: calc(var(--tumaet-ui-spacing) * 2) calc(var(--tumaet-ui-spacing) * 3);
     --tumaet-ui-menu-group-label-font-size: var(--tumaet-ui-font-size-sm);
@@ -81,10 +82,10 @@
     --tumaet-ui-button-secondary-contrast: var(--tumaet-ui-text-color);
     --tumaet-ui-button-secondary-foreground: var(--tumaet-ui-text-color);
     --tumaet-ui-button-success-background: var(--tumaet-ui-state-success);
-    --tumaet-ui-button-success-contrast: var(--tumaet-ui-state-success-contrast);
+    --tumaet-ui-button-success-contrast: #06100b;
     --tumaet-ui-button-success-foreground: var(--tumaet-ui-state-success-foreground);
     --tumaet-ui-button-info-background: var(--tumaet-ui-state-info);
-    --tumaet-ui-button-info-contrast: var(--tumaet-ui-state-info-contrast);
+    --tumaet-ui-button-info-contrast: #061014;
     --tumaet-ui-button-info-foreground: var(--tumaet-ui-state-info-foreground);
     --tumaet-ui-button-warn-background: var(--tumaet-ui-state-warning);
     --tumaet-ui-button-warn-contrast: var(--tumaet-ui-state-warning-contrast);
@@ -96,9 +97,11 @@
     --tumaet-ui-button-contrast-contrast: var(--tumaet-ui-contrast-color);
     --tumaet-ui-button-contrast-foreground: var(--tumaet-ui-contrast-background);
     --tumaet-ui-button-secondary-border: var(--tumaet-ui-border-color);
+    --tumaet-ui-button-filled-hover-overlay: rgb(0 0 0 / 0.09);
+    --tumaet-ui-button-filled-active-overlay: rgb(0 0 0 / 0.15);
     --tumaet-ui-button-focus-color: var(--tumaet-ui-focus-color);
-    --tumaet-ui-button-hover-overlay: rgb(51 65 85 / 0.05);
-    --tumaet-ui-button-active-overlay: rgb(51 65 85 / 0.08);
+    --tumaet-ui-button-hover-overlay: rgb(51 65 85 / 0.08);
+    --tumaet-ui-button-active-overlay: rgb(51 65 85 / 0.14);
 }
 
 [data-theme='dark'] {
@@ -169,6 +172,6 @@
     --tumaet-ui-button-contrast-foreground: var(--tumaet-ui-contrast-background);
     --tumaet-ui-button-secondary-border: var(--tumaet-ui-border-color);
     --tumaet-ui-button-focus-color: var(--tumaet-ui-focus-color);
-    --tumaet-ui-button-hover-overlay: rgb(255 255 255 / 0.05);
-    --tumaet-ui-button-active-overlay: rgb(255 255 255 / 0.08);
+    --tumaet-ui-button-hover-overlay: rgb(255 255 255 / 0.08);
+    --tumaet-ui-button-active-overlay: rgb(255 255 255 / 0.13);
 }

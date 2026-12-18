@@ -129,21 +129,46 @@ test('keeps selected dates visually selected on hover', async ({ page }) => {
     await expect(selectedDay).toHaveCSS('background-color', selectedBackground);
 });
 
-test('centers the time selector and commits typed values', async ({ page }) => {
+test('keeps focus visible when Tab wraps in a short calendar popover', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('./iframe.html?id=forms-date-picker--default&viewMode=story');
     await page.getByRole('button', { name: 'Open calendar' }).click();
     const dialog = page.getByRole('dialog');
-    const time = dialog.getByRole('group', { name: 'Time' });
-    const hour = dialog.getByRole('textbox', { name: 'Hour' });
-    const minute = dialog.getByRole('textbox', { name: 'Minute' });
-    const dialogBox = (await dialog.boundingBox())!;
-    const timeBox = (await time.boundingBox())!;
+    await expect(dialog.getByRole('gridcell', { selected: true })).toBeFocused();
+    for (const control of [
+        dialog.getByRole('textbox', { name: 'Hour' }),
+        dialog.getByRole('textbox', { name: 'Minute' }),
+        dialog.getByRole('button', { name: 'Now' }),
+        dialog.getByRole('button', { name: 'Done' }),
+        dialog.getByRole('button', { name: /Previous month/ }),
+    ]) {
+        await page.keyboard.press('Tab');
+        await expect(control).toBeFocused();
+        await expect(control).toBeInViewport({ ratio: 1 });
+    }
+});
 
-    expect(timeBox.x + timeBox.width / 2).toBeCloseTo(dialogBox.x + dialogBox.width / 2, 0);
-    await hour.fill('12');
-    await minute.fill('34');
-    await minute.press('Tab');
-    await expect(page.getByRole('combobox', { name: 'Deadline' })).toHaveValue('13.06.2026 12:34');
+test.describe('Date Picker on a small touch screen', () => {
+    test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
+
+    test('keeps time editing and Done reachable together', async ({ page }) => {
+        await page.goto('./iframe.html?id=forms-date-picker--default&viewMode=story');
+        await page.getByRole('button', { name: 'Open calendar' }).click();
+        const dialog = page.getByRole('dialog');
+        const time = dialog.getByRole('group', { name: 'Time' });
+        const hour = dialog.getByRole('textbox', { name: 'Hour' });
+        const minute = dialog.getByRole('textbox', { name: 'Minute' });
+        const done = dialog.getByRole('button', { name: 'Done' });
+        await expect(dialog).toHaveAttribute('data-presentation', 'sheet');
+        await expect(time).toBeInViewport({ ratio: 1 });
+        await expect(done).toBeInViewport({ ratio: 1 });
+        expect(await dialog.evaluate((panel) => panel.scrollWidth <= panel.clientWidth)).toBe(true);
+        await hour.fill('12');
+        await minute.fill('34');
+        await done.click();
+        await expect(dialog).toBeHidden();
+        await expect(page.getByRole('combobox', { name: 'Deadline' })).toHaveValue('13.06.2026 12:34');
+    });
 });
 
 test('renders the initial radio selection in AutoDocs', async ({ page }) => {
@@ -167,7 +192,10 @@ test('preserves component transitions in AutoDocs', async ({ page }) => {
     const handle = page.locator('.tumaet-ui-toggle-switch-handle').first();
 
     await expect(handle).toHaveCSS('transition-property', /inset-inline-start/);
-    await expect(handle).toHaveCSS('transition-duration', /0\.2s/);
+    const duration = await handle.evaluate((element) => getComputedStyle(element).transitionDuration);
+    expect(Number.parseFloat(duration)).toBeGreaterThan(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(handle).toHaveCSS('transition-duration', '0s');
     await toggle.click();
     await expect(toggle).toBeChecked();
 });

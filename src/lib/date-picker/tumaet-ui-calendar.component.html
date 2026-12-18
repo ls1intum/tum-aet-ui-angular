@@ -12,13 +12,13 @@
     weekdayFormat="short"
     fixedWeeks
     showOutsideDays
-    class="tumaet:w-72 tumaet:select-none"
+    class="tumaet:select-none"
 >
-    <div class="tumaet:mb-2 tumaet:flex tumaet:items-center tumaet:justify-between">
+    <div class="tumaet:mb-1 tumaet:flex tumaet:items-center tumaet:justify-between tumaet:text-center">
         <button
             uiCalendarPrevious
             type="button"
-            class="tumaet:appearance-none tumaet:rounded tumaet:border-0 tumaet:bg-transparent tumaet:p-1 tumaet:text-text tumaet:hover:bg-hover-background tumaet:rtl:rotate-180"
+            class="tumaet:flex tumaet:size-8 tumaet:shrink-0 tumaet:cursor-pointer tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:rounded-md tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-text tumaet:enabled:hover:bg-hover-background tumaet:disabled:cursor-not-allowed tumaet:disabled:text-disabled tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus tumaet:rtl:rotate-180"
             [disabled]="disabled()"
             [attr.aria-label]="previousMonthLabel()"
         >
@@ -28,7 +28,7 @@
         <button
             uiCalendarNext
             type="button"
-            class="tumaet:appearance-none tumaet:rounded tumaet:border-0 tumaet:bg-transparent tumaet:p-1 tumaet:text-text tumaet:hover:bg-hover-background tumaet:rtl:rotate-180"
+            class="tumaet:flex tumaet:size-8 tumaet:shrink-0 tumaet:cursor-pointer tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:rounded-md tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-text tumaet:enabled:hover:bg-hover-background tumaet:disabled:cursor-not-allowed tumaet:disabled:text-disabled tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus tumaet:rtl:rotate-180"
             [disabled]="disabled()"
             [attr.aria-label]="nextMonthLabel()"
         >
@@ -38,7 +38,7 @@
     <table uiCalendarGrid class="tumaet:w-full tumaet:table-fixed tumaet:border-separate tumaet:border-spacing-1 tumaet:text-center tumaet:text-sm">
         <thead uiCalendarWeekdays>
             <ng-template let-index>
-                <th uiCalendarWeekday [index]="index" class="tumaet:font-medium tumaet:text-muted"></th>
+                <th uiCalendarWeekday [index]="index" class="tumaet:p-0 tumaet:font-medium tumaet:text-muted"></th>
             </ng-template>
         </thead>
         <tbody uiCalendarWeeks>
@@ -47,7 +47,7 @@
                     uiCalendarDay
                     [value]="cell.date"
                     [attr.data-date]="cell.date"
-                    class="tumaet:h-8 tumaet:cursor-pointer tumaet:rounded-full tumaet:text-text tumaet:data-outside:text-muted tumaet:not-data-selected:not-data-disabled:hover:bg-hover-background tumaet:data-selected:bg-primary tumaet:data-selected:text-primary-contrast tumaet:data-today:ring-1 tumaet:data-today:ring-primary tumaet:data-disabled:cursor-not-allowed tumaet:not-data-selected:data-disabled:text-disabled tumaet:data-unavailable:line-through tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus"
+                    class="tumaet:h-8 tumaet:cursor-pointer tumaet:p-0 tumaet:tabular-nums tumaet:rounded-full tumaet:text-text tumaet:data-outside:text-muted tumaet:not-data-selected:not-data-disabled:hover:bg-hover-background tumaet:data-selected:bg-primary tumaet:data-selected:text-primary-contrast tumaet:data-today:ring-1 tumaet:data-today:ring-primary tumaet:data-disabled:cursor-not-allowed tumaet:not-data-selected:data-disabled:text-disabled tumaet:data-unavailable:line-through tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus"
                 ></td>
             </ng-template>
         </tbody>

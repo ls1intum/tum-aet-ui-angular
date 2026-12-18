@@ -7,6 +7,7 @@
     </div>
     <div
         uiCollapsiblePanel
+        keepMounted
         [attr.role]="toggleable() && header().trim() ? 'region' : null"
         [attr.aria-labelledby]="toggleable() && header().trim() ? headerId : null"
         [attr.inert]="isCollapsed() ? '' : null"

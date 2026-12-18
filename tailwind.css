@@ -119,6 +119,26 @@
         line-height: var(--tumaet-ui-line-height-base);
     }
 
+    /* The SDK reports the actual origin after collision handling. Sheets and instant hints skip this motion. */
+    @media (prefers-reduced-motion: no-preference) {
+        :where([data-tumaet])
+            :is(
+                [data-slot='menu-content'][data-presentation='popover'],
+                [data-slot='popover-content'][data-presentation='popover'],
+                [data-slot='tooltip-content']:not([data-instant])
+            ) {
+            transform-origin: var(--transform-origin, center);
+            transition:
+                opacity var(--tumaet-ui-state-duration) ease-out,
+                scale var(--tumaet-ui-panel-enter-duration) ease-out;
+
+            &:is([data-starting-style], [data-ending-style]) {
+                opacity: 0;
+                scale: 0.98;
+            }
+        }
+    }
+
     .tumaet-ui-btn {
         position: relative;
         appearance: none;
@@ -128,8 +148,22 @@
         border-radius: var(--tumaet-ui-radius-md);
     }
 
-    .tumaet-ui-btn:hover:not(:disabled):not([aria-disabled='true']) {
-        box-shadow: inset 0 0 0 999px var(--tumaet-ui-button-hover-overlay);
+    /* Darken saturated fills in both themes. Neutral buttons follow the surrounding surface. */
+    .tumaet-ui-btn-filled {
+        --tumaet-ui-button-hover-overlay: var(--tumaet-ui-button-filled-hover-overlay);
+        --tumaet-ui-button-active-overlay: var(--tumaet-ui-button-filled-active-overlay);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .tumaet-ui-btn {
+            transition: box-shadow var(--tumaet-ui-state-duration) ease-out;
+        }
+    }
+
+    @media (hover: hover) {
+        .tumaet-ui-btn:hover:not(:disabled):not([aria-disabled='true']) {
+            box-shadow: inset 0 0 0 999px var(--tumaet-ui-button-hover-overlay);
+        }
     }
 
     .tumaet-ui-btn:active:not(:disabled):not([aria-disabled='true']) {
@@ -149,7 +183,6 @@
         cursor: default;
     }
 
-    /* Shared with the component's scoped rule so native `[tumAetUiButton]` hosts can be rounded too. */
     .tumaet-ui-btn.tumaet-ui-btn-rounded {
         border-radius: 9999px;
     }
@@ -253,7 +286,6 @@
     .tumaet-ui-empty-state-documentation a {
         color: var(--tumaet-ui-accent-color);
         text-decoration: underline;
-        transition: color 0.15s ease;
     }
 
     .tumaet-ui-empty-state-documentation a:focus-visible {
@@ -269,9 +301,9 @@
         content: ' ↗';
     }
 
-    @media (prefers-reduced-motion: reduce) {
+    @media (prefers-reduced-motion: no-preference) {
         .tumaet-ui-empty-state-documentation a {
-            transition: none;
+            transition: color var(--tumaet-ui-state-duration) ease-out;
         }
     }
 }

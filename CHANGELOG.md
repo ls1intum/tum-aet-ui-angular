@@ -21,6 +21,15 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
   Use `AetDialog` or `AetSelect` for direct composition.
 - Provide an `ariaLabel` for Progress Bar. Fixed Select Button choices use radio semantics.
   Multi Select renders its summary in a button. Keep interactive elements outside that summary.
+- Mark a leading Button icon with `tumAetUiIcon` to keep its label visible during loading. Icon-only buttons match
+  text button heights. Filled actions have distinct hover and pressed colors in both themes.
+- Select and Multi Select remove the gap above results. Select Button fills the selected segment.
+  The paginator shows the page-size label when space permits and keeps the native selector.
+- Date Picker opens as a sheet on small touch screens. Use Alt+Down to open the picker and Tab to move
+  from hours to minutes.
+- Tabs, Accordion and Panel animate selection and expansion with reduced-motion support. Menus prefer the
+  leading edge below the trigger. Tooltips point at the trigger using the SDK anchor offset.
+  Confirmation dialogs use a compact width capped at 28rem.
 - Tab dismisses a select list without accepting the highlight. Typing on a closed trigger selects a match.
   Autocomplete infers its item type from suggestions, accepts `itemToValue` for stable keys and cancels pending searches
   on dismissal. Use the same item type when passing an Autocomplete instance to a method.

@@ -7,16 +7,7 @@ import dayjs from 'dayjs/esm';
 import { TumAetUiIconComponent, calendarIcon, chevronDownIcon, chevronUpIcon, clockIcon, closeIcon, timeZoneIcon } from '../internal/icon';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiCalendarComponent } from './tumaet-ui-calendar.component';
-import {
-    TIME_REGEX,
-    combineDateAndTime,
-    formatDisplay,
-    isDayOutsideRange,
-    matchesDisplayFormat,
-    normalizeDisplayText,
-    parseDisplay,
-    valuesEqual,
-} from './tumaet-ui-date-picker.util';
+import { combineDateAndTime, formatDisplay, isDayOutsideRange, matchesDisplayFormat, normalizeDisplayText, parseDisplay, valuesEqual } from './tumaet-ui-date-picker.util';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 import type { TumAetUiInputSize } from '../input/tumaet-ui-input.variants';
 
@@ -30,7 +21,13 @@ const INPUT_SIZE: Record<TumAetUiInputSize, string> = {
     small: 'tumaet:text-sm tumaet:py-1.5 tumaet:ps-2.5 tumaet:pe-16',
     large: 'tumaet:text-lg tumaet:py-2.5 tumaet:ps-3.5 tumaet:pe-17',
 };
-const INPUT_SIZE_NORMAL = 'tumaet:py-2 tumaet:ps-3 tumaet:pe-17';
+const INPUT_SIZE_NORMAL = 'tumaet:text-base tumaet:py-2 tumaet:ps-3 tumaet:pe-17';
+
+const TIME_PARTS = [
+    { unit: 'hour', digits: 'HH', limit: 24, label: 'tumAetUi.datePicker.hour', up: 'tumAetUi.datePicker.incrementHour', down: 'tumAetUi.datePicker.decrementHour' },
+    { unit: 'minute', digits: 'mm', limit: 60, label: 'tumAetUi.datePicker.minute', up: 'tumAetUi.datePicker.incrementMinute', down: 'tumAetUi.datePicker.decrementMinute' },
+] as const;
+type TimePart = (typeof TIME_PARTS)[number];
 
 /**
  * Let users type a date and time or pick them in an accessible calendar dialog. Set `dateOnly` or `timeOnly`
@@ -38,7 +35,11 @@ const INPUT_SIZE_NORMAL = 'tumaet:py-2 tumaet:ps-3 tumaet:pe-17';
  *
  * The [SDK Calendar](https://ui-sdk.dev/docs/angular/components/calendar) handles grid focus and selection.
  * A modal [SDK Popover](https://ui-sdk.dev/docs/angular/components/popover) keeps the calendar open for time edits.
+ * On small touch screens it opens as a sheet.
  * The field uses fixed date and time formats and keeps Dayjs values. Calendar labels follow the translator locale.
+ *
+ * In the time controls, type a replacement hour or minute and press Tab or Enter to apply it.
+ * Up and Down step the focused part, wrapping within the same day.
  *
  * Bind `[(value)]` directly or use `[formField]` with signal forms. The picker has no `ControlValueAccessor`,
  * so it does not support `ngModel` or reactive form directives.
@@ -57,6 +58,7 @@ const INPUT_SIZE_NORMAL = 'tumaet:py-2 tumaet:ps-3 tumaet:pe-17';
         '[class.tumaet-ui-date-picker--time-only]': 'timeOnly()',
         '[class.tumaet-ui-date-picker--inline]': 'inline()',
         '[class.tumaet-ui-date-picker--small]': "size() === 'small'",
+        '[class.tumaet-ui-date-picker--large]': "size() === 'large'",
     },
     imports: [
         Popover,
@@ -172,12 +174,10 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
     });
     protected readonly popup = createPopoverController();
     protected readonly isOpen = signal(false);
-    protected readonly initialFocus = computed(() => (this.timeOnly() ? '[data-hour]' : '[role="gridcell"][tabindex="0"]'));
+    protected readonly initialFocus = computed(() => (this.timeOnly() ? '[data-time-part="hour"]' : '[role="gridcell"][tabindex="0"]'));
     protected readonly showNow = computed(() => !this.hideNow() && !this.dateOnly() && !this.timeOnly());
     protected readonly nowAllowed = signal(true);
     protected readonly activeMonth = linkedSignal(() => this.openingMonth());
-    // Kept in step with the value so the inline steppers show it without a dialog ever opening.
-    protected readonly timeText = linkedSignal(() => this.value()?.format('HH:mm') ?? '');
     protected readonly inputText = linkedSignal(() => this.valueKey());
 
     protected readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
@@ -210,10 +210,12 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         this.dateOnly() ? 'tumAetUi.datePicker.open' : this.timeOnly() ? 'tumAetUi.datePicker.openTime' : 'tumAetUi.datePicker.open',
     );
     protected readonly showClear = computed(() => !!this.inputText());
-    // Empty, not '00', until a real time is committed - otherwise an unset required field reads as midnight, and
-    // a user who wants midnight cannot commit it without first changing the shown value and changing it back.
-    protected readonly displayHour = computed(() => (TIME_REGEX.test(this.timeText()) ? this.timeText().split(':')[0] : ''));
-    protected readonly displayMinute = computed(() => (TIME_REGEX.test(this.timeText()) ? this.timeText().split(':')[1] : ''));
+    protected readonly timeParts = TIME_PARTS;
+    // Keep an unset time distinct from midnight, including when a user types just one part.
+    protected readonly time = computed(() => {
+        const value = this.value();
+        return value?.isValid() ? { hour: value.format('HH'), minute: value.format('mm') } : { hour: '', minute: '' };
+    });
 
     constructor() {
         effect(() => this.inputValidityChange.emit(this.isInputValid()));
@@ -281,75 +283,30 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         }
         this.touch.emit();
     }
-    protected stepHour(delta: number): void {
-        const { hour, minute } = this.currentTimeParts();
-        this.commitTime((hour + delta + 24) % 24, minute);
-    }
 
-    protected stepMinute(delta: number): void {
-        const { hour, minute } = this.currentTimeParts();
-        this.commitTime(hour, (minute + delta + 60) % 60);
-    }
-
-    protected onHourInput(input: HTMLInputElement): void {
-        const parsed = this.parseTimePart(input.value, 23);
-        if (parsed === undefined) {
-            input.value = this.displayHour();
-            return;
-        }
-        this.commitTime(parsed, this.currentTimeParts().minute);
-        input.value = this.displayHour();
-    }
-
-    protected onMinuteInput(input: HTMLInputElement): void {
-        const parsed = this.parseTimePart(input.value, 59);
-        if (parsed === undefined) {
-            input.value = this.displayMinute();
-            return;
-        }
-        this.commitTime(this.currentTimeParts().hour, parsed);
-        input.value = this.displayMinute();
-    }
-
-    protected onTimeKeydown(event: KeyboardEvent, input: HTMLInputElement, field: 'hour' | 'minute'): void {
-        const delta = event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0;
-        if (delta === 0) {
+    protected onTimeKeydown(event: KeyboardEvent, field: HTMLInputElement, part: TimePart): void {
+        if (event.isComposing || !['ArrowUp', 'ArrowDown', 'Enter'].includes(event.key)) {
             return;
         }
         event.preventDefault();
-        const { hour, minute } = this.currentTimeParts();
-        if (field === 'hour') {
-            const base = this.parseTimePart(input.value, 23) ?? hour;
-            this.commitTime((base + delta + 24) % 24, minute);
-            input.value = this.displayHour();
-        } else {
-            const base = this.parseTimePart(input.value, 59) ?? minute;
-            this.commitTime(hour, (base + delta + 60) % 60);
-            input.value = this.displayMinute();
-        }
+        this.editTime(field, part, event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0);
     }
 
-    private currentTimeParts(): { hour: number; minute: number } {
-        const text = this.timeText();
-        if (!TIME_REGEX.test(text)) {
-            return { hour: 0, minute: 0 };
+    protected editTime(field: HTMLInputElement, part: TimePart, step = 0): void {
+        const raw = field.value.trim();
+        const parsed = /^\d{1,2}$/.test(raw) ? Number(raw) : NaN;
+        const valid = parsed < part.limit;
+        if (!this.disabled() && (valid || step !== 0)) {
+            const base = this.value() ?? dayjs().startOf('day');
+            const start = valid ? parsed : base.get(part.unit);
+            const next = (start + step + part.limit) % part.limit;
+            this.commit(base.set(part.unit, next).startOf('minute'));
         }
-        const [hour, minute] = text.split(':').map(Number);
-        return { hour, minute };
-    }
-
-    private parseTimePart(raw: string, max: number): number | undefined {
-        const trimmed = raw.trim();
-        if (!/^\d{1,2}$/.test(trimmed)) {
-            return undefined;
+        // Angular won't rewrite an unchanged binding after an invalid edit or a single digit like "8" for "08".
+        field.value = this.time()[part.unit];
+        if (field.matches(':focus')) {
+            field.select();
         }
-        const value = Number(trimmed);
-        return value <= max ? value : undefined;
-    }
-    private commitTime(hour: number, minute: number): void {
-        this.timeText.set(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
-        const base = this.value() ?? dayjs().startOf('day');
-        this.commit(base.hour(hour).minute(minute).second(0).millisecond(0));
     }
 
     protected onDaySelect(day: dayjs.Dayjs): void {
@@ -390,6 +347,13 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         }
     }
 
+    // The SDK wraps Tab with preventScroll. Reveal the focused control in a short, scrollable popover.
+    protected revealFocus({ currentTarget, target }: FocusEvent): void {
+        if (currentTarget instanceof HTMLElement && currentTarget.scrollHeight > currentTarget.clientHeight && target instanceof HTMLElement) {
+            target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+    }
+
     protected onOpenChange(open: boolean): void {
         if (open) {
             this.activeMonth.set(this.openingMonth());
@@ -427,7 +391,6 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
     replaceValue(next: dayjs.Dayjs | undefined): void {
         this.isInputValid.set(true);
         this.inputText.set(next ? formatDisplay(next, this.timeOnly(), this.dateOnly()) : '');
-        this.timeText.set(next?.format('HH:mm') ?? '');
         this.value.set(next);
     }
 
@@ -437,7 +400,6 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
             this.inputText.set(formatDisplay(next, this.timeOnly(), this.dateOnly()));
             return;
         }
-        this.timeText.set(next.format('HH:mm'));
         this.value.set(next);
     }
 }

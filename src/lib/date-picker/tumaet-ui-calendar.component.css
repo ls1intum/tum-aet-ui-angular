@@ -1,0 +1,21 @@
+@layer tumaet-ui {
+    :host {
+        container-type: inline-size;
+    }
+
+    /* Leave room for short weekday names when the grid narrows with the popover. */
+    @container (max-width: 16rem) {
+        th {
+            font-size: var(--tumaet-ui-font-size-xs);
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        button,
+        td {
+            transition:
+                background-color var(--tumaet-ui-state-duration) ease-out,
+                color var(--tumaet-ui-state-duration) ease-out;
+        }
+    }
+}

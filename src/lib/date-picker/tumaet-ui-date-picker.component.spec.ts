@@ -518,6 +518,48 @@ describe('TumAetUiDatePickerComponent', () => {
         expect(timeField('Minute').value).toBe('05');
     });
 
+    it('applies a single digit on Enter once and preserves sub-minute precision on a no-op', () => {
+        const original = dayjs('2026-06-13T08:30:45.123');
+        fixture.componentRef.setInput('value', original);
+        fixture.detectChanges();
+        const changed = vi.fn();
+        component.value.subscribe(changed);
+        openPanel();
+        const hour = timeField('Hour');
+        hour.value = '8';
+        hour.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        expect(component.value()).toBe(original);
+        expect(changed).not.toHaveBeenCalled();
+        expect(hour.value).toBe('08');
+
+        hour.value = '9';
+        const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+        hour.dispatchEvent(enter);
+        expect(enter.defaultPrevented).toBe(true);
+        expect(hour.value).toBe('09');
+        expect(component.value()?.format('DD.MM.YYYY HH:mm:ss.SSS')).toBe('13.06.2026 09:30:00.000');
+        hour.dispatchEvent(new Event('change'));
+        expect(changed).toHaveBeenCalledOnce();
+    });
+
+    it('restores invalid time parts without changing the last valid value', () => {
+        const original = dayjs('2026-06-13T08:30:45.123');
+        fixture.componentRef.setInput('value', original);
+        fixture.detectChanges();
+        openPanel();
+        const hour = timeField('Hour');
+        const minute = timeField('Minute');
+        hour.value = '24';
+        hour.dispatchEvent(new Event('change'));
+        expect(hour.value).toBe('08');
+        for (const raw of ['60', 'x', '']) {
+            minute.value = raw;
+            minute.dispatchEvent(new Event('change'));
+            expect(minute.value).toBe('30');
+        }
+        expect(component.value()).toBe(original);
+    });
+
     it('wraps spinner steps without changing the day', () => {
         fixture.componentRef.setInput('value', dayjs('2026-06-13T23:00'));
         fixture.detectChanges();
@@ -639,7 +681,7 @@ describe('TumAetUiDatePickerComponent', () => {
 
             const addon = hostFixture.debugElement.query(By.css('[data-testid="label-addon"]')).nativeElement as HTMLElement;
             const label = hostFixture.debugElement.query(By.css('label')).nativeElement as HTMLLabelElement;
-            const zone = hostFixture.debugElement.query(By.css('[role="img"][tabindex="0"]')).nativeElement as HTMLElement;
+            const zone = hostFixture.debugElement.query(By.css('button[uiTooltipTrigger]')).nativeElement as HTMLElement;
             expect(addon.parentElement).toBe(label.parentElement);
             expect(label.nextElementSibling).toBe(addon);
             expect(addon.nextElementSibling).toBe(zone);
@@ -655,17 +697,18 @@ describe('TumAetUiDatePickerComponent', () => {
     });
 
     it('renders the timezone warning by default and hides it when disabled', () => {
-        expect(fixture.debugElement.query(By.css('[role="img"][tabindex="0"]'))).not.toBeNull();
+        expect(fixture.debugElement.query(By.css('button[uiTooltipTrigger]'))).not.toBeNull();
         fixture.componentRef.setInput('shouldDisplayTimeZoneWarning', false);
         fixture.detectChanges();
-        expect(fixture.debugElement.query(By.css('[role="img"][tabindex="0"]'))).toBeNull();
+        expect(fixture.debugElement.query(By.css('button[uiTooltipTrigger]'))).toBeNull();
     });
 
     it('exposes the timezone warning to keyboard and screen-reader users', () => {
-        const warning = fixture.debugElement.query(By.css('[role="img"][tabindex="0"]')).nativeElement as HTMLElement;
-        expect(warning.getAttribute('tabindex')).toBe('0');
-        expect(warning.getAttribute('role')).toBe('img');
-        expect(warning.getAttribute('aria-label')).toBeTruthy();
+        const warning = fixture.debugElement.query(By.css('button[uiTooltipTrigger]')).nativeElement as HTMLElement;
+        expect(warning.tabIndex).toBe(0);
+        expect(warning.getAttribute('type')).toBe('button');
+        const label = document.getElementById(warning.getAttribute('aria-labelledby')!);
+        expect(label?.textContent).toContain(Intl.DateTimeFormat().resolvedOptions().timeZone);
     });
 
     describe('inline calendar', () => {
@@ -804,6 +847,26 @@ describe('TumAetUiDatePickerComponent', () => {
             expect(component.value()).toBeUndefined();
             expect(hour().value).toBe('');
             expect(minute().value).toBe('');
+        });
+
+        it('allows midnight as the first entry and disables both the fields and their buttons', () => {
+            hour().value = '0';
+            hour().dispatchEvent(new Event('change'));
+            fixture.detectChanges();
+            expect(component.value()?.format('DD.MM.YYYY HH:mm')).toBe('15.07.2026 00:00');
+            expect(minute().value).toBe('00');
+
+            fixture.componentRef.setInput('disabled', true);
+            fixture.detectChanges();
+            expect(hour().disabled).toBe(true);
+            expect(minute().disabled).toBe(true);
+            for (const button of fixture.debugElement.queryAll(By.css('button'))) {
+                expect(button.nativeElement.disabled).toBe(true);
+            }
+            minute().value = '15';
+            minute().dispatchEvent(new Event('change'));
+            expect(minute().value).toBe('00');
+            expect(component.value()?.format('HH:mm')).toBe('00:00');
         });
 
         it('reflects an external value in the steppers', () => {

@@ -50,11 +50,11 @@
 
     @media (prefers-reduced-motion: no-preference) {
         [data-slot='switch'] {
-            transition: background-color 0.2s;
+            transition: background-color var(--tumaet-ui-state-duration) ease-out;
         }
 
         [data-slot='switch-thumb'] {
-            transition: inset-inline-start 0.2s;
+            transition: inset-inline-start var(--tumaet-ui-panel-enter-duration) ease-out;
         }
     }
 

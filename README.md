@@ -42,6 +42,10 @@ existing global styles. Keep your application's current stylesheet path:
 Set `<body data-tumaet>` in `src/index.html` to apply the AET theme to SDK parts, including dialogs.
 The stylesheet includes the SDK structural layer. Built-in controls need no Tailwind setup or icon registration.
 
+Put global transitions in the `base` layer. An unlayered rule such as `* { transition: background 0.2s }` overrides
+the opening and closing motion of SDK parts. If your application needs that rule, exclude
+`:where([data-tumaet] [data-slot])` from its selector.
+
 For a minimal standalone application, use this `src/main.ts` with `<app-root></app-root>` in
 `src/index.html`:
 
@@ -145,6 +149,8 @@ Foundations:
 - elevation: `--tumaet-ui-shadow-{xs,sm,md,lg,xl}`;
 - focus: `--tumaet-ui-focus-color`;
 - resizable panel divider: `--tumaet-ui-splitter-divider-size` (defaults to `6px`);
+- color and opacity changes use `--tumaet-ui-state-duration` (120ms). Panels and indicators use
+  `--tumaet-ui-panel-enter-duration` (180ms). Both respect reduced motion;
 - progress bar: `--tumaet-ui-progress-bar-transition-duration` (defaults to `1s`);
 - accordion panel: `--tumaet-ui-accordion-header-padding`, `--tumaet-ui-accordion-content-padding`,
   `--tumaet-ui-accordion-icon-size`, and `--tumaet-ui-accordion-icon-color`;
@@ -167,9 +173,10 @@ Colors:
   `--tumaet-ui-state-*-contrast` and `--tumaet-ui-state-*-foreground`;
 - button-only palette: `--tumaet-ui-button-{primary,secondary,success,info,warn,danger,contrast}-background`,
   `-contrast`, and `-foreground`, plus `--tumaet-ui-button-secondary-border`,
-  `--tumaet-ui-button-focus-color`, `--tumaet-ui-button-hover-overlay`, and
-  `--tumaet-ui-button-active-overlay`; most default to semantic aliases and can be overridden
-  independently of status messages/tags;
+  `--tumaet-ui-button-focus-color`, `--tumaet-ui-button-hover-overlay` and
+  `--tumaet-ui-button-active-overlay`. Solid buttons except secondary use
+  `--tumaet-ui-button-filled-hover-overlay` and `--tumaet-ui-button-filled-active-overlay`.
+  These tokens can be overridden independently of status messages and tags;
 - specialized roles: `--tumaet-ui-contrast-background`, `--tumaet-ui-contrast-color`,
   `--tumaet-ui-table-striped-background`, `--tumaet-ui-table-header-background`,
   `--tumaet-ui-table-header-hover-background`, `--tumaet-ui-tooltip-background`,
@@ -201,10 +208,11 @@ classes style the host element. Use component inputs and theme tokens to customi
 
 Built-in marks use inline SVG and inherit the control's color. No icon library is required.
 Project your own SVG or icon component into a button. Give an icon-only button an accessible name with `ariaLabel`.
+Mark a leading icon with `tumAetUiIcon` to replace it with a spinner while the label stays visible.
 
 ```html
 <tumaet-ui-button>
-    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <svg tumAetUiIcon aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M12 3v18M3 12h18" />
     </svg>
     Add exercise

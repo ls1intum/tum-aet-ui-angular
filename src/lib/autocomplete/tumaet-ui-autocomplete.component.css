@@ -15,8 +15,24 @@
         font: var(--tumaet-ui-font-size-base) / var(--tumaet-ui-line-height-base) var(--tumaet-ui-font-family);
     }
 
-    .tumaet-ui-autocomplete-container:hover {
-        border-color: var(--tumaet-ui-control-border-hover-color);
+    @media (hover: hover) {
+        .tumaet-ui-autocomplete-container:hover {
+            border-color: var(--tumaet-ui-control-border-hover-color);
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .tumaet-ui-autocomplete-container {
+            transition: border-color var(--tumaet-ui-state-duration) ease-out;
+        }
+
+        [data-slot='combobox-content'][data-open] {
+            transition: opacity var(--tumaet-ui-state-duration) ease-out;
+        }
+
+        [data-slot='combobox-content'][data-starting-style] {
+            opacity: 0;
+        }
     }
 
     .tumaet-ui-autocomplete-container:focus-within {

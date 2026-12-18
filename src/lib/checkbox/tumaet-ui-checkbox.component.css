@@ -66,8 +66,8 @@
     @media (prefers-reduced-motion: no-preference) {
         .tumaet-ui-checkbox-box {
             transition:
-                background-color 0.15s,
-                border-color 0.15s;
+                background-color var(--tumaet-ui-state-duration) ease-out,
+                border-color var(--tumaet-ui-state-duration) ease-out;
         }
     }
 

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
-import { moduleMetadata } from '@storybook/angular-vite';
+import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular-vite';
 import { expect, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button';
@@ -7,8 +7,8 @@ import { AetMenu } from './index';
 
 /**
  * Offer course commands and links in one keyboard-navigable list. Import `AetMenu` for the
- * [SDK menu parts](https://ui-sdk.dev/docs/angular/components/menu) and use a `data-tumaet` ancestor for styling. Set the preferred side and
- * alignment on the content. The SDK can flip or shift the menu to keep it on screen.
+ * [SDK menu parts](https://ui-sdk.dev/docs/angular/components/menu) and use a `data-tumaet` ancestor for styling.
+ * Menus open below the trigger at its leading edge. The SDK flips or shifts them when space is tight.
  */
 @Component({
     selector: 'tumaet-ui-menu-demo',
@@ -18,7 +18,7 @@ import { AetMenu } from './index';
     template: `
         <ng-container uiMenu (action)="role.set($event.value)">
             <button type="button" tumAetUiButton uiMenuTrigger>Course actions</button>
-            <div *uiMenuContent="{ side: side(), align: align(), sideOffset: 4 }">
+            <div *uiMenuContent="{ side: side(), align: align() }">
                 <div uiMenuGroup>
                     <div uiMenuGroupLabel>Participants</div>
                     <div uiMenuItem value="students">Add students</div>
@@ -38,7 +38,7 @@ class MenuDemoComponent {
     /** Preferred edge of the trigger. Start and end follow the reading direction. */
     readonly side = input<'top' | 'bottom' | 'start' | 'end'>('bottom');
     /** Alignment along the chosen edge. */
-    readonly align = input<'start' | 'center' | 'end'>('end');
+    readonly align = input<'start' | 'center' | 'end'>('start');
     protected readonly role = signal('');
 }
 
@@ -47,7 +47,7 @@ const meta = preview.meta({
     title: 'Navigation/Menu',
     component: MenuDemoComponent,
     parameters: { docs: { source: { code: '' } } },
-    args: { side: 'bottom', align: 'end' },
+    args: { side: 'bottom', align: 'start' },
     argTypes: {
         side: { control: 'inline-radio', options: ['top', 'bottom', 'start', 'end'] },
         align: { control: 'inline-radio', options: ['start', 'center', 'end'] },
@@ -71,7 +71,7 @@ import { AetMenu } from '@tumaet/ui-angular/menu';
     template: \`
         <ng-container uiMenu (action)="role.set($event.value)">
             <button type="button" tumAetUiButton uiMenuTrigger>Course actions</button>
-            <div *uiMenuContent="{ side: 'bottom', align: 'end', sideOffset: 4 }">
+            <div *uiMenuContent>
                 <div uiMenuGroup>
                     <div uiMenuGroupLabel>Participants</div>
                     <div uiMenuItem value="students">Add students</div>
@@ -95,33 +95,54 @@ export class ExampleComponent {
     },
 });
 
-/** Open the menu above a footer button, aligned to its leading edge. */
+/** Press Arrow Down to open the menu with focus on the first command. */
 export const Opened = meta.story({
-    args: { side: 'top', align: 'start' },
     tags: ['!autodocs'],
     play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('button', { name: 'Course actions' }));
+        canvas.getByRole('button', { name: 'Course actions' }).focus();
+        await userEvent.keyboard('{ArrowDown}');
         const menu = await canvas.findByRole('menu', { name: 'Course actions' });
-        await expect(within(menu).getByRole('group', { name: 'Participants' })).toBeVisible();
+        await waitFor(() => expect(within(menu).getByRole('group', { name: 'Participants' })).toBeVisible());
+        await waitFor(() => expect(within(menu).getByRole('menuitem', { name: 'Add students' })).toHaveFocus());
     },
 });
 
-/** Place a sidebar menu toward the inline end. Arrow Up skips the divider and returns to the group. */
+/** Arrow Down skips the separator and the Language heading to reach English. */
 export const SeparatorsAndGroup = meta.story({
-    args: { side: 'end', align: 'center' },
+    decorators: [moduleMetadata({ imports: [...AetMenu, TumAetUiButtonDirective] })],
+    parameters: { controls: { disable: true } },
+    render: () => ({
+        template: `
+            <ng-container uiMenu>
+                <button type="button" tumAetUiButton uiMenuTrigger>Account</button>
+                <div *uiMenuContent>
+                    <div uiMenuItem value="settings">Settings</div>
+                    <div uiMenuSeparator></div>
+                    <div uiMenuGroup>
+                        <div uiMenuGroupLabel>Language</div>
+                        <div uiMenuItem value="en">English</div>
+                        <div uiMenuItem value="de">Deutsch</div>
+                    </div>
+                    <div uiMenuSeparator></div>
+                    <div uiMenuItem value="sign-out">Sign out</div>
+                </div>
+            </ng-container>
+        `,
+    }),
+});
+
+export const SkipsSeparators = SeparatorsAndGroup.extend({
+    tags: ['!dev', '!autodocs', '!manifest'],
     play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole('button', { name: 'Course actions' });
+        const trigger = canvas.getByRole('button', { name: 'Account' });
         trigger.focus();
         await userEvent.keyboard('{ArrowDown}');
-        const menu = await canvas.findByRole('menu', { name: 'Course actions' });
-        await expect(within(menu).getByRole('separator')).toBeVisible();
-        const group = within(menu).getByRole('group', { name: 'Participants' });
-        await waitFor(() => expect(within(group).getByRole('menuitem', { name: 'Add students' })).toHaveFocus());
-        await userEvent.keyboard('{End}');
-        await expect(within(menu).getByRole('menuitem', { name: 'Open documentation' })).toHaveFocus();
-        await userEvent.keyboard('{ArrowUp}');
-        await expect(within(group).getByRole('menuitem', { name: 'Add editors' })).toHaveFocus();
-        await userEvent.keyboard('{Escape}');
+        const menu = await canvas.findByRole('menu', { name: 'Account' });
+        await expect(within(menu).getAllByRole('separator')).toHaveLength(2);
+        const group = within(menu).getByRole('group', { name: 'Language' });
+        await waitFor(() => expect(within(menu).getByRole('menuitem', { name: 'Settings' })).toHaveFocus());
+        await userEvent.keyboard('{ArrowDown}');
+        await expect(within(group).getByRole('menuitem', { name: 'English' })).toHaveFocus();
     },
 });
 
@@ -135,8 +156,13 @@ export const ExportSubmenu = meta.story({
                 <button type="button" tumAetUiButton uiMenuTrigger>Results</button>
                 <div *uiMenuContent>
                     <ng-container uiMenuSub>
-                        <div uiMenuSubTrigger>Export <span aria-hidden="true">›</span></div>
-                        <div *uiMenuSubContent="{ side: 'end', align: 'start', sideOffset: 4 }">
+                        <div uiMenuSubTrigger>
+                            Export
+                            <svg uiMenuItemIcon mirror width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="m9 6 6 6-6 6" />
+                            </svg>
+                        </div>
+                        <div *uiMenuSubContent>
                             <div uiMenuItem value="csv">CSV</div>
                             <div uiMenuItem value="xlsx">Excel</div>
                         </div>
@@ -151,11 +177,31 @@ export const ExportSubmenu = meta.story({
         await userEvent.keyboard('{ArrowDown}');
         const submenu = await canvas.findByRole('menuitem', { name: 'Export' });
         await waitFor(() => expect(submenu).toHaveFocus());
-        await userEvent.keyboard('{ArrowRight}');
+        await userEvent.keyboard(getComputedStyle(submenu).direction === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}');
         await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'CSV' })).toHaveFocus());
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(submenu).toHaveFocus());
         await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(trigger).toHaveFocus());
+    },
+});
+
+export const RightToLeft = meta.story({
+    tags: ['!dev', '!autodocs'],
+    decorators: [componentWrapperDecorator((story) => `<div dir="rtl">${story}</div>`)],
+    play: async ({ canvas, userEvent }) => {
+        const trigger = canvas.getByRole('button', { name: 'Course actions' });
+        await userEvent.click(trigger);
+        const menu = await canvas.findByRole('menu', { name: 'Course actions' });
+        await waitFor(() => expect(menu).toHaveAttribute('data-align', 'start'));
+        await waitFor(async () => {
+            const anchor = trigger.getBoundingClientRect();
+            const panel = menu.getBoundingClientRect();
+            await expect(panel.top).toBeGreaterThan(anchor.bottom);
+            // The SDK keeps an 8px viewport gutter when the trigger touches the right edge.
+            await expect(Math.abs(panel.right - Math.min(anchor.right, window.innerWidth - 8))).toBeLessThan(1);
+        });
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(trigger).toHaveFocus());
     },
@@ -169,7 +215,9 @@ export const KeyboardNavigation = meta.story({
         await expect(trigger).toHaveFocus();
         await userEvent.keyboard('{ArrowDown}');
         await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'Add students' })).toHaveFocus());
-        await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+        await userEvent.keyboard('{End}');
+        await expect(canvas.getByRole('menuitem', { name: 'Open documentation' })).toHaveFocus();
+        await userEvent.keyboard('{ArrowUp}');
         const disabled = canvas.getByRole('menuitem', { name: 'Add editors' });
         await expect(disabled).toHaveFocus();
         await expect(disabled).toHaveAttribute('aria-disabled', 'true');

@@ -60,9 +60,10 @@ describe('TumAetUiPaginatorComponent', () => {
         expect(spy).toHaveBeenLastCalledWith(0);
     });
 
-    it('emits pageSizeChange from the rows-per-page select', async () => {
+    it('requests a numeric page size once and leaves page selection to the consumer', async () => {
         const spy = vi.spyOn(component.pageSizeChange, 'emit');
-        setInputs(130, 0, 50);
+        const changePage = vi.spyOn(component.pageChange, 'emit');
+        setInputs(130, 1, 50);
         await fixture.whenStable();
         fixture.detectChanges();
         const select: HTMLSelectElement = fixture.debugElement.query(By.css('select')).nativeElement;
@@ -70,7 +71,11 @@ describe('TumAetUiPaginatorComponent', () => {
         expect(select.selectedOptions[0].textContent).toBe('50');
         select.value = Array.from(select.options).find((option) => option.textContent === '20')!.value;
         select.dispatchEvent(new Event('change'));
+        expect(spy).toHaveBeenCalledTimes(1);
         expect(spy).toHaveBeenCalledWith(20);
+        expect(changePage).not.toHaveBeenCalled();
+        expect(component.page()).toBe(1);
+        expect(component.pageSize()).toBe(50);
     });
 
     it('renders the current-page report element', () => {
@@ -105,6 +110,7 @@ describe('TumAetUiPaginatorComponent', () => {
         expect(pages.length).toBe(1);
         expect(pages[0].getAttribute('aria-current')).toBe('page');
     });
+
     it('shows a compact "page / pages" indicator and the plain total for narrow containers', () => {
         setInputs(500, 4, 50);
         const host = fixture.nativeElement as HTMLElement;
@@ -112,11 +118,12 @@ describe('TumAetUiPaginatorComponent', () => {
         expect(host.querySelector('[data-testid="paginator-report"]')?.textContent).toContain('500');
     });
 
-    it('is a single 40px line that never wraps', () => {
-        setInputs(500, 4, 50);
-        const line = (fixture.nativeElement as HTMLElement).querySelector('nav > div') as HTMLElement;
-        expect(line.className).toContain('tumaet:h-10');
-        expect(line.className).toContain('tumaet:whitespace-nowrap');
-        expect(line.className).not.toContain('flex-wrap');
+    it('respects a hidden size selector even when compact sizing is requested', () => {
+        fixture.componentRef.setInput('compactPageSize', true);
+        fixture.componentRef.setInput('showRowsPerPage', false);
+        setInputs(500, 4);
+        expect(fixture.debugElement.query(By.css('select'))).toBeNull();
+        expect(navButton('First').disabled).toBe(false);
+        expect(navButton('Last').disabled).toBe(false);
     });
 });

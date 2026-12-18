@@ -7,13 +7,18 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { 'aria-hidden': 'true', class: 'tumaet:inline-flex tumaet:shrink-0 tumaet:align-middle' },
     template: `
-        <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-            <path [attr.d]="path()" />
+        <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+            @let glyph = path();
+            @if (typeof glyph === 'string') {
+                <path [attr.d]="glyph" />
+            } @else {
+                <path [attr.d]="glyph.fill" fill="currentColor" fill-rule="evenodd" stroke="none" />
+            }
         </svg>
     `,
 })
 export class TumAetUiIconComponent {
-    readonly path = input.required<string>();
+    readonly path = input.required<string | { fill: string }>();
 }
 
 export const checkIcon = 'M4 12l5 5L20 6';
@@ -21,8 +26,13 @@ export const closeIcon = 'M5 5l14 14M19 5L5 19';
 export const minusIcon = 'M4 12h16';
 export const plusIcon = 'M4 12h16M12 4v16';
 export const searchIcon = 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6';
-export const spinnerIcon = 'M12 3a9 9 0 1 1-9 9';
-export const helpIcon = 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.2Q12 12.5 12 14M12 17h.01';
+// Seven solid dots leave a visible gap as the ring turns.
+export const spinnerIcon = {
+    fill: 'M14 3a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20.36 5.64a2 2 0 1 1-4 0 2 2 0 1 1 4 0M23 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20.36 18.36a2 2 0 1 1-4 0 2 2 0 1 1 4 0M14 21a2 2 0 1 1-4 0 2 2 0 1 1 4 0M7.64 18.36a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+};
+export const helpIcon = {
+    fill: 'M12 1a11 11 0 1 0 0 22 11 11 0 1 0 0-22M8 9a4 4 0 1 1 6 3.46Q13 13 13 14h-2q0-2 2-3.27A2 2 0 1 0 10 9ZM12 15.5a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 1 0 0-2.8',
+};
 
 export const chevronLeftIcon = 'M15 5l-7 7 7 7';
 export const chevronRightIcon = 'M9 5l7 7-7 7';

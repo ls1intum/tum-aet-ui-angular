@@ -97,23 +97,45 @@ export const Checked = meta.story({
     },
 });
 
-/** Use `indeterminate` when only some rows are selected. Clear the mixed state when the user selects or deselects all rows. */
+/** Select one submission to see the mixed state. The group checkbox selects or clears both rows. */
 export const PartialSelection = meta.story({
-    args: { label: 'Select all submissions', indeterminate: true },
-    render: (args) => ({
-        props: { ...args },
+    parameters: { controls: { disable: true } },
+    render: () => ({
+        props: { ada: true, grace: false },
         template: `
-            <label>
-                <tumaet-ui-checkbox
-                    [(checked)]="checked"
-                    [indeterminate]="indeterminate"
-                    [disabled]="disabled"
-                    (changed)="indeterminate = false; changed($event)"
-                />
-                {{ label }}
-            </label>
+            <fieldset class="tumaet-ui-story-form">
+                <legend>Submissions</legend>
+                <label>
+                    <tumaet-ui-checkbox
+                        [checked]="ada && grace"
+                        [indeterminate]="ada !== grace"
+                        (checkedChange)="ada = $event; grace = $event"
+                    />
+                    Select all submissions
+                </label>
+                <label><tumaet-ui-checkbox [(checked)]="ada" /> Ada Lovelace</label>
+                <label><tumaet-ui-checkbox [(checked)]="grace" /> Grace Hopper</label>
+            </fieldset>
         `,
     }),
+});
+
+export const SelectsAll = PartialSelection.extend({
+    tags: ['!dev', '!autodocs', '!manifest'],
+    play: async ({ canvas, userEvent }) => {
+        const all = canvas.getByRole('checkbox', { name: 'Select all submissions' });
+        const ada = canvas.getByRole('checkbox', { name: 'Ada Lovelace' });
+        const grace = canvas.getByRole('checkbox', { name: 'Grace Hopper' });
+        await expect(all).toBePartiallyChecked();
+        await userEvent.click(all);
+        await expect(grace).toBeChecked();
+        await expect(all).toBeChecked();
+        await userEvent.keyboard(' ');
+        await expect(ada).not.toBeChecked();
+        await expect(grace).not.toBeChecked();
+        await userEvent.click(ada);
+        await expect(all).toBePartiallyChecked();
+    },
 });
 
 /** A disabled checkbox still shows the recorded choice. Clicking its label cannot change it. */

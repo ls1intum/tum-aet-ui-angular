@@ -42,9 +42,7 @@
                         type="button"
                         [attr.aria-label]="(removeAriaLabel() ?? ('tumAetUi.autocomplete.remove' | tumAetUiTranslate)) + ' ' + valueLabel(item)"
                     >
-                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                            <path d="M4 4l8 8m0-8-8 8" />
-                        </svg>
+                        <tumaet-ui-icon [path]="closeIcon" />
                     </button>
                 </span>
             }

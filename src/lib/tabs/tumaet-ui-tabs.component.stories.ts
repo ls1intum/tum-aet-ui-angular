@@ -10,6 +10,7 @@ import { AetTabs } from './index';
  * [SDK Tabs directives](https://ui-sdk.dev/docs/angular/components/tabs) and put the group inside a `data-tumaet` ancestor.
  * Name the list and pair each button with its panel using a unique string key. Map numeric IDs to distinct keys in the application.
  *
+ * Place `uiTabsIndicator` inside the list for a moving underline. Without it, the selected tab has a static border.
  * Bind `[(value)]` to a `string | null` signal to control selection, or set `defaultValue` for an initial view.
  * Plain panels retain their DOM while hidden. Add `keepMounted` to keep the SDK’s ARIA links in place from the start.
  * Use `*uiTabsPanel="'exercises'"` to create a view only while selected.
@@ -26,9 +27,13 @@ import { AetTabs } from './index';
                 <button uiTabsTab value="exercises">Exercises</button>
                 <button uiTabsTab value="grading" [disabled]="true">Grading</button>
                 <button uiTabsTab value="settings">Settings</button>
+                <span uiTabsIndicator></span>
             </div>
             <div uiTabsPanel value="overview" keepMounted>
-                <label>Course title <input tumAetUiInput value="Algorithms" /></label>
+                <label style="display: grid; gap: 0.5rem; max-inline-size: 22rem;">
+                    Course title
+                    <input tumAetUiInput value="Algorithms" style="min-inline-size: 0;" />
+                </label>
             </div>
             <div *uiTabsPanel="'exercises'">Two exercises are due this week.</div>
             <div uiTabsPanel value="grading" keepMounted>Grading opens after the deadline.</div>
@@ -78,9 +83,13 @@ import { AetTabs } from '@tumaet/ui-angular/tabs';
                 <button uiTabsTab value="exercises">Exercises</button>
                 <button uiTabsTab value="grading" [disabled]="true">Grading</button>
                 <button uiTabsTab value="settings">Settings</button>
+                <span uiTabsIndicator></span>
             </div>
             <div uiTabsPanel value="overview" keepMounted>
-                <label>Course title <input tumAetUiInput value="Algorithms" /></label>
+                <label style="display: grid; gap: 0.5rem; max-inline-size: 22rem;">
+                    Course title
+                    <input tumAetUiInput value="Algorithms" style="min-inline-size: 0;" />
+                </label>
             </div>
             <div *uiTabsPanel="'exercises'">Two exercises are due this week.</div>
             <div uiTabsPanel value="grading" keepMounted>Grading opens after the deadline.</div>
@@ -126,9 +135,17 @@ export const ManualActivation = meta.story({
         await userEvent.keyboard('{ArrowDown}');
         const exercises = canvas.getByRole('tab', { name: 'Exercises' });
         await expect(exercises).toHaveFocus();
-        await expect(canvas.getByRole('tabpanel', { name: 'Overview' })).toBeVisible();
+        const overview = canvas.getByRole('tabpanel', { name: 'Overview' });
+        await expect(overview).toBeVisible();
+        const previousStart = overview.getBoundingClientRect().left;
         await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(canvas.getByRole('tabpanel', { name: 'Exercises' })).toBeVisible());
+        const panel = await canvas.findByRole('tabpanel', { name: 'Exercises' });
+        await expect(overview.hidden || overview.inert).toBe(true);
+        await expect(panel.getBoundingClientRect().left).toBeCloseTo(previousStart, 0);
+        await waitFor(() => expect(overview).toHaveAttribute('hidden'));
+        await expect(panel).toBeVisible();
+        await userEvent.tab();
+        await expect(panel).toHaveFocus();
     },
 });
 
@@ -141,6 +158,7 @@ const OVERFLOW_TEMPLATE = `
                 @for (tab of tabs; track tab) {
                     <button uiTabsTab [value]="tab">{{ tab }}</button>
                 }
+                <span uiTabsIndicator data-testid="indicator"></span>
             </div>
             @for (tab of tabs; track tab) {
                 <div uiTabsPanel [value]="tab">{{ tab }} content</div>
@@ -168,6 +186,16 @@ async function checkOverflow(list: HTMLElement): Promise<void> {
         }
     };
 
+    const expectIndicatorAt = async (target: HTMLElement) => {
+        const marker = canvas.getByTestId('indicator').getBoundingClientRect();
+        const button = target.getBoundingClientRect();
+        await expect(marker.height).toBeGreaterThan(0);
+        await expect(marker.height).toBeLessThan(button.height);
+        await expect(marker.left).toBeCloseTo(button.left, 0);
+        await expect(marker.right).toBeCloseTo(button.right, 0);
+        await expect(marker.bottom).toBeCloseTo(button.bottom, 0);
+    };
+
     let tab = canvas.getByRole('tab', { name: OVERFLOW_TABS[0] });
     await expect(tab).toHaveFocus();
     for (const name of OVERFLOW_TABS.slice(1)) {
@@ -176,12 +204,14 @@ async function checkOverflow(list: HTMLElement): Promise<void> {
         await waitFor(() => expect(tab).toHaveFocus());
         await waitFor(() => expectFullyRevealed(tab));
     }
+    await waitFor(() => expectIndicatorAt(tab));
     for (const name of OVERFLOW_TABS.slice(0, -1).reverse()) {
         await fireEvent.keyDown(tab, backward);
         tab = canvas.getByRole('tab', { name });
         await waitFor(() => expect(tab).toHaveFocus());
         await waitFor(() => expectFullyRevealed(tab));
     }
+    await waitFor(() => expectIndicatorAt(tab));
 }
 
 // Keep tags and play on the exports so Storybook can index both keyboard checks without executing a helper.
@@ -217,8 +247,9 @@ export const BoundedContent = meta.story({
                     <div uiTabsList aria-label="Workspace">
                         <button uiTabsTab value="chat">Chat</button>
                         <button uiTabsTab value="notes">Notes</button>
+                        <span uiTabsIndicator></span>
                     </div>
-                    <div uiTabsPanel value="chat" keepMounted style="flex: 1; min-height: 0;">
+                    <div uiTabsPanel value="chat" keepMounted>
                         <section aria-label="Chat conversation" style="height: 100%; display: flex; flex-direction: column;">
                             <div role="log" aria-label="Messages" tabindex="0" style="flex: 1; min-height: 0; overflow: auto;">
                                 @for (message of messages; track message) { <p>{{ message }}</p> }
