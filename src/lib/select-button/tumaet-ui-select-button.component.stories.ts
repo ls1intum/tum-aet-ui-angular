@@ -1,6 +1,6 @@
 import { FormsModule } from '@angular/forms';
 import { moduleMetadata } from '@storybook/angular-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
 import { formStoryDecorator, storyId } from '../../../.storybook/story-decorators';
@@ -83,7 +83,7 @@ const meta = preview.meta({
     },
 });
 
-/** Set `[allowEmpty]="false"` to keep an interval selected when its button is pressed again. By default, pressing it again clears the selection. */
+/** Choose an interval with the arrow keys. With `[allowEmpty]="false"`, pressing the selected interval again keeps it selected. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -134,22 +134,45 @@ export const Disabled = meta.story({
 export const KeyboardInteraction = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ args, canvas, userEvent }) => {
-        await expect(canvas.getByRole('group', { name: 'Reporting interval' })).toBeVisible();
-        const day = canvas.getByRole('button', { name: 'Day' });
-        const week = canvas.getByRole('button', { name: 'Week' });
-
+        const group = canvas.getByRole('radiogroup', { name: 'Reporting interval' });
+        const day = canvas.getByRole('radio', { name: 'Day' });
+        const week = canvas.getByRole('radio', { name: 'Week' });
         await userEvent.tab();
         await expect(day).toHaveFocus();
-        await expect(day).toHaveAttribute('aria-pressed', 'true');
-        await userEvent.tab();
+        await expect(day).toBeChecked();
+        await userEvent.keyboard('{ArrowRight}');
         await expect(week).toHaveFocus();
-        await userEvent.keyboard(' ');
-        await expect(day).toHaveAttribute('aria-pressed', 'false');
-        await expect(week).toHaveAttribute('aria-pressed', 'true');
+        await expect(day).not.toBeChecked();
+        await expect(week).toBeChecked();
         await expect(args.changed).toHaveBeenCalledWith('week');
         await userEvent.keyboard(' ');
-        await expect(week).toHaveAttribute('aria-pressed', 'true');
+        await expect(week).toBeChecked();
         await expect(args.changed).toHaveBeenCalledOnce();
+        await waitFor(async () => {
+            const indicator = group.querySelector('[data-slot="segmented-control-indicator"]')!.getBoundingClientRect();
+            const selected = week.getBoundingClientRect();
+            await expect(indicator.left).toBeCloseTo(selected.left, 0);
+            await expect(indicator.width).toBeCloseTo(selected.width, 0);
+        });
+        await userEvent.tab();
+        await expect(group.contains(document.activeElement)).toBe(false);
+    },
+});
+
+/** Allow a filter to be cleared. Move focus with the arrow keys and press Space to toggle an interval. */
+export const Clearable = meta.story({
+    args: { allowEmpty: true, selected: undefined },
+    play: async ({ args, canvas, userEvent }) => {
+        const week = canvas.getByRole('button', { name: 'Week' });
+        await userEvent.tab();
+        await userEvent.keyboard('{ArrowRight}');
+        await expect(week).toHaveFocus();
+        await expect(week).toHaveAttribute('aria-pressed', 'false');
+        await userEvent.keyboard(' ');
+        await expect(week).toHaveAttribute('aria-pressed', 'true');
+        await userEvent.keyboard(' ');
+        await expect(week).toHaveAttribute('aria-pressed', 'false');
+        await expect(args.changed).toHaveBeenLastCalledWith(undefined);
     },
 });
 

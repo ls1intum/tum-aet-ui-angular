@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
@@ -23,15 +23,26 @@ const ROWS: Row[] = [
 @Component({
     imports: [TumAetUiTableComponent],
     template: `
-        <tumaet-ui-table [columns]="columns" [rows]="rows" [totalRecords]="2" [rowActions]="actions" />
+        <ng-template #count let-cell> {{ cell.rowIndex }} {{ cell.col.header }} {{ cell.data.name }} {{ cell.value }} </ng-template>
         <ng-template #actions let-row>
-            <button type="button">Edit {{ row.name }}</button>
+            <button type="button" (click)="edited = row">Edit {{ row.name }}</button>
         </ng-template>
+        <tumaet-ui-table
+            [columns]="[
+                { field: 'name', header: 'Name' },
+                { field: 'count', header: 'Count', templateRef: count },
+            ]"
+            [rows]="rows()"
+            [totalRecords]="rows().length"
+            [trackBy]="byName"
+            [rowActions]="actions"
+        />
     `,
 })
 class ActionsHostComponent {
-    columns = COLUMNS;
-    rows = ROWS;
+    readonly rows = signal(ROWS);
+    readonly byName = (_index: number, row: Row) => row.name;
+    edited?: Row;
 }
 
 describe('TumAetUiTableComponent', () => {
@@ -55,34 +66,37 @@ describe('TumAetUiTableComponent', () => {
     });
 
     function headerCells(): HTMLElement[] {
-        return fixture.debugElement.queryAll(By.css('th[cdk-header-cell]')).map((d) => d.nativeElement);
+        return fixture.debugElement.queryAll(By.css('thead th[scope="col"]')).map((d) => d.nativeElement);
     }
     function dataCells(): HTMLElement[] {
-        return fixture.debugElement.queryAll(By.css('td[cdk-cell]')).map((d) => d.nativeElement);
+        return fixture.debugElement.queryAll(By.css('tbody td')).map((d) => d.nativeElement);
     }
 
     it('renders one header per column and cells with dot-path values', async () => {
+        fixture.componentRef.setInput('columns', [COLUMNS[0], { field: 'stats.count', header: 'Count' }]);
+        fixture.componentRef.setInput(
+            'rows',
+            ROWS.map((row) => ({ name: row.name, stats: { count: row.count } })),
+        );
         fixture.detectChanges();
         await fixture.whenStable();
         expect(headerCells().length).toBe(2);
-        const cellText = dataCells().map((c) => c.textContent?.trim());
-        expect(cellText).toContain('Alpha');
-        expect(cellText).toContain('3');
-        expect(cellText).toContain('Beta');
+        expect(headerCells()[0].style.minWidth).toBe('200px');
+        expect(dataCells().map((cell) => cell.textContent.trim())).toEqual(['Alpha', '3', 'Beta', '7']);
     });
 
     it('marks only the rows the highlight predicate accepts', async () => {
         fixture.componentRef.setInput('rowHighlighted', (row: Row) => row.name === 'Beta');
         fixture.detectChanges();
         await fixture.whenStable();
-        const highlighted = fixture.debugElement.queryAll(By.css('tr[cdk-row]')).map((d) => (d.nativeElement as HTMLElement).classList.contains('tumaet-ui-table-row-highlighted'));
+        const highlighted = fixture.debugElement.queryAll(By.css('tbody tr')).map((d) => (d.nativeElement as HTMLElement).classList.contains('tumaet-ui-table-row-highlighted'));
         expect(highlighted).toEqual([false, true]);
     });
 
     it('marks no row when no highlight predicate is given', async () => {
         fixture.detectChanges();
         await fixture.whenStable();
-        const rows = fixture.debugElement.queryAll(By.css('tr[cdk-row]'));
+        const rows = fixture.debugElement.queryAll(By.css('tbody tr'));
         expect(rows.every((d) => !(d.nativeElement as HTMLElement).classList.contains('tumaet-ui-table-row-highlighted'))).toBe(true);
     });
 
@@ -140,12 +154,57 @@ describe('TumAetUiTableComponent', () => {
         host.detectChanges();
         await host.whenStable();
         host.detectChanges();
-        const headers = host.debugElement.queryAll(By.css('th[cdk-header-cell]'));
+        const headers = host.debugElement.queryAll(By.css('thead th[scope="col"]'));
         expect(headers.length).toBe(3);
         expect(headers.at(-1)?.nativeElement.textContent.trim()).toBe('Actions');
-        const actions = host.debugElement.queryAll(By.css('td[cdk-cell] button'));
+        const actions = host.debugElement.queryAll(By.css('tbody td button'));
         expect(actions.length).toBe(2);
         expect(actions[0].nativeElement.textContent).toContain('Edit Alpha');
+    });
+
+    it('keeps focus and updates template values, indices and action targets when refreshed rows change order', async () => {
+        const host = TestBed.createComponent(ActionsHostComponent);
+        await host.whenStable();
+        const body = (host.nativeElement as HTMLElement).querySelector('tbody')!;
+        const action = body.rows[1].querySelector('button')!;
+        action.focus();
+        const updated = { name: 'Beta', count: 42 };
+        host.componentInstance.rows.set([updated, { ...ROWS[0] }]);
+        await host.whenStable();
+
+        expect(body.rows[0].cells[1].textContent.trim()).toBe('0 Count Beta 42');
+        expect(body.rows[1].cells[1].textContent.trim()).toBe('1 Count Alpha 3');
+        expect(body.rows[0].querySelector('button')).toBe(action);
+        expect(document.activeElement).toBe(action);
+        action.click();
+        expect(host.componentInstance.edited).toBe(updated);
+    });
+
+    it('does not transfer focus to a different record when the focused row disappears', async () => {
+        const host = TestBed.createComponent(ActionsHostComponent);
+        await host.whenStable();
+        const body = (host.nativeElement as HTMLElement).querySelector('tbody')!;
+        body.rows[0].querySelector('button')!.focus();
+        host.componentInstance.rows.set([ROWS[1]]);
+        await host.whenStable();
+
+        expect(body.rows[0].querySelector('button')!.textContent).toContain('Edit Beta');
+        expect(body.contains(document.activeElement)).toBe(false);
+    });
+
+    it('keeps headers and data aligned when columns move and refresh', async () => {
+        await fixture.whenStable();
+        fixture.componentRef.setInput('columns', [COLUMNS[1], COLUMNS[0]]);
+        await fixture.whenStable();
+        const sort = headerCells()[1].querySelector('button')!;
+        sort.focus();
+        fixture.componentRef.setInput('columns', [{ field: 'name', header: 'User', sort: true }, COLUMNS[1]]);
+        await fixture.whenStable();
+
+        expect(headerCells().map((cell) => cell.textContent.trim())).toEqual(['User', 'Count']);
+        expect(dataCells().map((cell) => cell.textContent.trim())).toEqual(['Alpha', '3', 'Beta', '7']);
+        expect(headerCells()[0].querySelector('button')).toBe(sort);
+        expect(document.activeElement).toBe(sort);
     });
 
     it('renders no actions column when rowActions is unset', async () => {
@@ -218,9 +277,12 @@ describe('TumAetUiTableComponent', () => {
         fixture.componentRef.setInput('columns', [{ ...COLUMNS[0], headerTooltip: 'How this column is measured' }, COLUMNS[1]]);
         fixture.detectChanges();
         await fixture.whenStable();
-        const helpControls = fixture.debugElement.queryAll(By.css('th button[aria-label]'));
-        expect(helpControls.length).toBe(1);
-        expect(helpControls[0].nativeElement.getAttribute('aria-label')).toBe('How this column is measured');
+        const [name, count] = headerCells();
+        const help = name.querySelector('button[aria-labelledby]');
+        const tooltip = document.getElementById(help!.getAttribute('aria-labelledby')!);
+        expect(tooltip?.textContent).toBe('How this column is measured');
+        expect(tooltip?.getAttribute('role')).toBe('tooltip');
+        expect(count.querySelector('button')).toBeNull();
     });
 
     it('does not re-emit when resetPage is called while already on the first page', async () => {

@@ -1,6 +1,6 @@
 import { Component, TemplateRef, inject, input, signal, viewChild } from '@angular/core';
 import { moduleMetadata } from '@storybook/angular-vite';
-import { expect, screen, waitForElementToBeRemoved, within } from 'storybook/test';
+import { expect, screen, waitFor, waitForElementToBeRemoved, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiConfirmDialogComponent } from './tumaet-ui-confirm-dialog.component';
@@ -108,6 +108,7 @@ export const AcceptsDecision = meta.story({
         await userEvent.click(canvas.getByRole('button', { name: 'Delete tutorial group' }));
         const dialog = await screen.findByRole('alertdialog', { name: 'Delete tutorial group?' });
         await expect(dialog).toHaveAccessibleDescription('This action cannot be undone.');
+        await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus());
         const removed = waitForElementToBeRemoved(dialog);
         await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
         await removed;
@@ -126,6 +127,20 @@ export const WithDetails = meta.story({
         const removed = waitForElementToBeRemoved(dialog);
         await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
         await removed;
+        await expect(canvas.getByRole('status')).toHaveTextContent('Deletion cancelled');
+    },
+});
+
+export const EscapeCancels = meta.story({
+    tags: ['!dev', '!autodocs'],
+    play: async ({ canvas, userEvent }) => {
+        const launcher = canvas.getByRole('button', { name: 'Delete tutorial group' });
+        await userEvent.click(launcher);
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete tutorial group?' });
+        await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus());
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
+        await expect(launcher).toHaveFocus();
         await expect(canvas.getByRole('status')).toHaveTextContent('Deletion cancelled');
     },
 });

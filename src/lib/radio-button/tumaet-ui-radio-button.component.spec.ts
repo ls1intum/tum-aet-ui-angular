@@ -126,8 +126,10 @@ describe('TumAetUiRadioButtonComponent controlled group', () => {
 
 @Component({
     template: `
-        <tumaet-ui-radio-button [value]="false" name="exec" [(ngModel)]="executeNow" />
-        <tumaet-ui-radio-button [value]="true" name="exec" [(ngModel)]="executeNow" />
+        <form ngNoForm>
+            <label><tumaet-ui-radio-button [value]="false" name="exec" [(ngModel)]="executeNow" /> Later</label>
+            <label><tumaet-ui-radio-button [value]="true" name="exec" [(ngModel)]="executeNow" /> Now</label>
+        </form>
     `,
     imports: [TumAetUiRadioButtonComponent, FormsModule],
 })
@@ -149,13 +151,16 @@ describe('TumAetUiRadioButtonComponent (two-way [(ngModel)] group via CVA)', () 
         const inputs = fixture.debugElement.queryAll(By.css('input[type="radio"]')).map((d) => d.nativeElement as HTMLInputElement);
         expect(inputs[0].checked).toBe(true);
         expect(inputs[1].checked).toBe(false);
+        const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+        expect(new FormData(form).getAll('exec')).toEqual(['false']);
 
-        inputs[1].click();
+        form.querySelectorAll('label')[1].click();
         fixture.detectChanges();
         await fixture.whenStable();
         fixture.detectChanges();
 
         expect(host.executeNow).toBe(true);
+        expect(new FormData(form).getAll('exec')).toEqual(['true']);
         expect(inputs[0].checked).toBe(false);
         expect(inputs[1].checked).toBe(true);
     });
@@ -182,9 +187,16 @@ describe('TumAetUiRadioButtonComponent (reactive formControl via CVA)', () => {
         const input = fixture.debugElement.query(By.css('input[type="radio"]')).nativeElement as HTMLInputElement;
         expect(input.checked).toBe(false);
 
+        input.focus();
         input.click();
         fixture.detectChanges();
         expect(host.control.value).toBe('x');
+        expect(host.control.untouched).toBe(true);
+        input.blur();
+        expect(host.control.touched).toBe(true);
+        host.control.reset();
+        fixture.detectChanges();
+        expect(input.checked).toBe(false);
 
         host.control.disable();
         fixture.detectChanges();

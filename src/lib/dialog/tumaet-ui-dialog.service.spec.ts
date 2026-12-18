@@ -72,16 +72,6 @@ describe('TumAetUiDialogService', () => {
         expect(ref.componentInstance.initialised).toBe(true);
     });
 
-    it('insets the content by default and removes the inset for contentPadding none', async () => {
-        service.open(DialogContentComponent, { header: 'Padded', inputValues: { label: 'a' } });
-        await render();
-        expect(document.querySelector('.tumaet-ui-dialog-content')?.classList.contains('tumaet:px-4')).toBe(true);
-        service.closeAll();
-        service.open(DialogContentComponent, { header: 'Bleed', contentPadding: 'none', inputValues: { label: 'b' } });
-        await render();
-        expect(document.querySelector('.tumaet-ui-dialog-content')?.classList.contains('tumaet:px-4')).toBe(false);
-    });
-
     it('emits one result and destroys the view when content saves', async () => {
         const ref = service.open<DialogContentComponent, string>(DialogContentComponent, { header: 'Result', inputValues: { label: 'Review' } });
         const values: (string | undefined)[] = [];
@@ -121,11 +111,10 @@ describe('TumAetUiDialogService', () => {
         expect(service.hasOpenDialogs()).toBe(false);
     });
 
-    it('keeps protected dialogs open on Escape and backdrop click', async () => {
+    it('keeps protected dialogs open on Escape', async () => {
         service.open(DialogContentComponent, { header: 'Protected', closeOnEscape: false, dismissableMask: false, inputValues: { label: 'Review' } });
         await render();
         document.querySelector('[role="dialog"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        document.querySelector('.cdk-overlay-backdrop')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await render();
         expect(service.hasOpenDialogs()).toBe(true);
     });

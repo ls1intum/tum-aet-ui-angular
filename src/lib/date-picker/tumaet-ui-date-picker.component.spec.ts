@@ -56,6 +56,10 @@ describe('TumAetUiDatePickerComponent', () => {
         vi.restoreAllMocks();
     });
 
+    function dayCell(iso: string): HTMLTableCellElement {
+        return document.querySelector<HTMLTableCellElement>(`[role="gridcell"][data-date="${iso}"]`)!;
+    }
+
     function input(): HTMLInputElement {
         return fixture.debugElement.query(By.css('input[type="text"]')).nativeElement;
     }
@@ -316,13 +320,14 @@ describe('TumAetUiDatePickerComponent', () => {
     });
 
     it.each([
-        ['America/Los_Angeles', 'min', '2026-07-16T05:00:00Z', '2026-07-16T12:00:00Z'],
-        ['Europe/Berlin', 'max', '2026-07-15T22:30:00Z', '2026-07-15T12:00:00Z'],
+        ['America/Los_Angeles', 'min', '2026-07-15T22:00:00', '2026-07-16T05:00:00'],
+        ['Europe/Berlin', 'max', '2026-07-16T00:30:00', '2026-07-15T14:00:00'],
     ] as const)('respects the local calendar day in %s for a UTC %s', (timezone, bound, now, limit) => {
         vi.stubEnv('TZ', timezone);
         dayjs.extend(utc);
         vi.setSystemTime(new Date(now));
-        fixture.componentRef.setInput(bound, dayjs.utc(limit));
+        // Browsers keep their own time zone even when Node's TZ changes. Express both instants in local time first.
+        fixture.componentRef.setInput(bound, dayjs(limit).utc());
         openPanel();
 
         const button = pickerButton('Now')!;
@@ -391,7 +396,6 @@ describe('TumAetUiDatePickerComponent', () => {
             fixture.debugElement.query(By.css('button[aria-haspopup="dialog"]')).nativeElement.click();
             fixture.detectChanges();
         };
-        const dayButton = (iso: string) => document.querySelector(`tumaet-ui-calendar button[data-date="${iso}"]`) as HTMLButtonElement;
 
         it('limits the days of the calendar to the range', () => {
             fixture.componentRef.setInput('min', dayjs('2026-07-20'));
@@ -399,15 +403,15 @@ describe('TumAetUiDatePickerComponent', () => {
             fixture.detectChanges();
             openCalendar();
 
-            expect(dayButton('2026-07-19').getAttribute('aria-disabled')).toBe('true');
-            expect(dayButton('2026-07-20').getAttribute('aria-disabled')).toBeNull();
-            expect(dayButton('2026-07-26').getAttribute('aria-disabled')).toBe('true');
+            expect(dayCell('2026-07-19').getAttribute('aria-disabled')).toBe('true');
+            expect(dayCell('2026-07-20').getAttribute('aria-disabled')).toBeNull();
+            expect(dayCell('2026-07-26').getAttribute('aria-disabled')).toBe('true');
 
-            dayButton('2026-07-19').click();
+            dayCell('2026-07-19').click();
             fixture.detectChanges();
             expect(component.value()).toBeUndefined();
 
-            dayButton('2026-07-22').click();
+            dayCell('2026-07-22').click();
             fixture.detectChanges();
             expect(component.value()?.format('YYYY-MM-DD')).toBe('2026-07-22');
         });
@@ -440,20 +444,18 @@ describe('TumAetUiDatePickerComponent', () => {
         });
     });
 
-    it('closes only the calendar on Escape, so a dialog around the field stays open', () => {
-        const reachedDocument = vi.fn();
-        document.addEventListener('keydown', reachedDocument);
-        const trigger = fixture.debugElement.query(By.css('button[aria-haspopup="dialog"]')).nativeElement as HTMLButtonElement;
-        trigger.click();
+    it('dismisses the calendar on Escape without committing a draft', () => {
+        input().value = '12.';
+        input().dispatchEvent(new Event('input'));
+        openPanel();
+        const cell = dayCell('2026-07-15');
+        cell.focus();
+        cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
         fixture.detectChanges();
-        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-
-        document.querySelector('[role="dialog"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        fixture.detectChanges();
-        document.removeEventListener('keydown', reachedDocument);
 
         expect(document.querySelector('[role="dialog"]')).toBeNull();
-        expect(reachedDocument).not.toHaveBeenCalled();
+        expect(input().value).toBe('12.');
+        expect(component.value()).toBeUndefined();
     });
 
     it('keeps the calendar icon out of the tab order because the input opens the same dialog', () => {
@@ -539,9 +541,29 @@ describe('TumAetUiDatePickerComponent', () => {
     it('selects a day from the calendar overlay', () => {
         fixture.debugElement.query(By.css('button[aria-haspopup="dialog"]')).nativeElement.click();
         fixture.detectChanges();
-        (document.querySelector('td[role="gridcell"] button') as HTMLElement).click();
+        (document.querySelector('td[role="gridcell"]') as HTMLElement).click();
         expect(component.value()).toBeDefined();
         expect(component.value()?.format('HH:mm')).toBe('00:00');
+    });
+
+    it('repairs invalid text when the user chooses the current date without emitting a new value', () => {
+        fixture.componentRef.setInput('value', dayjs('2026-06-13T08:30:45'));
+        fixture.detectChanges();
+        const change = vi.fn();
+        component.value.subscribe(change);
+        input().value = '13.06.2026 08:30xx';
+        input().dispatchEvent(new Event('input'));
+        expect(component.isValid()).toBe(false);
+
+        openPanel();
+        const selected = document.querySelector<HTMLElement>('[role="gridcell"][aria-selected="true"]')!;
+        selected.click();
+        fixture.detectChanges();
+
+        expect(component.isValid()).toBe(true);
+        expect(input().value).toBe('13.06.2026 08:30');
+        expect(selected.getAttribute('aria-selected')).toBe('true');
+        expect(change).not.toHaveBeenCalled();
     });
 
     it('does not open when disabled', () => {
@@ -645,6 +667,106 @@ describe('TumAetUiDatePickerComponent', () => {
         expect(warning.getAttribute('tabindex')).toBe('0');
         expect(warning.getAttribute('role')).toBe('img');
         expect(warning.getAttribute('aria-label')).toBeTruthy();
+    });
+
+    describe('inline calendar', () => {
+        beforeEach(() => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('dateOnly', true);
+        });
+
+        function press(cell: HTMLElement, key: string): void {
+            cell.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+            fixture.detectChanges();
+        }
+
+        it.each(['click', 'Enter', ' '])('blocks %j on an empty disabled picker and emits once after re-enabling', (action) => {
+            const changed = vi.fn();
+            component.value.subscribe(changed);
+            fixture.componentRef.setInput('disabled', true);
+            fixture.detectChanges();
+            const day = dayCell('2026-07-15');
+            expect(day.getAttribute('aria-disabled')).toBe('true');
+            expect(document.querySelector('[role="gridcell"][tabindex="0"]')).toBeNull();
+            const activate = () => (action === 'click' ? day.click() : press(day, action));
+            activate();
+            expect(component.value()).toBeUndefined();
+            expect(changed).not.toHaveBeenCalled();
+
+            fixture.componentRef.setInput('disabled', false);
+            fixture.detectChanges();
+            day.focus();
+            activate();
+            fixture.detectChanges();
+            expect(component.value()?.format('YYYY-MM-DD HH:mm')).toBe('2026-07-15 00:00');
+            expect(day.getAttribute('aria-selected')).toBe('true');
+            expect(changed).toHaveBeenCalledOnce();
+        });
+
+        it('protects the existing date and time when disabled with focus inside the grid', () => {
+            const changed = vi.fn();
+            component.value.subscribe(changed);
+            const original = dayjs('2026-06-14T08:32');
+            fixture.componentRef.setInput('dateOnly', false);
+            fixture.componentRef.setInput('value', original);
+            fixture.detectChanges();
+            const day = dayCell('2026-06-15');
+            day.focus();
+            expect(document.activeElement).toBe(day);
+            fixture.componentRef.setInput('disabled', true);
+            fixture.detectChanges();
+            expect(day.getAttribute('aria-disabled')).toBe('true');
+            press(day, 'Enter');
+            press(day, ' ');
+            day.click();
+            expect(component.value()).toBe(original);
+            expect(changed).not.toHaveBeenCalled();
+
+            fixture.componentRef.setInput('disabled', false);
+            fixture.detectChanges();
+            day.click();
+            expect(component.value()?.format('YYYY-MM-DD HH:mm')).toBe('2026-06-15 08:32');
+            expect(changed).toHaveBeenCalledOnce();
+        });
+
+        it('keeps a UTC value in its original zone when choosing another day', () => {
+            dayjs.extend(utc);
+            fixture.componentRef.setInput('dateOnly', false);
+            fixture.componentRef.setInput('value', dayjs.utc('2026-06-14T23:32Z'));
+            fixture.detectChanges();
+            dayCell('2026-06-15').click();
+            expect(component.value()?.isUTC()).toBe(true);
+            expect(component.value()?.toISOString()).toBe('2026-06-15T23:32:00.000Z');
+        });
+
+        it('lets arrows reach and leave excluded dates while only accepting an available day', () => {
+            const changed = vi.fn();
+            component.value.subscribe(changed);
+            const only = dayjs('2026-07-15');
+            fixture.componentRef.setInput('min', only);
+            fixture.componentRef.setInput('max', only);
+            fixture.detectChanges();
+            const day = dayCell('2026-07-15');
+            day.focus();
+            for (const [out, date, back] of [
+                ['ArrowLeft', '2026-07-14', 'ArrowRight'],
+                ['ArrowRight', '2026-07-16', 'ArrowLeft'],
+            ]) {
+                press(day, out);
+                const excluded = dayCell(date);
+                expect(document.activeElement).toBe(excluded);
+                expect(excluded.getAttribute('aria-disabled')).toBe('true');
+                press(excluded, 'Enter');
+                press(excluded, ' ');
+                excluded.click();
+                expect(changed).not.toHaveBeenCalled();
+                press(excluded, back);
+                expect(document.activeElement).toBe(day);
+            }
+            press(day, 'Enter');
+            expect(changed).toHaveBeenCalledOnce();
+            expect(component.value()?.isSame(only)).toBe(true);
+        });
     });
 
     describe('inline', () => {
@@ -793,14 +915,6 @@ describe('TumAetUiDatePickerComponent', () => {
             expect(dialog.querySelector('tumaet-ui-calendar')).toBeNull();
             expect(timeField('Hour')).not.toBeNull();
             expect(timeField('Minute')).not.toBeNull();
-        });
-
-        it('moves focus into the dialog, which has no calendar to take it', async () => {
-            openPanel();
-            // The focus trap waits for the overlay content to settle before it captures focus.
-            await fixture.whenStable();
-
-            expect(document.activeElement).toBe(timeField('Hour'));
         });
 
         it('commits a time stepped in the dialog back to the field', () => {

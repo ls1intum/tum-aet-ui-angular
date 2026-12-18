@@ -1,42 +1,71 @@
-import { FormsModule } from '@angular/forms';
+import { AsyncPipe } from '@angular/common';
+import { signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import { expect, fn, screen, waitForElementToBeRemoved } from 'storybook/test';
+import { Subject, map, startWith, switchMap, timer } from 'rxjs';
+import { expect, fn, screen, waitFor } from 'storybook/test';
 import preview from '../../../.storybook/preview';
-import { formStoryDecorator } from '../../../.storybook/story-decorators';
-import { TumAetUiAutoCompleteComponent } from './tumaet-ui-autocomplete.component';
+import { formStoryDecorator, storyId } from '../../../.storybook/story-decorators';
+import { TumAetUiAutoCompleteComponent, type TumAetUiAutoCompleteSearchEvent } from './tumaet-ui-autocomplete.component';
+
+const people = ['Ada Lovelace', 'Grace Hopper', 'Margaret Hamilton'];
+const tutors = [
+    { id: 1, name: 'Ada Lovelace', group: 'Tuesday · 10:00' },
+    { id: 2, name: 'Grace Hopper', group: 'Thursday · 14:00' },
+    { id: 3, name: 'Margaret Hamilton', group: 'Friday · 09:00' },
+];
 
 const meta = preview.meta({
     parameters: { docs: { source: { code: '' } } },
     title: 'Forms/Autocomplete',
     component: TumAetUiAutoCompleteComponent,
     args: {
-        ariaLabel: 'Assignee',
         searchRequested: fn(),
         completeOnFocus: true,
-        debounceMs: 0,
+        debounceMs: 300,
         emptyMessage: 'No matching people',
         optionSelected: fn(),
         optionRemoved: fn(),
         placeholder: 'Search people',
-        suggestions: ['Ada Lovelace', 'Grace Hopper', 'Margaret Hamilton'],
+        suggestions: people,
     },
     argTypes: {
         debounceMs: { control: { type: 'number', min: 0, step: 50 } },
         minLength: { control: { type: 'number', min: 0, step: 1 } },
         optionTemplate: { control: false },
+        itemToValue: { control: false },
         searchRequested: { control: false },
         optionSelected: { control: false },
         optionRemoved: { control: false },
     },
-    decorators: [
-        formStoryDecorator,
-        moduleMetadata({
-            imports: [FormsModule],
-        }),
-    ],
+    decorators: [formStoryDecorator, moduleMetadata({ imports: [AsyncPipe, ReactiveFormsModule] })],
+    render: (args) => {
+        const matches = signal(args.suggestions);
+        return {
+            props: {
+                ...args,
+                fieldId: args.inputId ?? storyId('assignee'),
+                matches,
+                filterRoster: (event: TumAetUiAutoCompleteSearchEvent) => {
+                    args.searchRequested?.(event);
+                    const term = event.query.trim().toLowerCase();
+                    matches.set(args.suggestions?.filter((name) => typeof name === 'string' && name.toLowerCase().includes(term)));
+                },
+            },
+            template: `
+                <label [for]="fieldId" [id]="fieldId + '-label'">Assignee</label>
+                <tumaet-ui-autocomplete
+                    [inputId]="fieldId"
+                    [suggestions]="matches()"
+                    (searchRequested)="filterRoster($event)"
+                    ${argsToTemplate(args, { exclude: ['inputId', 'suggestions', 'searchRequested'] })}
+                />
+            `,
+        };
+    },
 });
 
-/** `completeOnFocus` offers suggestions before the user types. The preview keeps a fixed list. The code example filters it using the query from `searchRequested`. */
+/** Focus the field for the full roster. Type part of a name to narrow the results, or press Escape to keep your text without picking anyone. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -50,9 +79,17 @@ import { TumAetUiAutoCompleteComponent } from '@tumaet/ui-angular/autocomplete';
     standalone: true,
     imports: [TumAetUiAutoCompleteComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    template:
-        '<tumaet-ui-autocomplete ariaLabel="Assignee" placeholder="Search people" [completeOnFocus]="true" ' +
-        '[debounceMs]="0" [suggestions]="matches()" (searchRequested)="search($event.query)" />',
+    template: \`
+        <label for="assignee" id="assignee-label">Assignee</label>
+        <tumaet-ui-autocomplete
+            inputId="assignee"
+            placeholder="Search people"
+            emptyMessage="No matching people"
+            completeOnFocus
+            [suggestions]="matches()"
+            (searchRequested)="search($event.query)"
+        />
+    \`,
 })
 export class ExampleComponent {
     private readonly people = ['Ada Lovelace', 'Grace Hopper', 'Margaret Hamilton'];
@@ -68,65 +105,107 @@ export class ExampleComponent {
     },
 });
 
+/** Keyboard focus stays in the field while the arrow keys move through the results. */
 export const SelectsSuggestion = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ args, canvas, userEvent }) => {
         const input = canvas.getByRole('combobox', { name: 'Assignee' });
         await userEvent.click(input);
-        await expect(args.searchRequested).toHaveBeenCalledWith({ originalEvent: expect.any(FocusEvent), query: '' });
-        await expect(getComputedStyle(input.parentElement!).outlineWidth).toBe('2px');
-
-        const listbox = await screen.findByRole('listbox', { name: 'Assignee' });
-        const listboxRemoved = waitForElementToBeRemoved(listbox);
-        await userEvent.keyboard('{ArrowDown}{Enter}');
-
-        await expect(input).toHaveValue('Ada Lovelace');
-        await expect(args.optionSelected).toHaveBeenCalledWith({ originalEvent: expect.any(KeyboardEvent), value: 'Ada Lovelace' });
-        await listboxRemoved;
+        const list = await screen.findByRole('listbox', { name: 'Assignee' });
+        await waitFor(async () => {
+            const popup = list.getBoundingClientRect();
+            const field = input.getBoundingClientRect();
+            await expect(popup.width).toBeGreaterThan(field.width * 0.9);
+            await expect(popup.top >= field.bottom || popup.bottom <= field.top).toBe(true);
+        });
+        await userEvent.keyboard('g{Escape}');
+        await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
         await expect(input).toHaveFocus();
-        await expect(input).toHaveAttribute('aria-expanded', 'false');
+        await expect(input).toHaveValue('g');
+        await userEvent.keyboard('ra');
+        await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(1), { timeout: 3000 });
+        const match = screen.getByRole('option', { name: 'Grace Hopper' });
+        await userEvent.keyboard('{ArrowDown}');
+        await expect(input).toHaveAttribute('aria-activedescendant', match.id);
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+        await expect(input).toHaveValue('Grace Hopper');
+        await expect(args.optionSelected).toHaveBeenCalledWith({ originalEvent: expect.any(KeyboardEvent), value: 'Grace Hopper' });
+        await expect(input).toHaveFocus();
     },
 });
 
-/** Set `emptyMessage` to explain an empty list. The message also appears while the panel is open and a search is pending with no suggestions. */
+/** Explain an empty result without offering the message as a selectable row. */
 export const NoResults = meta.story({
-    args: {
-        suggestions: [],
-    },
-    tags: ['!autodocs'],
+    args: { suggestions: [] },
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(canvas.getByRole('combobox', { name: 'Assignee' }));
         await expect(await screen.findByText('No matching people')).toBeVisible();
+        await expect(screen.queryByRole('option')).not.toBeInTheDocument();
     },
 });
 
-/** Bind an array to show each assignee as a removable chip. Backspace in the empty input removes the last chip. */
+/** Search the tutor roster by name or session. Each new request replaces the previous lookup with `switchMap`. The form stores the full tutor objects, including their IDs. */
 export const Multiple = meta.story({
     args: {
         multiple: true,
+        placeholder: 'Name or session',
+        optionLabel: 'name',
+        suggestions: tutors,
+        completeOnFocus: false,
     },
-    render: (args) => ({
-        props: {
-            ...args,
-            selected: ['Ada Lovelace'],
-        },
-        template: `
-            <tumaet-ui-autocomplete
-                ${argsToTemplate(args)}
-                [ngModel]="selected"
-            />
-        `,
-    }),
+    render: (args) => {
+        const searches = new Subject<string>();
+        const matches = searches.pipe(
+            switchMap((query) =>
+                timer(200).pipe(
+                    map(() => tutors.filter((tutor) => (tutor.name + ' ' + tutor.group).toLowerCase().includes(query.trim().toLowerCase()))),
+                    startWith(null),
+                ),
+            ),
+        );
+        return {
+            props: { ...args, fieldId: storyId('tutors'), matches, searches, reviewers: new FormControl([tutors[0]], { nonNullable: true }) },
+            template: `
+                <label [for]="fieldId" [id]="fieldId + '-label'">Review tutors</label>
+                <ng-template #tutorRow let-tutor>
+                    <div class="tumaet:flex tumaet:flex-col">
+                        <span>{{ tutor.name }}</span>
+                        <span class="tumaet:text-sm tumaet:text-muted">{{ tutor.group }}</span>
+                    </div>
+                </ng-template>
+                @let results = matches | async;
+                <tumaet-ui-autocomplete
+                    [inputId]="fieldId"
+                    [formControl]="reviewers"
+                    [suggestions]="results ?? []"
+                    [emptyMessage]="results === null ? 'Finding tutors…' : emptyMessage"
+                    [optionTemplate]="tutorRow"
+                    (searchRequested)="searches.next($event.query); searchRequested($event)"
+                    ${argsToTemplate(args, { exclude: ['inputId', 'suggestions', 'searchRequested', 'optionTemplate', 'emptyMessage'] })}
+                />
+            `,
+        };
+    },
+    play: async ({ canvas, userEvent, args }) => {
+        const input = canvas.getByRole('combobox', { name: 'Review tutors' });
+        await userEvent.click(input);
+        await userEvent.keyboard('thu');
+        const tutor = await screen.findByRole('option', { name: /Grace Hopper.*Thursday/ }, { timeout: 3000 });
+        await userEvent.click(tutor);
+        await expect(await canvas.findByRole('button', { name: 'Remove Grace Hopper' })).toBeVisible();
+        await expect(input).toHaveFocus();
+        await userEvent.keyboard('{Backspace}');
+        await waitFor(() => expect(canvas.queryByRole('button', { name: 'Remove Grace Hopper' })).not.toBeInTheDocument());
+        await expect(args.optionRemoved).toHaveBeenCalledWith(expect.objectContaining({ value: tutors[1] }));
+    },
 });
 
-/** Disabling the field prevents new search requests and keeps the suggestion list closed. */
+/** A disabled field accepts neither focus nor search requests. */
 export const Disabled = meta.story({
-    args: {
-        disabled: true,
-    },
+    args: { disabled: true },
     play: async ({ args, canvas }) => {
-        const input = canvas.getByRole('combobox', { name: 'Assignee' });
-        await expect(input).toBeDisabled();
+        await expect(canvas.getByRole('combobox', { name: 'Assignee' })).toBeDisabled();
         await expect(args.searchRequested).not.toHaveBeenCalled();
     },
 });

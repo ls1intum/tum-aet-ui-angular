@@ -1,5 +1,4 @@
-import { Directionality } from '@angular/cdk/bidi';
-import { ChangeDetectionStrategy, Component, DestroyRef, booleanAttribute, computed, inject, input, numberAttribute, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, numberAttribute, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faAngleLeft, faAngleRight, faAnglesLeft, faAnglesRight, faChevronDown } from '@fortawesome/free-solid-svg-icons';
@@ -21,15 +20,11 @@ const NAV_BUTTON_CLASSES =
 @Component({
     selector: 'tumaet-ui-paginator',
     templateUrl: './tumaet-ui-paginator.component.html',
+    styleUrl: './tumaet-ui-paginator.component.css',
     imports: [FaIconComponent, FormsModule, TumAetUiTranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiPaginatorComponent {
-    private readonly directionality = inject(Directionality);
-    private readonly destroyRef = inject(DestroyRef);
-
-    private readonly direction = signal(this.directionality.value);
-
     /** Accessible name of the navigation landmark. Defaults to the translated "Pagination"; set it when a page has several paginators. */
     readonly ariaLabel = input<string>();
     /** Total records in the consumer-owned result set. */
@@ -56,10 +51,10 @@ export class TumAetUiPaginatorComponent {
     /** Requests a page size without mutating `pageSize`. It does not request a page, so reset `page`, usually to 0, as well. */
     readonly pageSizeChange = output<number>();
 
-    protected readonly firstPageIcon = computed(() => (this.direction() === 'rtl' ? faAnglesRight : faAnglesLeft));
-    protected readonly previousPageIcon = computed(() => (this.direction() === 'rtl' ? faAngleRight : faAngleLeft));
-    protected readonly nextPageIcon = computed(() => (this.direction() === 'rtl' ? faAngleLeft : faAngleRight));
-    protected readonly lastPageIcon = computed(() => (this.direction() === 'rtl' ? faAnglesLeft : faAnglesRight));
+    protected readonly firstPageIcon = faAnglesLeft;
+    protected readonly previousPageIcon = faAngleLeft;
+    protected readonly nextPageIcon = faAngleRight;
+    protected readonly lastPageIcon = faAnglesRight;
     protected readonly pageSizeIcon = faChevronDown;
 
     protected readonly navButtonClasses = NAV_BUTTON_CLASSES;
@@ -83,11 +78,6 @@ export class TumAetUiPaginatorComponent {
         start = Math.max(0, end - size);
         return Array.from({ length: end - start }, (_, i) => start + i);
     });
-
-    constructor() {
-        const directionChanges = this.directionality.change.subscribe((direction) => this.direction.set(direction));
-        this.destroyRef.onDestroy(() => directionChanges.unsubscribe());
-    }
 
     protected goToPage(target: number): void {
         if (!this.disabled() && target !== this.page() && target >= 0 && target < this.totalPages()) {

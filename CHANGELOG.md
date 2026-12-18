@@ -4,6 +4,23 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
 
 ## Unreleased
 
+### UI SDK experiment (breaking)
+
+- Replace the component and directive imports for Accordion, Menu, Popover, Splitter, Tabs and Tooltip with
+  `AetAccordion`, `AetMenu`, `AetPopover`, `AetSplitter`, `AetTabs` and `AetTooltip` from the same entry points.
+  Compose the SDK parts on native elements. Use string keys for tabs and a new storage key for splitter layouts.
+- Install matching `@ui-sdk/angular` and `@ui-sdk/core` peers. Add `data-tumaet` to a shared ancestor to theme SDK parts.
+  The `ui-sdk` structural layer replaces `tumaet-ui-cdk`. Virtual scrolling still requires Angular CDK. Angular Aria is no longer required.
+- Use Confirm Dialog for urgent decisions. Dialog no longer accepts a custom `role`. Confirmations focus Cancel first.
+  Use `AetDialog` or `AetSelect` for direct composition.
+- Provide an `ariaLabel` for Progress Bar. Fixed Select Button choices use radio semantics.
+  Multi Select renders its summary in a button. Keep interactive elements outside that summary.
+- Tab dismisses a select list without accepting the highlight. Typing on a closed trigger selects a match.
+  Autocomplete infers its item type from suggestions, accepts `itemToValue` for stable keys and cancels pending searches
+  on dismissal. Use the same item type when passing an Autocomplete instance to a method.
+- Keep disabled calendars read-only, honor the initial sort direction on an unsorted column and preserve focused controls
+  across keyed table updates. Choosing the current day again restores the last valid date and time after an invalid edit.
+
 ## 0.4.1
 
 ### Fixes

@@ -87,7 +87,7 @@ const meta = preview.meta({
     },
 });
 
-/** Give the options a shared `name` and bind them to the same `ngModel` property. The option whose `value` matches that property is selected. */
+/** Group the options with a shared `name` and bind them to one `ngModel` property. The legend names the group. Tab enters at the selected radio and the arrow keys change the choice. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -136,7 +136,8 @@ export const Selection = meta.story({
         await expect(weekly).toBeChecked();
         await userEvent.tab();
         await expect(weekly).toHaveFocus();
-        await userEvent.click(canvas.getByRole('radio', { name: 'Daily' }));
+        await userEvent.keyboard('{ArrowLeft}');
+        await expect(canvas.getByRole('radio', { name: 'Daily' })).toHaveFocus();
         await waitFor(() => expect(canvas.getByRole('radio', { name: 'Daily' })).toBeChecked());
         await waitFor(() => expect(canvas.getByRole('radio', { name: 'Weekly' })).not.toBeChecked());
 

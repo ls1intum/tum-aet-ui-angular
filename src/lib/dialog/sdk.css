@@ -1,0 +1,167 @@
+:where([data-tumaet]) :is([data-slot='dialog-backdrop'], [data-slot='alert-dialog-backdrop']) {
+    position: fixed;
+    inset: 0;
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: color-mix(in srgb, light-dark(var(--tumaet-ui-contrast-background), var(--tumaet-ui-control-background)) 55%, transparent);
+}
+
+:where([data-tumaet]) :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(4 * var(--tumaet-ui-spacing));
+    box-sizing: border-box;
+    inline-size: min(32rem, 90dvw);
+    block-size: fit-content;
+    max-block-size: 90dvh;
+    margin: auto;
+    padding: var(--tumaet-ui-dialog-inset);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-xl);
+    background: var(--tumaet-ui-overlay-background);
+    box-shadow: var(--tumaet-ui-shadow-xl);
+    color: var(--tumaet-ui-text-color);
+    font-family: var(--tumaet-ui-font-family);
+    font-size: var(--tumaet-ui-font-size-base);
+    line-height: var(--tumaet-ui-line-height-base);
+    overflow-wrap: anywhere;
+    outline: none;
+}
+
+:where([data-tumaet]) :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-presentation='sheet'] {
+    inset: auto;
+    margin-block: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+}
+
+:where([data-tumaet]) :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) > footer {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: calc(2 * var(--tumaet-ui-spacing));
+}
+
+:where([data-tumaet]) :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) > header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: calc(2 * var(--tumaet-ui-spacing));
+}
+
+:where([data-tumaet]) [data-slot='dialog-viewport'][data-presentation='dialog'] {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    box-sizing: border-box;
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    padding: calc(4 * var(--tumaet-ui-spacing));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    background: transparent;
+}
+
+:where([data-tumaet]) [data-slot='dialog-viewport'][data-presentation='dialog'] [data-slot='dialog-content'][data-viewport] {
+    position: static;
+    flex: none;
+    max-block-size: none;
+    overflow: visible;
+}
+
+:where([data-tumaet]) :is([data-slot='dialog-title'], [data-slot='alert-dialog-title']) {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-xl);
+    font-weight: 600;
+    line-height: var(--tumaet-ui-line-height-xl);
+}
+
+:where([data-tumaet]) :is([data-slot='dialog-description'], [data-slot='alert-dialog-description']) {
+    margin: 0;
+}
+
+:where([data-tumaet]) header > :is([data-slot='dialog-close'], [data-slot='alert-dialog-close'])[aria-label] {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: calc(8 * var(--tumaet-ui-spacing));
+    block-size: calc(8 * var(--tumaet-ui-spacing));
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--tumaet-ui-muted-color);
+    font: inherit;
+    cursor: pointer;
+}
+
+:where([data-tumaet]) header > :is([data-slot='dialog-close'], [data-slot='alert-dialog-close'])[aria-label]:hover {
+    background: var(--tumaet-ui-hover-background);
+    color: var(--tumaet-ui-text-hover-color);
+}
+
+:where([data-tumaet]) header > :is([data-slot='dialog-close'], [data-slot='alert-dialog-close'])[aria-label]:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: 2px;
+}
+
+/* Only the projected shell pins its header and actions around a scrolling body. */
+:where([data-tumaet]) [data-slot='dialog-content'].tumaet-ui-dialog {
+    inline-size: fit-content;
+    max-inline-size: 90dvw;
+    padding-inline: 0;
+}
+
+:where([data-tumaet]) [data-slot='dialog-content'].tumaet-ui-dialog[data-size='small'] {
+    inline-size: 32rem;
+}
+
+:where([data-tumaet]) [data-slot='dialog-content'].tumaet-ui-dialog[data-size='medium'] {
+    inline-size: 48rem;
+}
+
+:where([data-tumaet]) [data-slot='dialog-content'].tumaet-ui-dialog[data-size='large'] {
+    inline-size: 72rem;
+}
+
+:where([data-tumaet]) [data-slot='dialog-content'].tumaet-ui-dialog[data-size='full'] {
+    inline-size: 90dvw;
+    block-size: 90dvh;
+}
+
+:where([data-tumaet]) [data-slot='dialog-content'].tumaet-ui-dialog > header,
+:where([data-tumaet]) [data-slot='dialog-content'].tumaet-ui-dialog > footer,
+:where([data-tumaet]) [data-slot='dialog-content'].tumaet-ui-dialog > .tumaet-ui-dialog-content[data-padding='default'] {
+    padding-inline: var(--tumaet-ui-dialog-inset);
+}
+
+:where([data-tumaet]) [data-slot='dialog-content'].tumaet-ui-dialog > .tumaet-ui-dialog-content {
+    flex: auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :where([data-tumaet]) :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'], [data-slot='dialog-backdrop'], [data-slot='alert-dialog-backdrop']) {
+        transition: opacity var(--tumaet-ui-panel-enter-duration) ease-out;
+    }
+
+    :where([data-tumaet])
+        :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'], [data-slot='dialog-backdrop'], [data-slot='alert-dialog-backdrop']):is(
+            [data-starting-style],
+            [data-ending-style]
+        ) {
+        opacity: 0;
+    }
+}

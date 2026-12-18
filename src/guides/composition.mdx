@@ -1,0 +1,70 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as Introduction from '../introduction.stories';
+import * as Tabs from '../lib/tabs/tumaet-ui-tabs.component.stories';
+import * as Menu from '../lib/menu/menu.stories';
+
+<Meta of={Introduction} name="Composition" />
+
+# Compose a course view
+
+Use tabs to switch between sections of a course. Use a menu for actions on the current course.
+Both examples use [UI SDK directives](https://ui-sdk.dev/docs/angular/parts-and-composition) on ordinary HTML elements.
+The [package stylesheet](./?path=/docs/introduction--install) supplies the AET theme inside `data-tumaet`.
+
+## Keep an edit while switching tabs
+
+Change the course title, open **Exercises**, then return to **Overview**. Your edit stays in the field.
+
+<Canvas of={Tabs.Default} meta={Tabs} sourceState="hidden" />
+
+Import `AetTabs` from `@tumaet/ui-angular/tabs` and add it to the component's `imports`.
+It groups the [Tabs directives](https://ui-sdk.dev/docs/angular/components/tabs). You supply the buttons, labels and panel content.
+
+- Use the same string key on a tab and its panel. Keep keys stable when translating labels.
+- Place `uiTabsPanel` on an element to keep its content mounted. Use `*uiTabsPanel` for a view you want to create only while selected.
+- Bind `[(value)]` when the application needs to read and change the selection. Use `defaultValue` for an initial view.
+
+The [Tabs examples](./?path=/docs/navigation-tabs--docs) cover vertical lists and manual activation.
+
+## Let the menu choose a side
+
+Open **Course actions** and choose a role with the keyboard. The menu closes after selection and the example reports the role.
+
+<Canvas of={Menu.Default} meta={Menu} sourceState="hidden" />
+
+Put `uiMenuTrigger` on the button itself. Give each command a value and handle `(action)` on the menu.
+For navigation, put `uiMenuItem` on a link with an `href`.
+
+When migrating a menu from CDK positions, start with the preferred side and alignment on `*uiMenuContent`.
+For a menu below the end of its trigger, use `{ side: 'bottom', align: 'end' }`.
+The [positioning behavior](https://ui-sdk.dev/docs/angular/popups) can move the menu near a viewport edge.
+Check the result in narrow layouts and in the opposite text direction.
+
+## Style a state
+
+The SDK updates keyboard focus, ARIA relationships and state attributes. Use those attributes for styling.
+For example, to emphasize the selected tab in one course view, put a class on that view and target the selected part in its stylesheet.
+
+```css
+.course-editor [data-slot='tabs-tab'][data-selected] {
+    font-weight: 700;
+}
+```
+
+Use [theme tokens](./?path=/docs/foundations--color-and-type) for changes across the application.
+Leave generated IDs, roles and `data-slot` to the SDK.
+
+## Migrate a view from 0.4.1
+
+Keep the same package entry points. Replace each group of component imports with one directive list in `imports`.
+Start with the standalone example on the linked page and move your content into its parts.
+
+- [Tabs](./?path=/docs/navigation-tabs--docs) · Use `AetTabs`. Map numeric IDs to stable strings. Test deep links and the selected view after reordering.
+- [Accordion](./?path=/docs/data-display-accordion--docs) · Use `AetAccordion`. Bind the open keys on the group. Use a heading level that fits the surrounding page.
+- [Menu](./?path=/docs/navigation-menu--docs) · Use `AetMenu`. Handle commands with `(action)` and keep navigation on links. Test focus when a command removes the trigger.
+- [Popover](./?path=/docs/overlays-popover--docs) · Use `AetPopover`. Give the popup a title and set `modal` when people must finish the task before leaving.
+- [Tooltip](./?path=/docs/overlays-tooltip--docs) · Use `AetTooltip`. Name the trigger first. Remove hints that repeat its name. Put interactive help in a popover.
+- [Splitter](./?path=/docs/layout-splitter--docs) · Use `AetSplitter`. Label each handle and choose a new storage key. The SDK saves a layout keyed by panel ID.
+
+Keep the Angular [Select](./?path=/docs/forms-select--docs) component for a form control. Choose `AetSelect` when you own the selection and markup.
+Keep the [Dialog service](./?path=/docs/overlays-programmatic-dialog--docs) for dynamic Angular content. Choose `AetDialog` to compose a dialog around its trigger.

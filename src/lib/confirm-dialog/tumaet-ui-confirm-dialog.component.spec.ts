@@ -1,173 +1,103 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Component, TemplateRef, viewChild } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { Component, TemplateRef, signal, viewChild } from '@angular/core';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { TumAetUiConfirmDialogComponent } from './tumaet-ui-confirm-dialog.component';
 import { TumAetUiConfirmationService } from './tumaet-ui-confirmation.service';
 
 @Component({
     template: `
-        <tumaet-ui-confirm-dialog [key]="key()" />
-        <ng-template #details><code>detail-content</code></ng-template>
+        <tumaet-ui-confirm-dialog />
+        <tumaet-ui-confirm-dialog key="group" />
+        <ng-template #details><code>12 students</code></ng-template>
     `,
     imports: [TumAetUiConfirmDialogComponent],
     providers: [TumAetUiConfirmationService],
 })
 class HostComponent {
-    readonly key = signal<string | undefined>(undefined);
     readonly details = viewChild.required('details', { read: TemplateRef });
 }
 
+const question = {
+    header: 'Delete tutorial group?',
+    message: 'This action cannot be undone.\nStudents will lose access.',
+    acceptLabel: 'Delete',
+    rejectLabel: 'Cancel',
+};
+
+function dialogs(): HTMLElement[] {
+    return Array.from(document.querySelectorAll('[role="alertdialog"]:not([hidden])'));
+}
+
+function button(label: string): HTMLButtonElement {
+    return Array.from(dialogs()[0].querySelectorAll('button')).find((b) => (b.getAttribute('aria-label') ?? b.textContent.trim()) === label)!;
+}
+
 describe('TumAetUiConfirmDialogComponent', () => {
-    let fixture: ComponentFixture<HostComponent>;
-    let service: TumAetUiConfirmationService;
-
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [HostComponent, FontAwesomeTestingModule] }).compileComponents();
-        fixture = TestBed.createComponent(HostComponent);
-        service = fixture.debugElement.injector.get(TumAetUiConfirmationService);
+    function setup() {
+        const fixture = TestBed.createComponent(HostComponent);
+        const service = fixture.debugElement.injector.get(TumAetUiConfirmationService);
+        const render = async () => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+        };
         fixture.detectChanges();
-    });
-
-    afterEach(() => {
-        fixture.destroy();
-        vi.restoreAllMocks();
-    });
-
-    function overlayText(): string {
-        return document.querySelector('.tumaet-ui-dialog')?.textContent ?? '';
-    }
-    function button(label: string): HTMLButtonElement | undefined {
-        return Array.from(document.querySelectorAll('.tumaet-ui-dialog .tumaet-ui-btn')).find((b) => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
+        return { service, render, details: fixture.componentInstance.details() };
     }
 
-    it('shows nothing until confirm() is called', () => {
-        expect(document.querySelector('.tumaet-ui-dialog')).toBeNull();
+    it('uses the question and message as the accessible name and description, keeping structured details separate', async () => {
+        const { service, render, details } = setup();
+        expect(dialogs()).toHaveLength(0);
+        service.confirm({ ...question, details, accept: vi.fn() });
+        await render();
+        const [dialog] = dialogs();
+        expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent).toBe(question.header);
+        expect(document.getElementById(dialog.getAttribute('aria-describedby')!)?.textContent).toBe(question.message);
+        expect(dialog.querySelector('code')?.textContent).toBe('12 students');
     });
 
-    it('renders the header, message and labelled buttons from the request', () => {
-        service.confirm({ header: 'Delete?', message: 'Really delete this?', acceptLabel: 'Delete', rejectLabel: 'Cancel', accept: () => {} });
-        fixture.detectChanges();
-        expect(overlayText()).toContain('Really delete this?');
-        expect(button('Delete')).toBeTruthy();
-        expect(button('Cancel')).toBeTruthy();
-        const dialog = document.querySelector('.cdk-dialog-container[role="alertdialog"]')!;
-        const describedBy = dialog.getAttribute('aria-describedby');
-        expect(describedBy).toBeTruthy();
-        expect(document.getElementById(describedBy!)?.textContent).toContain('Really delete this?');
-    });
-
-    it('keeps the line breaks of a multi-line message', () => {
-        service.confirm({ header: 'Delete?', message: 'First line\nSecond line', acceptLabel: 'Delete', rejectLabel: 'Cancel', accept: () => {} });
-        fixture.detectChanges();
-        const message = document.querySelector('.tumaet-ui-confirm-dialog-message')!;
-        expect(message.textContent).toBe('First line\nSecond line');
-        expect(message.classList).toContain('tumaet:whitespace-pre-line');
-    });
-
-    it('renders the details template below the message, outside the accessible description', () => {
-        service.confirm({
-            header: 'h',
-            message: 'Lead line',
-            details: fixture.componentInstance.details(),
-            acceptLabel: 'Yes',
-            rejectLabel: 'No',
-            accept: () => {},
-        });
-        fixture.detectChanges();
-        const details = document.querySelector('.tumaet-ui-confirm-dialog-details');
-        expect(details?.querySelector('code')?.textContent).toBe('detail-content');
-        expect(document.querySelector('.tumaet-ui-confirm-dialog-message')?.textContent).toBe('Lead line');
-    });
-
-    it('renders no details container without a details template', () => {
-        service.confirm({ header: 'h', message: 'm', acceptLabel: 'Yes', rejectLabel: 'No', accept: () => {} });
-        fixture.detectChanges();
-        expect(document.querySelector('.tumaet-ui-confirm-dialog-details')).toBeNull();
-    });
-
-    it('runs accept and closes when the confirm button is clicked', () => {
+    it.each(['Delete', 'Cancel', 'Close', 'Escape'])('settles the request exactly once on %s', async (action) => {
+        const { service, render } = setup();
         const accept = vi.fn();
         const reject = vi.fn();
-        service.confirm({ header: 'h', message: 'm', acceptLabel: 'Yes', rejectLabel: 'No', accept, reject });
-        fixture.detectChanges();
-        button('Yes')!.click();
-        fixture.detectChanges();
-        expect(accept).toHaveBeenCalledOnce();
+        service.confirm({ ...question, accept, reject });
+        await render();
+        if (action === 'Escape') {
+            dialogs()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        } else {
+            button(action).click();
+        }
+        await render();
+        expect(accept).toHaveBeenCalledTimes(action === 'Delete' ? 1 : 0);
+        expect(reject).toHaveBeenCalledTimes(action === 'Delete' ? 0 : 1);
+        expect(dialogs()).toHaveLength(0);
+    });
+
+    it('keeps keyed requests independent when replacing or withdrawing a question', async () => {
+        const { service, render } = setup();
+        const reject = vi.fn();
+        service.confirm({ ...question, accept: vi.fn(), reject });
+        service.confirm({ ...question, header: 'Remove group?', key: 'group', accept: vi.fn() });
+        await render();
+        expect(dialogs()).toHaveLength(2);
+        service.confirm({ ...question, header: 'Delete course?', accept: vi.fn() });
+        service.close('group');
+        await render();
+        expect(dialogs()).toHaveLength(1);
+        expect(dialogs()[0].textContent).toContain('Delete course?');
         expect(reject).not.toHaveBeenCalled();
-        expect(document.querySelector('.tumaet-ui-dialog')).toBeNull();
     });
 
-    it('runs reject and closes when the cancel button is clicked', () => {
+    it('preserves a follow-up request made by the callback', async () => {
+        const { service, render } = setup();
         const accept = vi.fn();
-        const reject = vi.fn();
-        service.confirm({ header: 'h', message: 'm', acceptLabel: 'Yes', rejectLabel: 'No', accept, reject });
-        fixture.detectChanges();
-        button('No')!.click();
-        fixture.detectChanges();
-        expect(reject).toHaveBeenCalledOnce();
-        expect(accept).not.toHaveBeenCalled();
-        expect(document.querySelector('.tumaet-ui-dialog')).toBeNull();
-    });
-
-    it('runs reject exactly once and closes when dismissed via the × button', () => {
-        const accept = vi.fn();
-        const reject = vi.fn();
-        service.confirm({ header: 'h', message: 'm', acceptLabel: 'Yes', rejectLabel: 'No', accept, reject });
-        fixture.detectChanges();
-        (document.querySelector('.tumaet-ui-dialog-close') as HTMLButtonElement).click();
-        fixture.detectChanges();
-        expect(reject).toHaveBeenCalledOnce();
-        expect(accept).not.toHaveBeenCalled();
-        expect(document.querySelector('.tumaet-ui-dialog')).toBeNull();
-    });
-
-    it('ignores a request whose key does not match the dialog key', () => {
-        fixture.componentInstance.key.set('group-a');
-        fixture.detectChanges();
-        service.confirm({ header: 'h', message: 'other-key', acceptLabel: 'Yes', rejectLabel: 'No', accept: () => {}, key: 'group-b' });
-        fixture.detectChanges();
-        expect(document.querySelector('.tumaet-ui-dialog')).toBeNull();
-    });
-
-    it('renders a request whose key matches the dialog key', () => {
-        fixture.componentInstance.key.set('group-a');
-        fixture.detectChanges();
-        service.confirm({ header: 'h', message: 'matching-key', acceptLabel: 'Yes', rejectLabel: 'No', accept: () => {}, key: 'group-a' });
-        fixture.detectChanges();
-        expect(overlayText()).toContain('matching-key');
-    });
-});
-
-@Component({
-    template: `<tumaet-ui-confirm-dialog key="a" /><tumaet-ui-confirm-dialog key="b" />`,
-    imports: [TumAetUiConfirmDialogComponent],
-    providers: [TumAetUiConfirmationService],
-})
-class MultiKeyHostComponent {}
-
-describe('TumAetUiConfirmDialogComponent (independent keyed dialogs)', () => {
-    let fixture: ComponentFixture<MultiKeyHostComponent>;
-    let service: TumAetUiConfirmationService;
-
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [MultiKeyHostComponent, FontAwesomeTestingModule] }).compileComponents();
-        fixture = TestBed.createComponent(MultiKeyHostComponent);
-        service = fixture.debugElement.injector.get(TumAetUiConfirmationService);
-        fixture.detectChanges();
-    });
-
-    afterEach(() => fixture.destroy());
-
-    it('keeps keyed requests independent — opening one does not dismiss (or reject) another', () => {
-        const rejectA = vi.fn();
-        service.confirm({ header: 'A', message: 'request-a', acceptLabel: 'Y', rejectLabel: 'N', accept: () => {}, reject: rejectA, key: 'a' });
-        fixture.detectChanges();
-        service.confirm({ header: 'B', message: 'request-b', acceptLabel: 'Y', rejectLabel: 'N', accept: () => {}, key: 'b' });
-        fixture.detectChanges();
-        const open = Array.from(document.querySelectorAll('.tumaet-ui-dialog')).map((d) => d.textContent ?? '');
-        expect(open.some((t) => t.includes('request-a'))).toBe(true);
-        expect(open.some((t) => t.includes('request-b'))).toBe(true);
-        expect(rejectA).not.toHaveBeenCalled();
+        service.confirm({ ...question, accept: () => service.confirm({ ...question, header: 'Delete course?', accept }) });
+        await render();
+        button('Delete').click();
+        await render();
+        expect(dialogs()[0].textContent).toContain('Delete course?');
+        button('Delete').click();
+        await render();
+        expect(accept).toHaveBeenCalledOnce();
+        expect(dialogs()).toHaveLength(0);
     });
 });

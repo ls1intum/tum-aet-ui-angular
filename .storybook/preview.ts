@@ -10,6 +10,9 @@ import { ThemedDocsContainer } from './docs-container';
 import { preferredTheme } from './theme';
 import './theme.css';
 
+// Match the opt-in theme scope used by applications, including inline Docs.
+document.documentElement.setAttribute('data-tumaet', '');
+
 export default definePreview({
     addons: [addonA11y(), addonDocs(), addonThemes(), addonVitest()],
     decorators: [

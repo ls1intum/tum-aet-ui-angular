@@ -1,97 +1,95 @@
+import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { moduleMetadata } from '@storybook/angular-vite';
-import { expect, fireEvent, fn, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
-import { TumAetUiTabListComponent } from './tumaet-ui-tab-list.component';
-import { TumAetUiTabPanelComponent } from './tumaet-ui-tab-panel.component';
-import { TumAetUiTabPanelsComponent } from './tumaet-ui-tab-panels.component';
-import { TumAetUiTabComponent } from './tumaet-ui-tab.component';
-import { TumAetUiTabsComponent } from './tumaet-ui-tabs.component';
+import { TumAetUiInputDirective } from '../input';
+import { AetTabs } from './index';
+
+/**
+ * Switch course views while keeping an unfinished edit. Import `AetTabs` for the
+ * [SDK Tabs directives](https://ui-sdk.dev/docs/angular/components/tabs) and put the group inside a `data-tumaet` ancestor.
+ * Name the list and pair each button with its panel using a unique string key. Map numeric IDs to distinct keys in the application.
+ *
+ * Bind `[(value)]` to a `string | null` signal to control selection, or set `defaultValue` for an initial view.
+ * Plain panels retain their DOM while hidden. Add `keepMounted` to keep the SDK’s ARIA links in place from the start.
+ * Use `*uiTabsPanel="'exercises'"` to create a view only while selected.
+ */
+@Component({
+    selector: 'tumaet-ui-course-tabs-demo',
+    imports: [AetTabs, TumAetUiInputDirective],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { 'data-tumaet': '' },
+    template: `
+        <section uiTabs [(value)]="view" [activation]="activation()" [orientation]="orientation()">
+            <div uiTabsList aria-label="Course">
+                <button uiTabsTab value="overview">Overview</button>
+                <button uiTabsTab value="exercises">Exercises</button>
+                <button uiTabsTab value="grading" [disabled]="true">Grading</button>
+                <button uiTabsTab value="settings">Settings</button>
+            </div>
+            <div uiTabsPanel value="overview" keepMounted>
+                <label>Course title <input tumAetUiInput value="Algorithms" /></label>
+            </div>
+            <div *uiTabsPanel="'exercises'">Two exercises are due this week.</div>
+            <div uiTabsPanel value="grading" keepMounted>Grading opens after the deadline.</div>
+            <div uiTabsPanel value="settings" keepMounted>Enrolment is open to all students.</div>
+        </section>
+    `,
+})
+class CourseTabs {
+    /** Use manual activation for views that take time to load. */
+    readonly activation = input<'automatic' | 'manual'>('automatic');
+    /** Vertical lists use the Up and Down arrows. */
+    readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
+    protected readonly view = signal<string | null>('overview');
+}
 
 const meta = preview.meta({
+    tags: ['sdk-parts'],
     title: 'Navigation/Tabs',
-    component: TumAetUiTabsComponent,
-    subcomponents: {
-        TabList: TumAetUiTabListComponent,
-        Tab: TumAetUiTabComponent,
-        TabPanels: TumAetUiTabPanelsComponent,
-        TabPanel: TumAetUiTabPanelComponent,
-    },
-    decorators: [
-        moduleMetadata({
-            imports: [TumAetUiTabListComponent, TumAetUiTabPanelComponent, TumAetUiTabPanelsComponent, TumAetUiTabComponent],
-        }),
-    ],
-    args: {
-        value: 'overview',
-        size: 'medium',
-        selectedColor: 'accent',
-        surface: 'content',
-        valueChange: fn(),
-    },
+    component: CourseTabs,
+    decorators: [moduleMetadata({ imports: [...AetTabs, TumAetUiInputDirective] })],
+    args: { activation: 'automatic', orientation: 'horizontal' },
     argTypes: {
-        value: {
-            control: 'inline-radio',
-            options: ['overview', 'exercises', 'settings'],
-        },
-        valueChange: { control: false },
-        size: { control: 'inline-radio', options: ['medium', 'small'] },
-        selectedColor: { control: 'inline-radio', options: ['accent', 'text'] },
-        surface: { control: 'inline-radio', options: ['content', 'muted'] },
+        activation: { control: 'inline-radio', options: ['automatic', 'manual'] },
+        orientation: { control: 'inline-radio', options: ['horizontal', 'vertical'] },
     },
     parameters: { docs: { source: { code: '' } }, layout: 'padded' },
-    render: (args) => {
-        return {
-            props: { ...args },
-            template: `
-                <tumaet-ui-tabs [value]="value" [size]="size" [selectedColor]="selectedColor" [surface]="surface" (valueChange)="value = $event; valueChange($event)">
-                    <tumaet-ui-tab-list aria-label="Course">
-                        <tumaet-ui-tab value="overview">Overview</tumaet-ui-tab>
-                        <tumaet-ui-tab value="exercises">Exercises</tumaet-ui-tab>
-                        <tumaet-ui-tab value="grading" [disabled]="true">Grading</tumaet-ui-tab>
-                        <tumaet-ui-tab value="settings">Settings</tumaet-ui-tab>
-                    </tumaet-ui-tab-list>
-                    <tumaet-ui-tab-panels>
-                        <tumaet-ui-tab-panel value="overview">Course overview</tumaet-ui-tab-panel>
-                        <tumaet-ui-tab-panel value="exercises">Exercise list</tumaet-ui-tab-panel>
-                        <tumaet-ui-tab-panel value="grading">Grading configuration</tumaet-ui-tab-panel>
-                        <tumaet-ui-tab-panel value="settings">Course settings</tumaet-ui-tab-panel>
-                    </tumaet-ui-tab-panels>
-                </tumaet-ui-tabs>
-            `,
-        };
-    },
 });
 
-/** Match each tab to its panel by `value`. Arrow keys select the focused tab unless it is disabled, as Grading is here. */
+/** Edit the title, switch views and return to Overview. Arrow keys select enabled tabs. Grading can receive focus while disabled. */
 export const Default = meta.story({
     parameters: {
         docs: {
             canvas: { sourceState: 'hidden' },
             source: {
                 code: `import { Component, signal } from '@angular/core';
-import { TumAetUiTabsComponent, TumAetUiTabListComponent, TumAetUiTabComponent, TumAetUiTabPanelsComponent, TumAetUiTabPanelComponent, type TumAetUiTabValue } from '@tumaet/ui-angular/tabs';
+import { TumAetUiInputDirective } from '@tumaet/ui-angular/input';
+import { AetTabs } from '@tumaet/ui-angular/tabs';
 
 @Component({
     selector: 'app-example',
-    imports: [TumAetUiTabsComponent, TumAetUiTabListComponent, TumAetUiTabComponent, TumAetUiTabPanelsComponent, TumAetUiTabPanelComponent],
-    template:
-        '<tumaet-ui-tabs [(value)]="view">' +
-        '  <tumaet-ui-tab-list aria-label="Course">' +
-        '    <tumaet-ui-tab value="overview">Overview</tumaet-ui-tab>' +
-        '    <tumaet-ui-tab value="exercises">Exercises</tumaet-ui-tab>' +
-        '    <tumaet-ui-tab value="grading" [disabled]="true">Grading</tumaet-ui-tab>' +
-        '    <tumaet-ui-tab value="settings">Settings</tumaet-ui-tab>' +
-        '  </tumaet-ui-tab-list>' +
-        '  <tumaet-ui-tab-panels>' +
-        '    <tumaet-ui-tab-panel value="overview">Course overview</tumaet-ui-tab-panel>' +
-        '    <tumaet-ui-tab-panel value="exercises">Exercise list</tumaet-ui-tab-panel>' +
-        '    <tumaet-ui-tab-panel value="grading">Grading configuration</tumaet-ui-tab-panel>' +
-        '    <tumaet-ui-tab-panel value="settings">Course settings</tumaet-ui-tab-panel>' +
-        '  </tumaet-ui-tab-panels>' +
-        '</tumaet-ui-tabs>',
+    imports: [AetTabs, TumAetUiInputDirective],
+    host: { 'data-tumaet': '' },
+    template: \`
+        <section uiTabs [(value)]="view">
+            <div uiTabsList aria-label="Course">
+                <button uiTabsTab value="overview">Overview</button>
+                <button uiTabsTab value="exercises">Exercises</button>
+                <button uiTabsTab value="grading" [disabled]="true">Grading</button>
+                <button uiTabsTab value="settings">Settings</button>
+            </div>
+            <div uiTabsPanel value="overview" keepMounted>
+                <label>Course title <input tumAetUiInput value="Algorithms" /></label>
+            </div>
+            <div *uiTabsPanel="'exercises'">Two exercises are due this week.</div>
+            <div uiTabsPanel value="grading" keepMounted>Grading opens after the deadline.</div>
+            <div uiTabsPanel value="settings" keepMounted>Enrolment is open to all students.</div>
+        </section>
+    \`,
 })
 export class ExampleComponent {
-    readonly view = signal<TumAetUiTabValue>('overview');
+    readonly view = signal<string | null>('overview');
 }`,
             },
         },
@@ -100,54 +98,64 @@ export class ExampleComponent {
 
 export const KeyboardNavigation = meta.story({
     tags: ['!dev', '!autodocs'],
-    play: async ({ args, canvas, userEvent }) => {
+    play: async ({ canvas, userEvent }) => {
         const overview = canvas.getByRole('tab', { name: 'Overview' });
+        const settings = canvas.getByRole('tab', { name: 'Settings' });
+        const grading = canvas.getByRole('tab', { name: 'Grading' });
         await userEvent.tab();
         await expect(overview).toHaveFocus();
         await userEvent.keyboard('{End}');
-
-        const settings = canvas.getByRole('tab', { name: 'Settings' });
         await expect(settings).toHaveFocus();
-        await waitFor(() => expect(settings).toHaveAttribute('aria-selected', 'true'));
-        await expect(canvas.getByRole('tabpanel')).toHaveTextContent('Course settings');
-        await expect(args.valueChange).toHaveBeenCalledWith('settings');
-
+        await waitFor(() => expect(canvas.getByRole('tabpanel', { name: 'Settings' })).toBeVisible());
         await userEvent.keyboard('{ArrowRight}');
         await expect(overview).toHaveFocus();
-
-        // A disabled tab takes focus, so it can be discovered and is announced as unavailable, but is not selected.
         await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
-        const grading = canvas.getByRole('tab', { name: 'Grading' });
         await expect(grading).toHaveFocus();
         await expect(grading).toHaveAttribute('aria-disabled', 'true');
+        await userEvent.keyboard('{Enter}');
         await expect(grading).toHaveAttribute('aria-selected', 'false');
-        await expect(canvas.getByRole('tabpanel')).toHaveTextContent('Course settings');
+        await expect(settings).toHaveAttribute('aria-selected', 'true');
+    },
+});
+
+/** For expensive views, set `activation="manual"`. Arrow keys move focus and Enter or Space opens the focused view. */
+export const ManualActivation = meta.story({
+    args: { activation: 'manual', orientation: 'vertical' },
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.tab();
+        await userEvent.keyboard('{ArrowDown}');
+        const exercises = canvas.getByRole('tab', { name: 'Exercises' });
+        await expect(exercises).toHaveFocus();
+        await expect(canvas.getByRole('tabpanel', { name: 'Overview' })).toBeVisible();
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(canvas.getByRole('tabpanel', { name: 'Exercises' })).toBeVisible());
     },
 });
 
 const OVERFLOW_TABS = ['Overview', 'Exercises', 'Lectures', 'Communication', 'Competencies', 'Tutorials', 'Statistics', 'Settings'];
 
 const OVERFLOW_TEMPLATE = `
-    <div [style.width]="width">
-        <tumaet-ui-tabs [value]="value" (valueChange)="value = $event; valueChange($event)">
-            <tumaet-ui-tab-list aria-label="Course">
+    <div data-tumaet [style.width]="width" [dir]="direction">
+        <div uiTabs>
+            <div uiTabsList aria-label="Course">
                 @for (tab of tabs; track tab) {
-                    <tumaet-ui-tab [value]="tab">{{ tab }}</tumaet-ui-tab>
+                    <button uiTabsTab [value]="tab">{{ tab }}</button>
                 }
-            </tumaet-ui-tab-list>
-            <tumaet-ui-tab-panels>
-                @for (tab of tabs; track tab) {
-                    <tumaet-ui-tab-panel [value]="tab">{{ tab }} content</tumaet-ui-tab-panel>
-                }
-            </tumaet-ui-tab-panels>
-        </tumaet-ui-tabs>
+            </div>
+            @for (tab of tabs; track tab) {
+                <div uiTabsPanel [value]="tab">{{ tab }} content</div>
+            }
+        </div>
     </div>
 `;
 
 async function checkOverflow(list: HTMLElement): Promise<void> {
     const canvas = within(list);
+    const right = { key: 'ArrowRight' };
+    const left = { key: 'ArrowLeft' };
+    const [forward, backward] = getComputedStyle(list).direction === 'rtl' ? [left, right] : [right, left];
     // A tab the keyboard reaches shows as much of itself as the list can hold: all of it, or the whole list when it is wider
-    // than the list. No scroll button or its veil covers any part of it.
+    // than the list. The SDK scrolls the tab list itself.
     const expectFullyRevealed = async (tab: HTMLElement) => {
         const tabRect = tab.getBoundingClientRect();
         const listRect = list.getBoundingClientRect();
@@ -158,23 +166,20 @@ async function checkOverflow(list: HTMLElement): Promise<void> {
             await expect(tabRect.left).toBeLessThanOrEqual(listRect.left + 1);
             await expect(tabRect.right).toBeGreaterThanOrEqual(listRect.right - 1);
         }
-        for (const button of list.querySelectorAll('.tumaet-ui-tab-scroll')) {
-            await expect(getComputedStyle(button).visibility).toBe('hidden');
-        }
     };
 
     let tab = canvas.getByRole('tab', { name: OVERFLOW_TABS[0] });
     await expect(tab).toHaveFocus();
     for (const name of OVERFLOW_TABS.slice(1)) {
-        await fireEvent.keyDown(tab, { key: 'ArrowRight', keyCode: 39 });
+        await fireEvent.keyDown(tab, forward);
         tab = canvas.getByRole('tab', { name });
-        await expect(tab).toHaveFocus();
+        await waitFor(() => expect(tab).toHaveFocus());
         await waitFor(() => expectFullyRevealed(tab));
     }
     for (const name of OVERFLOW_TABS.slice(0, -1).reverse()) {
-        await fireEvent.keyDown(tab, { key: 'ArrowLeft', keyCode: 37 });
+        await fireEvent.keyDown(tab, backward);
         tab = canvas.getByRole('tab', { name });
-        await expect(tab).toHaveFocus();
+        await waitFor(() => expect(tab).toHaveFocus());
         await waitFor(() => expectFullyRevealed(tab));
     }
 }
@@ -182,51 +187,47 @@ async function checkOverflow(list: HTMLElement): Promise<void> {
 // Keep tags and play on the exports so Storybook can index both keyboard checks without executing a helper.
 export const OverflowKeyboardReveal = meta.story({
     tags: ['!dev', '!autodocs'],
-    args: { value: 'Overview' },
     parameters: { controls: { disable: true } },
-    render: (args) => ({ props: { ...args, tabs: OVERFLOW_TABS, width: '16rem' }, template: OVERFLOW_TEMPLATE }),
+    render: () => ({ props: { tabs: OVERFLOW_TABS, width: '16rem', direction: 'ltr' }, template: OVERFLOW_TEMPLATE }),
     play: async ({ canvas, userEvent }) => {
         await userEvent.tab();
         await checkOverflow(canvas.getByRole('tablist', { name: 'Course' }));
     },
 });
 
-/** A resized strip where a long label such as "Communication" takes up nearly the whole list. */
+/** In a narrow right-to-left strip the Left arrow advances to the next tab. */
 export const OverflowKeyboardRevealNarrow = meta.story({
     tags: ['!dev', '!autodocs'],
-    args: { value: 'Overview' },
     parameters: { controls: { disable: true } },
-    render: (args) => ({ props: { ...args, tabs: OVERFLOW_TABS, width: '172px' }, template: OVERFLOW_TEMPLATE }),
+    render: () => ({ props: { tabs: OVERFLOW_TABS, width: '172px', direction: 'rtl' }, template: OVERFLOW_TEMPLATE }),
     play: async ({ canvas, userEvent }) => {
         await userEvent.tab();
         await checkOverflow(canvas.getByRole('tablist', { name: 'Course' }));
     },
 });
 
-/** Use `fill` to fit the chat in a fixed-height workspace. With `preserveContent`, an unsent draft survives a switch to Notes and back. */
+/** Give the workspace a fixed height and let only the conversation scroll. The mounted chat panel keeps an unsent draft when switching to Notes. */
 export const BoundedContent = meta.story({
     parameters: { controls: { disable: true } },
     render: () => ({
-        props: { value: 'chat', messages: Array.from({ length: 50 }, (_, index) => `Message ${index + 1}`) },
+        props: { messages: Array.from({ length: 50 }, (_, index) => `Message ${index + 1}`) },
         template: `
-            <div data-testid="bounded-tabs" style="height: 20rem; width: min(36rem, 100%);">
-                <tumaet-ui-tabs [value]="value" (valueChange)="value = $event" style="height: 100%; min-height: 0;">
-                    <tumaet-ui-tab-list aria-label="Workspace" style="flex-shrink: 0;">
-                        <tumaet-ui-tab value="chat">Chat</tumaet-ui-tab>
-                        <tumaet-ui-tab value="notes">Notes</tumaet-ui-tab>
-                    </tumaet-ui-tab-list>
-                    <tumaet-ui-tab-panels style="flex: 1; min-height: 0; padding: 0; overflow: auto;">
-                        <tumaet-ui-tab-panel value="chat" preserveContent fill>
-                            <section aria-label="Chat conversation" style="height: 100%; min-height: 0; display: flex; flex-direction: column;">
-                                <div role="log" aria-label="Messages" tabindex="0" style="flex: 1; min-height: 0; overflow: auto;">
-                                    @for (message of messages; track message) { <p>{{ message }}</p> }
-                                </div>
-                                <label style="flex-shrink: 0;">Message<textarea aria-label="Message" style="display: block;"></textarea></label>
-                            </section>
-                        </tumaet-ui-tab-panel>
-                        <tumaet-ui-tab-panel value="notes">Workspace notes</tumaet-ui-tab-panel>
-                    </tumaet-ui-tab-panels>
-                </tumaet-ui-tabs>
+            <div data-tumaet data-testid="bounded-tabs" style="height: 20rem; width: min(36rem, 100%);">
+                <div uiTabs defaultValue="chat" style="height: 100%">
+                    <div uiTabsList aria-label="Workspace">
+                        <button uiTabsTab value="chat">Chat</button>
+                        <button uiTabsTab value="notes">Notes</button>
+                    </div>
+                    <div uiTabsPanel value="chat" keepMounted style="flex: 1; min-height: 0;">
+                        <section aria-label="Chat conversation" style="height: 100%; display: flex; flex-direction: column;">
+                            <div role="log" aria-label="Messages" tabindex="0" style="flex: 1; min-height: 0; overflow: auto;">
+                                @for (message of messages; track message) { <p>{{ message }}</p> }
+                            </div>
+                            <label>Message<textarea tumAetUiInput></textarea></label>
+                        </section>
+                    </div>
+                    <div uiTabsPanel value="notes" keepMounted>Workspace notes</div>
+                </div>
             </div>
         `,
     }),

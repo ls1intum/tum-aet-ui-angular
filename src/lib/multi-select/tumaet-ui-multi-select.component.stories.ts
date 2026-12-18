@@ -1,6 +1,6 @@
 import { FormsModule } from '@angular/forms';
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import { expect, fireEvent, fn, screen, waitFor, waitForElementToBeRemoved, within } from 'storybook/test';
+import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { formStoryDecorator } from '../../../.storybook/story-decorators';
 import { TumAetUiFormFieldComponent } from '../form-field/tumaet-ui-form-field.component';
@@ -55,6 +55,7 @@ import { TumAetUiMultiSelectComponent } from '@tumaet/ui-angular/multi-select';
 @Component({
     selector: 'app-example',
     standalone: true,
+    host: { 'data-tumaet': '' },
     imports: [FormsModule, TumAetUiMultiSelectComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template:
@@ -90,11 +91,10 @@ export const WithFormField = meta.story({
         await userEvent.click(canvas.getByText('Event types'));
         const trigger = canvas.getByRole('combobox', { name: 'Event types' });
         await expect(trigger).toHaveFocus();
-        await userEvent.keyboard('{Enter}');
-        const listbox = await screen.findByRole('listbox', { name: 'Event types' });
-        const removed = waitForElementToBeRemoved(listbox);
+        await userEvent.keyboard('{ArrowDown}');
+        await screen.findByRole('listbox', { name: 'Event types' });
         await userEvent.keyboard('{Escape}');
-        await removed;
+        await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
         await expect(trigger).toHaveFocus();
     },
 });
@@ -147,8 +147,9 @@ export const KeyboardInteraction = meta.story({
         // ArrowDown opens the panel on the first option, and focus stays on the trigger while the arrows move through the options.
         await userEvent.keyboard('{ArrowDown}');
         const listbox = await screen.findByRole('listbox', { name: 'Event types' });
-        // The list key manager reads keyCode, which the simulated key press leaves unset.
-        await fireEvent.keyDown(trigger, { key: 'ArrowDown', keyCode: 40 });
+        const lectures = within(listbox).getByRole('option', { name: 'Lectures' });
+        await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', lectures.id));
+        await userEvent.keyboard('{ArrowDown}');
         const exercises = within(listbox).getByRole('option', { name: 'Exercises' });
         await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', exercises.id));
         await userEvent.keyboard(' ');
@@ -156,9 +157,8 @@ export const KeyboardInteraction = meta.story({
         // The panel stays open for further choices once it has faded in.
         await waitFor(() => expect(listbox).toBeVisible());
 
-        const listboxRemoved = waitForElementToBeRemoved(listbox);
         await userEvent.keyboard('{Escape}');
-        await listboxRemoved;
+        await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
         await expect(trigger).toHaveFocus();
         await expect(trigger).toHaveTextContent('Exercises');
         await expect(trigger).not.toHaveAttribute('aria-activedescendant');

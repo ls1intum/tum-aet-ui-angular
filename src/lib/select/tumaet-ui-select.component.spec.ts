@@ -2,7 +2,6 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { DOWN_ARROW, END } from '@angular/cdk/keycodes';
 import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { faBook } from '@fortawesome/free-solid-svg-icons';
 import { vi } from 'vitest';
@@ -26,6 +25,7 @@ describe('TumAetUiSelectComponent', () => {
         await TestBed.configureTestingModule({ imports: [TumAetUiSelectComponent, FontAwesomeTestingModule] }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiSelectComponent);
         component = fixture.componentInstance;
+        fixture.componentRef.setInput('ariaLabel', 'Letters');
         fixture.componentRef.setInput('options', OPTIONS);
         fixture.componentRef.setInput('optionLabel', 'label');
         fixture.componentRef.setInput('optionValue', 'value');
@@ -34,7 +34,6 @@ describe('TumAetUiSelectComponent', () => {
 
     afterEach(() => {
         fixture.destroy();
-        vi.useRealTimers();
         vi.restoreAllMocks();
     });
 
@@ -48,697 +47,213 @@ describe('TumAetUiSelectComponent', () => {
         triggerButton().click();
         fixture.detectChanges();
     }
-    function listbox(): HTMLElement {
-        return document.querySelector('[role="listbox"]') as HTMLElement;
-    }
-    function optionElements(): HTMLElement[] {
-        return Array.from(document.querySelectorAll('[role="option"]')) as HTMLElement[];
+    function options(): HTMLElement[] {
+        return Array.from(document.querySelectorAll<HTMLElement>('[role="option"]:not([hidden])'));
     }
 
-    it('updates the content-sized panel minimum width while open and disconnects on close', () => {
-        let resize!: () => void;
-        const observe = vi.fn();
-        const disconnect = vi.fn();
-        class MockResizeObserver {
-            observe = observe;
-            disconnect = disconnect;
-            unobserve = vi.fn();
+    function press(key: string, target: HTMLElement = triggerButton()): void {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        fixture.detectChanges();
+    }
 
-            constructor(callback: ResizeObserverCallback) {
-                resize = () => callback([], this);
-            }
-        }
-        vi.stubGlobal('ResizeObserver', MockResizeObserver);
-        try {
-            let width = 180;
-            vi.spyOn(triggerButton(), 'getBoundingClientRect').mockImplementation(() => ({ width }) as DOMRect);
-            fixture.componentRef.setInput('matchTriggerWidth', false);
-            fixture.detectChanges();
-            openPanel();
-            const pane = document.querySelector('.cdk-overlay-pane') as HTMLElement;
-            expect(pane.style.minWidth).toBe('180px');
-            expect(observe).toHaveBeenCalledWith(triggerButton());
+    function search(query: string): HTMLInputElement {
+        const input = document.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+        input.value = query;
+        input.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        return input;
+    }
 
-            width = 240;
-            resize();
-            expect(pane.style.minWidth).toBe('240px');
-            width = 120;
-            resize();
-            expect(pane.style.minWidth).toBe('120px');
-            expect(pane.style.width).toBe('');
-            expect(triggerButton().getAttribute('aria-expanded')).toBe('true');
-
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-            fixture.detectChanges();
-            expect(disconnect).toHaveBeenCalledTimes(2);
-        } finally {
-            fixture.destroy();
-            vi.unstubAllGlobals();
-        }
-    });
-
-    it('renders the placeholder when nothing is selected', () => {
+    it('shows the placeholder, reflects writes without emitting and responds to reset', async () => {
+        const changed = vi.fn();
+        component.selectionChange.subscribe(changed);
         fixture.componentRef.setInput('placeholder', 'Pick one');
         fixture.detectChanges();
+        await fixture.whenStable();
         expect(labelText()).toBe('Pick one');
-    });
-
-    it('reflects an externally written value as the matching option label (CVA writeValue)', () => {
         component.writeValue('b');
         fixture.detectChanges();
         expect(labelText()).toBe('Bravo');
+        component.writeValue(null);
+        fixture.detectChanges();
+        expect(labelText()).toBe('Pick one');
+        expect(changed).not.toHaveBeenCalled();
     });
 
-    it('shows the configured decorative icon beside its option and the selected label', () => {
+    it('waits for the matching option when a saved id arrives before its label', () => {
+        fixture.componentRef.setInput('placeholder', 'Pick one');
+        component.writeValue(12);
+        fixture.detectChanges();
+        expect(labelText()).toBe('Pick one');
+        fixture.componentRef.setInput('options', [{ value: 12, label: 'New course' }]);
+        fixture.detectChanges();
+        expect(labelText()).toBe('New course');
+        openPanel();
+        expect(options()[0].getAttribute('data-value')).toBe('12');
+        expect(options()[0].getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('shows an optional decorative icon in the option and selected value', () => {
         fixture.componentRef.setInput('options', [{ ...OPTIONS[0], glyph: faBook }, OPTIONS[1]]);
         fixture.componentRef.setInput('optionIcon', 'glyph');
         fixture.detectChanges();
-
-        const iconSelector = 'fa-icon[aria-hidden="true"] svg[data-icon="book"]';
-        expect(triggerButton().querySelector('fa-icon')).toBeNull();
         openPanel();
-        const [withIcon, withoutIcon] = optionElements();
-        expect(withIcon.querySelector(iconSelector)).not.toBeNull();
-        expect(withoutIcon.querySelector('fa-icon')).toBeNull();
-
-        withIcon.click();
+        const icon = 'fa-icon[aria-hidden="true"] svg[data-icon="book"]';
+        expect(options()[0].querySelector(icon)).not.toBeNull();
+        expect(options()[1].querySelector(icon)).toBeNull();
+        options()[0].click();
         fixture.detectChanges();
-        expect(triggerButton().querySelector(iconSelector)).not.toBeNull();
-        expect(labelText()).toBe('Alpha');
+        expect(triggerButton().querySelector(icon)).not.toBeNull();
+    });
 
-        component.writeValue('b');
+    it('reports a choice once through the CVA and the output, then closes the list', () => {
+        const change = vi.fn();
+        const emitted = vi.fn();
+        component.registerOnChange(change);
+        component.selectionChange.subscribe(emitted);
+        openPanel();
+        options()[1].click();
         fixture.detectChanges();
-        expect(triggerButton().querySelector('fa-icon')).toBeNull();
+        expect(change).toHaveBeenCalledExactlyOnceWith('b');
+        expect(emitted).toHaveBeenCalledExactlyOnceWith('b');
+        expect(triggerButton().getAttribute('aria-expanded')).toBe('false');
         expect(labelText()).toBe('Bravo');
+        openPanel();
+        expect(options().map((option) => option.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
+        options()[1].click();
+        expect(change).toHaveBeenCalledOnce();
+        expect(emitted).toHaveBeenCalledOnce();
     });
 
-    it('opens a role="listbox" panel with one role="option" per option and marks the selected one', () => {
-        component.writeValue('c');
+    it.each([1, '1', false, 'false', 0, ''])('keeps the type of %j across selection', (value) => {
+        const values = [1, '1', false, 'false', 0, ''];
+        fixture.componentRef.setInput(
+            'options',
+            values.map((value, i) => ({ label: 'Option ' + i, value })),
+        );
+        const changed = vi.fn();
+        component.registerOnChange(changed);
         fixture.detectChanges();
         openPanel();
-        expect(listbox()).not.toBeNull();
-        expect(listbox().getAttribute('role')).toBe('listbox');
-        const options = optionElements();
-        expect(options).toHaveLength(3);
-        expect(options.map((o) => o.getAttribute('role'))).toEqual(['option', 'option', 'option']);
-        expect(options[2].getAttribute('aria-selected')).toBe('true');
-        expect(options[0].getAttribute('aria-selected')).toBe('false');
-        expect(triggerButton().getAttribute('aria-expanded')).toBe('true');
-    });
-
-    it('scrolls the selected option into view when opening', () => {
-        const scrollIntoView = vi.fn();
-        const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
-        Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
-        try {
-            component.writeValue('c');
-            fixture.detectChanges();
-            openPanel();
-            expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
-            expect(scrollIntoView.mock.instances).toEqual([optionElements()[2]]);
-        } finally {
-            if (original) {
-                Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original);
-            } else {
-                Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
-            }
-        }
-    });
-
-    it('selecting an option updates the CVA, emits selectionChange, and closes', () => {
-        const onChangeCallback = vi.fn();
-        component.registerOnChange(onChangeCallback);
-        const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-        triggerButton().focus();
-        openPanel();
-        optionElements()[1].click();
+        const index = values.indexOf(value);
+        options()[index].click();
         fixture.detectChanges();
-        expect(onChangeCallback).toHaveBeenCalledWith('b');
-        expect(emitSpy).toHaveBeenCalledWith('b');
-        expect(labelText()).toBe('Bravo');
-        expect(listbox()).toBeNull();
-        expect(document.activeElement).toBe(triggerButton());
+        expect(changed).toHaveBeenCalledExactlyOnceWith(value);
+        expect(labelText()).toBe('Option ' + index);
     });
 
-    it('does not report a change when the selected option is chosen again', () => {
-        const onChangeCallback = vi.fn();
-        component.registerOnChange(onChangeCallback);
-        component.writeValue('b');
-        fixture.detectChanges();
-        const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-        openPanel();
-        optionElements()[1].click();
-        fixture.detectChanges();
-        expect(onChangeCallback).not.toHaveBeenCalled();
-        expect(emitSpy).not.toHaveBeenCalled();
-        expect(labelText()).toBe('Bravo');
-        expect(listbox()).toBeNull();
-    });
-
-    it('does not report a change when Tab leaves the panel on the selected option', () => {
-        const onChangeCallback = vi.fn();
-        component.registerOnChange(onChangeCallback);
-        component.writeValue('b');
-        fixture.detectChanges();
-        openPanel();
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
-        fixture.detectChanges();
-        expect(onChangeCallback).not.toHaveBeenCalled();
-        expect(listbox()).toBeNull();
-    });
-
-    it('exposes the value of each option as data-value', () => {
-        openPanel();
-        expect(optionElements().map((option) => option.getAttribute('data-value'))).toEqual(['a', 'b', 'c']);
-    });
-
-    it('emits the whole option object when optionValue is not set', () => {
+    it('keeps distinct object references even when their labels and ids coincide', () => {
+        const first = { id: 1, label: 'Alpha' };
+        const second = { ...first };
+        fixture.componentRef.setInput('options', [first, second]);
         fixture.componentRef.setInput('optionValue', undefined);
-        fixture.detectChanges();
-        const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-        openPanel();
-        optionElements()[0].click();
-        fixture.detectChanges();
-        expect(emitSpy).toHaveBeenCalledWith(OPTIONS[0]);
-        expect(labelText()).toBe('Alpha');
-    });
-
-    it('keyboard: ArrowDown advances the active option and Enter selects it', () => {
-        const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-        openPanel();
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: DOWN_ARROW, bubbles: true }));
-        fixture.detectChanges();
-        expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[1].id);
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-        fixture.detectChanges();
-        expect(emitSpy).toHaveBeenCalledWith('b');
-    });
-
-    describe('optionDisabled', () => {
-        const WITH_DISABLED = [
-            { label: 'Alpha', value: 'a' },
-            { label: 'Bravo', value: 'b', unavailable: true },
-            { label: 'Charlie', value: 'c' },
-        ];
-
-        beforeEach(() => {
-            fixture.componentRef.setInput('options', WITH_DISABLED);
-            fixture.componentRef.setInput('optionDisabled', 'unavailable');
-            component.writeValue('a');
-            fixture.detectChanges();
-        });
-
-        it('shows a disabled option but neither changes the value nor emits when it is clicked', () => {
-            const onChangeCallback = vi.fn();
-            component.registerOnChange(onChangeCallback);
-            const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-            openPanel();
-            expect(optionElements()[1].getAttribute('aria-disabled')).toBe('true');
-            expect(optionElements()[0].getAttribute('aria-disabled')).toBeNull();
-
-            optionElements()[1].click();
-            fixture.detectChanges();
-
-            expect(onChangeCallback).not.toHaveBeenCalled();
-            expect(emitSpy).not.toHaveBeenCalled();
-            expect(labelText()).toBe('Alpha');
-            expect(listbox()).not.toBeNull();
-        });
-
-        it('keeps the highlight when the pointer moves over a disabled option, so Enter selects the highlighted option', () => {
-            const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-            openPanel();
-            optionElements()[2].dispatchEvent(new MouseEvent('mouseenter'));
-            fixture.detectChanges();
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[2].id);
-
-            optionElements()[1].dispatchEvent(new MouseEvent('mouseenter'));
-            fixture.detectChanges();
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[2].id);
-
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-            fixture.detectChanges();
-            expect(emitSpy).toHaveBeenCalledWith('c');
-        });
-
-        it('keeps the highlight when the pointer moves over the selected disabled option', () => {
-            fixture.componentRef.setInput('options', [
-                { label: 'Alpha', value: 'a' },
-                { label: 'Bravo', value: 'b', unavailable: true },
-            ]);
-            component.writeValue('b');
-            fixture.detectChanges();
-            const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-            openPanel();
-            optionElements()[0].dispatchEvent(new MouseEvent('mouseenter'));
-            fixture.detectChanges();
-
-            optionElements()[1].dispatchEvent(new MouseEvent('mouseenter'));
-            fixture.detectChanges();
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[0].id);
-
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-            fixture.detectChanges();
-            expect(emitSpy).toHaveBeenCalledWith('a');
-        });
-
-        it('skips a disabled option with the keyboard', () => {
-            const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-            openPanel();
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: DOWN_ARROW, bubbles: true }));
-            fixture.detectChanges();
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[2].id);
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-            fixture.detectChanges();
-            expect(emitSpy).toHaveBeenCalledWith('c');
-        });
-
-        it('activates the first option that can be chosen when nothing is selected, so Enter selects it', () => {
-            fixture.componentRef.setInput('options', [
-                { label: 'Bravo', value: 'b', unavailable: true },
-                { label: 'Charlie', value: 'c' },
-            ]);
-            component.writeValue(undefined);
-            fixture.detectChanges();
-            const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-            openPanel();
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[1].id);
-
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-            fixture.detectChanges();
-
-            expect(emitSpy).toHaveBeenCalledWith('c');
-        });
-
-        it('activates no option when none can be chosen', () => {
-            fixture.componentRef.setInput('options', [{ label: 'Bravo', value: 'b', unavailable: true }]);
-            component.writeValue(undefined);
-            fixture.detectChanges();
-            openPanel();
-
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBeNull();
-        });
-
-        it('activates the first and last options that can be chosen with Home and End on the closed trigger', () => {
-            fixture.componentRef.setInput('options', [
-                { label: 'Bravo', value: 'b', unavailable: true },
-                { label: 'Charlie', value: 'c' },
-                { label: 'Delta', value: 'd', unavailable: true },
-            ]);
-            component.writeValue(undefined);
-            fixture.detectChanges();
-            const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
-            fixture.detectChanges();
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[1].id);
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-            fixture.detectChanges();
-            expect(emitSpy).toHaveBeenLastCalledWith('c');
-
-            component.writeValue(undefined);
-            fixture.detectChanges();
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-            fixture.detectChanges();
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[1].id);
-        });
-
-        it.each([
-            {
-                remaining: 'one option that can be chosen',
-                options: [
-                    { label: 'Charlie', value: 'c' },
-                    { label: 'Delta', value: 'd', unavailable: true },
-                ],
-                activeIndex: 0,
-            },
-            { remaining: 'only disabled options', options: [{ label: 'Delta', value: 'd', unavailable: true }], activeIndex: undefined },
-        ])('activates the last option that can be chosen when the options shrink below the active one to $remaining', ({ options, activeIndex }) => {
-            fixture.componentRef.setInput('options', [...WITH_DISABLED, { label: 'Delta', value: 'd' }]);
-            fixture.detectChanges();
-            openPanel();
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'End', keyCode: END, bubbles: true }));
-            fixture.detectChanges();
-
-            fixture.componentRef.setInput('options', options);
-            fixture.detectChanges();
-
-            const activeId = triggerButton().getAttribute('aria-activedescendant');
-            expect(activeId).toBe(activeIndex === undefined ? null : optionElements()[activeIndex].id);
-        });
-
-        it('moves the highlight to an option that can be chosen when the active one becomes disabled while the panel is open', () => {
-            component.writeValue(undefined);
-            fixture.detectChanges();
-            openPanel();
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[0].id);
-            const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-
-            fixture.componentRef.setInput('options', [{ label: 'Alpha', value: 'a', unavailable: true }, ...WITH_DISABLED.slice(1)]);
-            fixture.detectChanges();
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[2].id);
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-            fixture.detectChanges();
-            expect(emitSpy).toHaveBeenLastCalledWith('c');
-
-            // Without an option that can be chosen, no option is highlighted.
-            openPanel();
-            fixture.componentRef.setInput('options', [{ label: 'Alpha', value: 'a', unavailable: true }]);
-            fixture.detectChanges();
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBeNull();
-        });
-
-        it('closes on Tab without selecting when the active option is disabled', () => {
-            component.writeValue('b');
-            fixture.detectChanges();
-            const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-            openPanel();
-            expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[1].id);
-
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
-            fixture.detectChanges();
-
-            expect(emitSpy).not.toHaveBeenCalled();
-            expect(listbox()).toBeNull();
-            expect(labelText()).toBe('Bravo');
-        });
-    });
-
-    it('keyboard: ArrowDown stops at the final option', () => {
-        openPanel();
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'End', keyCode: END, bubbles: true }));
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: DOWN_ARROW, bubbles: true }));
-        fixture.detectChanges();
-        expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[2].id);
-    });
-
-    it.each(['Enter', ' '])('keyboard: %j opens the closed select', (key) => {
-        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-        triggerButton().dispatchEvent(event);
-        fixture.detectChanges();
-        expect(event.defaultPrevented).toBe(true);
-        expect(listbox()).not.toBeNull();
-    });
-
-    it('keyboard: Escape closes the panel without selecting', () => {
-        const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-        openPanel();
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        fixture.detectChanges();
-        expect(listbox()).toBeNull();
-        expect(emitSpy).not.toHaveBeenCalled();
-    });
-
-    it('type-ahead activates the first option whose label starts with the typed character', () => {
-        vi.useFakeTimers();
-        openPanel();
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }));
-        vi.advanceTimersByTime(500);
-        fixture.detectChanges();
-        expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[2].id);
-    });
-
-    it('discards pending type-ahead input when the panel closes', () => {
-        vi.useFakeTimers();
-        openPanel();
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }));
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        triggerButton().click();
-        vi.advanceTimersByTime(500);
-        fixture.detectChanges();
-        expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[0].id);
-    });
-
-    it('cycles through matching options when the same type-ahead character is repeated', () => {
-        vi.useFakeTimers();
-        fixture.componentRef.setInput('options', [
-            { label: 'Alpha', value: 'a' },
-            { label: 'Alpine', value: 'alpine' },
-            { label: 'Bravo', value: 'b' },
-        ]);
-        openPanel();
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
-        vi.advanceTimersByTime(500);
-        fixture.detectChanges();
-        expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[1].id);
-    });
-
-    it('commits the active option on Tab without preventing focus navigation', () => {
-        const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-        openPanel();
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: DOWN_ARROW, bubbles: true }));
-        const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-        triggerButton().dispatchEvent(event);
-        fixture.detectChanges();
-        expect(emitSpy).toHaveBeenCalledWith('b');
-        expect(event.defaultPrevented).toBe(false);
-    });
-
-    it('keeps aria-activedescendant valid when options shrink', () => {
-        openPanel();
-        triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'End', keyCode: END, bubbles: true }));
-        fixture.detectChanges();
-        fixture.componentRef.setInput('options', OPTIONS.slice(0, 2));
-        fixture.detectChanges();
-        expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[1].id);
-    });
-
-    it('activates the first option when an open empty select receives options', () => {
-        fixture.componentRef.setInput('options', []);
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        component.writeValue(first);
         fixture.detectChanges();
         openPanel();
-        fixture.componentRef.setInput('options', OPTIONS);
-        fixture.detectChanges();
-        expect(triggerButton().getAttribute('aria-activedescendant')).toBe(optionElements()[0].id);
+        expect(options().map((option) => option.getAttribute('aria-selected'))).toEqual(['true', 'false']);
+        options()[1].click();
+        expect(changed.mock.calls[0][0]).toBe(second);
     });
 
-    it('reports a required select to assistive technology only when asked to', () => {
-        expect(triggerButton().hasAttribute('aria-required')).toBe(false);
+    it('uses closed-trigger typeahead and skips disabled options', () => {
+        fixture.componentRef.setInput('options', [{ label: 'Blocked', value: 'x', unavailable: true }, ...OPTIONS]);
+        fixture.componentRef.setInput('optionDisabled', 'unavailable');
+        fixture.detectChanges();
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        press('b');
+        expect(changed).toHaveBeenCalledExactlyOnceWith('b');
+        expect(triggerButton().getAttribute('aria-expanded')).toBe('false');
+        openPanel();
+        expect(options()[0].getAttribute('aria-disabled')).toBe('true');
+        options()[0].click();
+        expect(changed).toHaveBeenCalledOnce();
+    });
 
+    it.each(['Escape', 'Tab'])('closes on %s without committing a highlight', (key) => {
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        openPanel();
+        press('End');
+        press(key);
+        expect(triggerButton().getAttribute('aria-expanded')).toBe('false');
+        expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('does not commit a removed option and resumes keyboard navigation after the results shrink', async () => {
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        triggerButton().focus();
+        press('ArrowDown');
+        await vi.waitFor(() => expect(triggerButton().getAttribute('aria-activedescendant')).toBe(options()[0].id));
+        press('End');
+        expect(triggerButton().getAttribute('aria-activedescendant')).toBe(options()[2].id);
+        fixture.componentRef.setInput('options', OPTIONS.slice(0, 1));
+        fixture.detectChanges();
+        await vi.waitFor(() => expect([null, options()[0].id]).toContain(triggerButton().getAttribute('aria-activedescendant')));
+        press('ArrowDown');
+        press('Enter');
+        expect(changed).toHaveBeenCalledExactlyOnceWith('a');
+    });
+
+    it('reflects required and disables an already open control', () => {
         fixture.componentRef.setInput('required', true);
         fixture.detectChanges();
-
         expect(triggerButton().getAttribute('aria-required')).toBe('true');
-    });
-
-    it('does not open when disabled and reflects the disabled attribute on the trigger', () => {
-        fixture.componentRef.setInput('disabled', true);
-        fixture.detectChanges();
-        expect(triggerButton().disabled).toBe(true);
-        triggerButton().click();
-        fixture.detectChanges();
-        expect(listbox()).toBeNull();
-    });
-
-    it('setDisabledState(true) closes an open panel (reactive-forms disable while open)', () => {
         openPanel();
-        expect(listbox()).not.toBeNull();
         component.setDisabledState(true);
         fixture.detectChanges();
-        expect(listbox()).toBeNull();
+        expect(triggerButton().disabled).toBe(true);
+        expect(triggerButton().getAttribute('aria-expanded')).toBe('false');
+        triggerButton().click();
+        expect(triggerButton().getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('showClear renders a clear button that resets the value and emits undefined', () => {
+    it('clears with undefined, touches the control and restores focus', () => {
         fixture.componentRef.setInput('showClear', true);
-        const onChangeCallback = vi.fn();
-        component.registerOnChange(onChangeCallback);
+        const changed = vi.fn();
+        const touched = vi.fn();
+        component.registerOnChange(changed);
+        component.registerOnTouched(touched);
         component.writeValue('a');
         fixture.detectChanges();
-        const clear = fixture.debugElement.query(By.css('button:not([aria-haspopup])')).nativeElement as HTMLButtonElement;
+        const clear = fixture.debugElement.query(By.css('button[aria-label="Clear selection"]')).nativeElement as HTMLButtonElement;
         clear.focus();
         clear.click();
         fixture.detectChanges();
-        expect(onChangeCallback).toHaveBeenCalledWith(undefined);
+        expect(changed).toHaveBeenCalledExactlyOnceWith(undefined);
+        expect(touched).toHaveBeenCalled();
         expect(document.activeElement).toBe(triggerButton());
     });
 
-    it('renders the empty message when there are no options', () => {
-        fixture.componentRef.setInput('options', []);
-        fixture.componentRef.setInput('emptyMessage', 'Nothing here');
+    it('narrows options by the configured fields and selects the corresponding typed value', async () => {
+        fixture.componentRef.setInput('options', [
+            { label: 'Alpha', value: 1, login: 'ab' },
+            { label: 'Bravo', value: 2, login: 'alpha' },
+        ]);
+        fixture.componentRef.setInput('filter', true);
+        fixture.componentRef.setInput('filterBy', 'login, email');
+        const changes = vi.fn();
+        const queries = vi.fn();
+        component.selectionChange.subscribe(changes);
+        component.filterTextChange.subscribe(queries);
         fixture.detectChanges();
         openPanel();
-        const emptyOption = optionElements()[0];
-        expect(emptyOption.textContent?.trim()).toBe('Nothing here');
-        expect(emptyOption.getAttribute('aria-disabled')).toBe('true');
-        expect(emptyOption.getAttribute('aria-selected')).toBe('false');
-    });
-    describe('filter', () => {
-        function filterField(): HTMLInputElement | null {
-            return document.querySelector('.tumaet-ui-select-filter');
-        }
-        function requireFilterField(): HTMLInputElement {
-            const field = filterField();
-            expect(field).not.toBeNull();
-            return field!;
-        }
-        function type(query: string): void {
-            const field = requireFilterField();
-            field.value = query;
-            field.dispatchEvent(new Event('input'));
-            fixture.detectChanges();
-        }
-
-        beforeEach(() => {
-            fixture.componentRef.setInput('filter', true);
-            fixture.detectChanges();
-        });
-
-        it('returns focus to the trigger when Tab in the search field closes the panel without a selection', () => {
-            fixture.componentRef.setInput('options', [
-                { label: 'Alpha', value: 'a' },
-                { label: 'Bravo', value: 'b', unavailable: true },
-            ]);
-            fixture.componentRef.setInput('optionDisabled', 'unavailable');
-            component.writeValue('b');
-            fixture.detectChanges();
-            const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-            openPanel();
-            const field = requireFilterField();
-            field.focus();
-
-            field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
-            fixture.detectChanges();
-
-            expect(emitSpy).not.toHaveBeenCalled();
-            expect(listbox()).toBeNull();
-            expect(document.activeElement).toBe(triggerButton());
-        });
-
-        it('activates the first option that can be chosen after the query changes', () => {
-            fixture.componentRef.setInput('options', [
-                { label: 'Bravo', value: 'b', unavailable: true },
-                { label: 'Brick', value: 'r' },
-            ]);
-            fixture.componentRef.setInput('optionDisabled', 'unavailable');
-            component.writeValue(undefined);
-            fixture.detectChanges();
-            const emitSpy = vi.spyOn(component.selectionChange, 'emit');
-            openPanel();
-
-            type('br');
-            const field = requireFilterField();
-            expect(field.getAttribute('aria-activedescendant')).toBe(optionElements()[1].id);
-            field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-            fixture.detectChanges();
-
-            expect(emitSpy).toHaveBeenCalledWith('r');
-        });
-
-        it('shows no search field unless asked for one', () => {
-            fixture.componentRef.setInput('filter', false);
-            fixture.detectChanges();
-            openPanel();
-
-            expect(filterField()).toBeNull();
-        });
-
-        it('still reports an empty option set as empty when filtering is off', () => {
-            // The message follows whether a query is narrowing the list, not merely whether one was typed, so
-            // turning the filter off cannot leave the list claiming that nothing matched.
-            openPanel();
-            type('zzz');
-            fixture.componentRef.setInput('filter', false);
-            fixture.componentRef.setInput('options', []);
-            fixture.detectChanges();
-
-            expect(optionElements()[0].textContent?.trim()).toBe('No available options');
-        });
-
-        it('narrows the list to the options whose label matches, case-insensitively', () => {
-            openPanel();
-
-            type('ra');
-
-            expect(optionElements().map((option) => option.textContent?.trim())).toEqual(['Bravo']);
-        });
-
-        it('reports the typed query through filterTextChange and an empty query when the panel closes', () => {
-            const queries: string[] = [];
-            component.filterTextChange.subscribe((query) => queries.push(query));
-            openPanel();
-
-            type(' ra ');
-            triggerButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-            fixture.detectChanges();
-
-            expect(queries).toEqual(['ra', '']);
-        });
-
-        it('searches the named fields instead of the label when filterBy is given', () => {
-            fixture.componentRef.setInput('filterBy', 'value');
-            fixture.detectChanges();
-            openPanel();
-
-            type('c');
-
-            // 'c' is the value of Charlie; matching on the label would also have kept Bravo, which contains no c
-            // in its value.
-            expect(optionElements().map((option) => option.textContent?.trim())).toEqual(['Charlie']);
-        });
-
-        it('reports that nothing matched rather than that there are no options', () => {
-            openPanel();
-
-            type('zzz');
-
-            expect(optionElements()).toHaveLength(1);
-            expect(optionElements()[0].textContent?.trim()).toBe('No matching options');
-            expect(optionElements()[0].getAttribute('aria-disabled')).toBe('true');
-        });
-
-        it('commits the option at the active index of the narrowed list, not of the full one', () => {
-            openPanel();
-
-            // 'ar' leaves only Charlie, which is index 2 in the full list and index 0 in the narrowed one.
-            type('ar');
-            requireFilterField().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-            fixture.detectChanges();
-
-            expect(labelText()).toBe('Charlie');
-        });
-
-        it('walks the narrowed list with the arrow keys from the search field', () => {
-            openPanel();
-
-            // 'a' keeps Alpha, Bravo and Charlie, so there is somewhere to move to.
-            type('a');
-            requireFilterField().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: DOWN_ARROW, bubbles: true }));
-            fixture.detectChanges();
-            requireFilterField().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-            fixture.detectChanges();
-
-            expect(labelText()).toBe('Bravo');
-        });
-
-        it('describes the active option on the search field, because focus is there while filtering', () => {
-            openPanel();
-            type('a');
-
-            const activeId = requireFilterField().getAttribute('aria-activedescendant');
-            expect(activeId).toBeTruthy();
-            expect(document.getElementById(activeId!)?.getAttribute('role')).toBe('option');
-        });
-
-        it('forgets the query once the panel closes, so the next open starts from the whole list', () => {
-            openPanel();
-            type('ra');
-            expect(optionElements()).toHaveLength(1);
-
-            requireFilterField().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-            fixture.detectChanges();
-            openPanel();
-
-            expect(optionElements()).toHaveLength(OPTIONS.length);
-            expect(requireFilterField().value).toBe('');
-        });
+        const field = search(' ALPHA ');
+        expect(options().map((option) => option.textContent?.trim())).toEqual(['Bravo']);
+        expect(queries).toHaveBeenCalledExactlyOnceWith('ALPHA');
+        press('Enter', field);
+        expect(changes).toHaveBeenCalledExactlyOnceWith(2);
+        await vi.waitFor(() => expect(queries).toHaveBeenLastCalledWith(''));
     });
 });
 
 describe('TumAetUiSelectComponent with [(ngModel)]', () => {
     @Component({
         imports: [TumAetUiSelectComponent, FormsModule],
-        template: `<tumaet-ui-select [(ngModel)]="value" [options]="options" optionLabel="label" optionValue="value" />`,
+        template: `<tumaet-ui-select ariaLabel="Letters" [(ngModel)]="value" [options]="options" optionLabel="label" optionValue="value" />`,
     })
     class NgModelHostComponent {
         readonly options = OPTIONS;
@@ -768,7 +283,7 @@ describe('TumAetUiSelectComponent with [(ngModel)]', () => {
 describe('TumAetUiSelectComponent with reactive formControl', () => {
     @Component({
         imports: [TumAetUiSelectComponent, ReactiveFormsModule],
-        template: `<tumaet-ui-select [formControl]="control" [options]="options" optionLabel="label" optionValue="value" />`,
+        template: `<tumaet-ui-select ariaLabel="Letters" [formControl]="control" [options]="options" optionLabel="label" optionValue="value" />`,
     })
     class ReactiveHostComponent {
         readonly options = OPTIONS;
@@ -801,7 +316,15 @@ describe('TumAetUiSelectComponent with reactive formControl', () => {
 describe('TumAetUiSelectComponent with a FormControl updated on blur', () => {
     @Component({
         imports: [TumAetUiSelectComponent, ReactiveFormsModule],
-        template: `<tumaet-ui-select [formControl]="control" [options]="options" optionLabel="label" optionValue="value" [filter]="true" (filterTextChange)="search()" />`,
+        template: `<tumaet-ui-select
+            ariaLabel="Letters"
+            [formControl]="control"
+            [options]="options"
+            optionLabel="label"
+            optionValue="value"
+            [filter]="true"
+            (filterTextChange)="search()"
+        />`,
     })
     class BlurHostComponent {
         readonly options = OPTIONS;
@@ -822,14 +345,14 @@ describe('TumAetUiSelectComponent with a FormControl updated on blur', () => {
         const trigger = fixture.debugElement.query(By.css('button[aria-haspopup="listbox"]')).nativeElement as HTMLButtonElement;
         trigger.click();
         fixture.detectChanges();
-        const field = document.querySelector('.tumaet-ui-select-filter') as HTMLInputElement;
+        const field = document.querySelector('input[role="combobox"]') as HTMLInputElement;
         field.value = 'ra';
         field.dispatchEvent(new Event('input'));
         fixture.detectChanges();
-        (document.querySelectorAll('[role="option"]')[0] as HTMLElement).click();
+        (document.querySelector('[role="option"]:not([hidden])') as HTMLElement).click();
         fixture.detectChanges();
 
-        expect(fixture.componentInstance.valuesSeenBySearch).toEqual(['a', 'b']);
+        await vi.waitFor(() => expect(fixture.componentInstance.valuesSeenBySearch).toEqual(['a', 'b']));
         expect(fixture.componentInstance.control.value).toBe('b');
         fixture.destroy();
     });

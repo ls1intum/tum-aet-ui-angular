@@ -1,9 +1,39 @@
-@for (option of normalizedOptions(); track option.value) {
-    <button type="button" [class]="optionClasses(option.selected)" [attr.aria-pressed]="option.selected" [disabled]="effectiveDisabled()" (click)="select(option)">
-        @if (itemTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: option.raw }" />
-        } @else {
-            {{ option.label }}
+@if (allowEmpty()) {
+    <div
+        uiToggleGroup
+        [attr.aria-label]="groupName().label"
+        [attr.aria-labelledby]="groupName().labelledBy"
+        [value]="pressedKeys()"
+        [disabled]="effectiveDisabled()"
+        (valueChange)="select($event[0])"
+    >
+        @for (option of normalizedOptions(); track option.value) {
+            <button type="button" uiToggle [value]="option.key">
+                <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ $implicit: option }" />
+            </button>
         }
-    </button>
+    </div>
+} @else {
+    <div
+        uiSegmentedControl
+        [attr.aria-label]="groupName().label"
+        [attr.aria-labelledby]="groupName().labelledBy"
+        [value]="selectedKey()"
+        [disabled]="effectiveDisabled()"
+        (valueChange)="select($event)"
+    >
+        <span uiSegmentedControlIndicator></span>
+        @for (option of normalizedOptions(); track option.value) {
+            <button type="button" uiSegmentedControlItem [value]="option.key">
+                <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ $implicit: option }" />
+            </button>
+        }
+    </div>
 }
+<ng-template #content let-option>
+    @if (itemTemplate(); as template) {
+        <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: option.raw }" />
+    } @else {
+        {{ option.label }}
+    }
+</ng-template>

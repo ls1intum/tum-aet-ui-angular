@@ -8,12 +8,23 @@ published as [`@tumaet/ui-angular`](https://www.npmjs.com/package/@tumaet/ui-ang
 [keyboard interaction](https://ls1intum.github.io/tum-aet-ui-angular/?path=/docs/foundations--accessible-interaction).
 It follows development on `main`. Check the [release notes](https://github.com/ls1intum/tum-aet-ui-angular/releases) for your installed version.
 
-## Getting started
+## Try the UI SDK experiment
 
-Install in an Angular application whose dependencies satisfy the package's `peerDependencies`:
+> **Experimental draft.** This branch changes templates and imports. The npm package and hosted Storybook above describe the released library and main branch respectively.
+
+Run these commands in the library checkout. Open **Guides → Get started → Composition** in the local Storybook to try Tabs and Menu.
 
 ```sh
-npm install @tumaet/ui-angular
+pnpm install --frozen-lockfile
+pnpm pack:check
+pnpm storybook
+```
+
+To test the build in a separate Angular application, install the archive from that application's directory.
+Adjust the path to your checkout. The package pins the two UI SDK peers to the same beta.
+
+```sh
+npm install ../tum-aet-ui-angular/build/package/*.tgz
 ```
 
 Use the Angular CLI or another build that runs Angular's linker. Zone.js is not required.
@@ -28,8 +39,8 @@ existing global styles. Keep your application's current stylesheet path:
 }
 ```
 
-The package includes precompiled styles and overlay styles. No Tailwind setup or icon registration
-is required for built-in controls.
+Set `<body data-tumaet>` in `src/index.html` to apply the AET theme to SDK parts, including dialogs.
+The stylesheet includes the SDK structural layer. Built-in controls need no Tailwind setup or icon registration.
 
 For a minimal standalone application, use this `src/main.ts` with `<app-root></app-root>` in
 `src/index.html`:
@@ -65,23 +76,40 @@ that a route uses. The package root `@tumaet/ui-angular` exports every component
 do not split their code. Paths below an entry point are not supported. See the
 [component reference](https://ls1intum.github.io/tum-aet-ui-angular/) for forms, tables, charts, and keyboard interactions.
 
+## Compose a splitter
+
+Add `AetSplitter` from `@tumaet/ui-angular/splitter` to your component's `imports`.
+Give the handle a name that identifies the panes it resizes.
+
+```html
+<div uiResizable [step]="2" (layoutCommit)="saveSizes($event.value)">
+    <section uiResizablePanel [defaultSize]="65" [minSize]="20">Document</section>
+    <div uiResizableHandle aria-label="Resize document and notes"></div>
+    <section uiResizablePanel [minSize]="15">Notes</section>
+</div>
+```
+
+Use `orientation="vertical"` to stack the panes. For live updates, bind `[(layout)]`.
+For automatic persistence, set `autoSaveId` and give each panel a stable ID. Use a fresh storage key when migrating from `stateKey`.
+Set `collapsible` and `collapsedSize` on a panel, and `--tumaet-ui-splitter-divider-size` on the group to change the handle width.
+
 ## Cascade layers
 
 All styles of the package are in cascade layers, also the styles of the components:
 
 | Layer             | Content                                                |
 | ----------------- | ------------------------------------------------------ |
+| `ui-sdk`          | Structural styles for SDK parts                        |
 | `tumaet-ui-theme` | Default values of the semantic custom properties       |
-| `tumaet-ui-cdk`   | Overlay styles of Angular CDK                          |
 | `tumaet-ui`       | Components, their utility classes and the shared rules |
 
-A declaration outside a layer overrides every layered one, whatever the specificity of its selector. Global styles
+A normal declaration outside a layer overrides every normal layered one, whatever the specificity of its selector. Global styles
 of the host that are not in a layer therefore override the components. That is intended for deliberate overrides,
 but an element reset such as `button { padding: 0 }` or `* { margin: 0 }` would strip the components. Put resets
 and element defaults into a layer and declare it before the layers of the package:
 
 ```css
-@layer reset, tumaet-ui-theme, tumaet-ui-cdk, tumaet-ui, utilities;
+@layer ui-sdk, reset, tumaet-ui-theme, tumaet-ui, utilities;
 
 @layer reset {
     button {
@@ -209,32 +237,3 @@ releases.
 ## License
 
 [MIT](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/LICENSE).
-
-### Splitter
-
-`TumAetUiSplitterComponent` arranges two persistent template panels. Import it from
-`@tumaet/ui-angular/splitter` and mark each panel template with `#panel`:
-
-```html
-<tumaet-ui-splitter [panelSizes]="[65, 35]" [minSizes]="[20, 15]" ariaLabel="Resize document and notes" (resizeEnd)="saveSizes($event)">
-    <ng-template #panel>Document</ng-template>
-    <ng-template #panel>Notes</ng-template>
-</tumaet-ui-splitter>
-```
-
-The separator supports pointer dragging over embedded frames, axis arrow keys (two
-percentage points, or ten with Shift), Home, and End. `layout="vertical"` stacks the
-panels. Sizes and minimums are percentages of the available space excluding the
-gutter. `gutterSize` overrides its pixel width; otherwise
-`--tumaet-ui-splitter-divider-size` applies, defaulting to `6px`.
-
-`sizesChange` emits percentage pairs during dragging; `resizeEnd` commits keyboard
-or pointer changes. Cancellation restores the previous sizes without committing.
-An optional `stateKey` persists the first percentage in local storage under
-`${stateKey}-${layout}`, retaining an independent split for each orientation.
-Consumers can instead persist `resizeEnd` values themselves. When `ariaLabel` is
-omitted, the separator uses the translated `tumAetUi.splitter.resize` label.
-
-Consumers must hide or make their own content inert when using
-`collapsedSecondSize` to replace the second panel with a fixed-size collapsed rail.
-Panel templates stay mounted during resizing and collapse.

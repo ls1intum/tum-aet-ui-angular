@@ -1,0 +1,42 @@
+import {
+    Menu,
+    MenuArrow,
+    MenuCheckboxItem,
+    MenuContent,
+    MenuContextTrigger,
+    MenuGroup,
+    MenuGroupLabel,
+    MenuItem,
+    MenuItemIcon,
+    MenuItemIndicator,
+    MenuItems,
+    MenuRadioGroup,
+    MenuRadioItem,
+    MenuSeparator,
+    MenuShortcut,
+    MenuSub,
+    MenuSubTrigger,
+    MenuTrigger,
+} from '@ui-sdk/angular/menu';
+
+/** Import the [SDK menu parts](https://ui-sdk.dev/docs/angular/components/menu) together with `imports: [AetMenu]`. */
+export const AetMenu = [
+    Menu,
+    MenuTrigger,
+    MenuContextTrigger,
+    MenuContent, // Also supplies *uiMenuSubContent.
+    MenuArrow,
+    MenuItem,
+    MenuItemIcon,
+    MenuItemIndicator,
+    MenuShortcut,
+    MenuSeparator,
+    MenuGroup,
+    MenuGroupLabel,
+    MenuCheckboxItem,
+    MenuRadioGroup,
+    MenuRadioItem,
+    MenuSub,
+    MenuSubTrigger,
+    MenuItems,
+] as const;

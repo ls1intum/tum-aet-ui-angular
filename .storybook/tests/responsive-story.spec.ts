@@ -56,8 +56,8 @@ test('keeps tab navigation inside a compact viewport and reveals the focused tab
 
 test('aligns select-like overlays to their trigger', async ({ page }) => {
     for (const story of [
-        { id: 'forms-autocomplete--default', name: 'Assignee', origin: '.tumaet-ui-autocomplete-container', panel: '.tumaet-ui-autocomplete-panel' },
-        { id: 'forms-select--default', name: 'Course language', origin: '.tumaet-ui-select-trigger', panel: '.tumaet-ui-select-panel' },
+        { id: 'forms-autocomplete--default', name: 'Assignee', origin: '.tumaet-ui-autocomplete-container', panel: "[data-slot='combobox-content']" },
+        { id: 'forms-select--default', name: 'Course language', origin: "[data-slot='select-trigger']", panel: "[data-slot='select-content']" },
     ]) {
         await page.setViewportSize({ width: 900, height: 700 });
         await page.goto(`./iframe.html?id=${story.id}&viewMode=story`);
@@ -73,20 +73,15 @@ test('aligns select-like overlays to their trigger', async ({ page }) => {
     }
 });
 
-test('ships a viewport backdrop that dismisses connected overlays', async ({ page }) => {
+test('dismisses the list when the user clicks outside the control', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 700 });
     await page.goto('./iframe.html?id=forms-select--default&viewMode=story');
 
     const trigger = page.getByRole('combobox', { name: 'Course language' });
-    const panel = page.locator('.tumaet-ui-select-panel');
-    const backdrop = page.locator('.cdk-overlay-backdrop');
+    const panel = page.locator("[data-slot='select-content']");
     await trigger.click();
-
     await expect(panel).toBeVisible();
-    await expect(backdrop).toHaveClass(/cdk-overlay-backdrop-showing/);
-    await expect.poll(() => backdrop.boundingBox()).toEqual({ x: 0, y: 0, width: 900, height: 700 });
-
-    await backdrop.click({ position: { x: 4, y: 4 } });
+    await page.mouse.click(4, 4);
     await expect(panel).toBeHidden();
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });
@@ -97,9 +92,9 @@ test('keeps select text and controls separate at compact widths in both directio
 
     const root = page.locator('tumaet-ui-select');
     const trigger = root.getByRole('combobox', { name: 'Course language' });
-    const label = trigger.locator('span');
+    const label = trigger.locator("[data-slot='select-value']");
     const clear = root.getByRole('button', { name: 'Clear selection' });
-    const indicator = root.locator(':scope > div > span').last();
+    const indicator = trigger.locator('fa-icon').last();
 
     const overlap = async (first: Locator, second: Locator) => {
         const firstBox = (await first.boundingBox())!;
@@ -119,7 +114,7 @@ test('keeps select text and controls separate at compact widths in both directio
 test('keeps selected dates visually selected on hover', async ({ page }) => {
     await page.goto('./iframe.html?id=forms-date-picker--default&viewMode=story');
     await page.getByRole('button', { name: 'Open calendar' }).click();
-    const selectedDay = page.getByRole('gridcell', { selected: true }).locator('button');
+    const selectedDay = page.getByRole('gridcell', { selected: true });
     const selectedBackground = await selectedDay.evaluate((element) => getComputedStyle(element).backgroundColor);
 
     await selectedDay.hover();
@@ -167,17 +162,6 @@ test('preserves component transitions in AutoDocs', async ({ page }) => {
     await expect(handle).toHaveCSS('transition-duration', /0\.2s/);
     await toggle.click();
     await expect(toggle).toBeChecked();
-
-    await page.goto('./iframe.html?id=navigation-tabs--docs&viewMode=docs');
-    const indicator = page.locator('.tumaet-ui-tab-indicator').first();
-    const settings = page.getByRole('tab', { name: 'Settings' }).first();
-
-    await settings.click();
-    await expect(indicator).toHaveClass(/tumaet-ui-tab-indicator-animated/);
-    await expect(indicator).toHaveCSS('transition-property', /transform/);
-    await expect(indicator).toHaveCSS('transition-duration', /0\.25s/);
-    await expect.poll(async () => Math.round((await indicator.boundingBox())?.width ?? 0)).toBe(Math.round((await settings.boundingBox())?.width ?? 0));
-    await expect.poll(async () => Math.round((await indicator.boundingBox())?.x ?? 0)).toBe(Math.round((await settings.boundingBox())?.x ?? 0));
 });
 
 test('keeps input-group seams logical in both text directions', async ({ page }) => {
@@ -247,10 +231,14 @@ test('keeps input-group seams logical in both text directions', async ({ page })
 
     await page.goto('./iframe.html?id=forms-select-button--default&viewMode=story');
     await page.locator('html').evaluate((element) => element.setAttribute('dir', 'rtl'));
-    const options = page.getByRole('button');
-    await expect(options).toHaveCount(3);
-    expect(await options.first().evaluate((element) => getComputedStyle(element).borderRightWidth)).toBe('1px');
-    expect(await options.last().evaluate((element) => getComputedStyle(element).borderLeftWidth)).toBe('1px');
+    const day = page.getByRole('radio', { name: 'Day', exact: true });
+    const indicator = page.locator('[data-slot="segmented-control-indicator"]');
+    await day.click();
+    await expect(day).toBeChecked();
+    await expect(indicator).toBeVisible();
+    const box = (await day.boundingBox())!;
+    await expect.poll(async () => (await indicator.boundingBox())?.x).toBeCloseTo(box.x, 0);
+    await expect.poll(async () => (await indicator.boundingBox())?.width).toBeCloseTo(box.width, 0);
 });
 
 test('keeps button component and directive sizes aligned', async ({ page }) => {

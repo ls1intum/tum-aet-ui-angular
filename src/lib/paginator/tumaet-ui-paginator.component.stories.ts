@@ -1,3 +1,4 @@
+import { componentWrapperDecorator } from '@storybook/angular-vite';
 import preview from '../../../.storybook/preview';
 import { useArgs } from 'storybook/preview-api';
 import { expect, fn } from 'storybook/test';
@@ -101,6 +102,19 @@ export const Disabled = meta.story({
     },
     args: {
         disabled: true,
+    },
+});
+
+/** A surrounding `dir="rtl"` mirrors the arrows and their positions while Next still advances the page index. */
+export const RightToLeft = meta.story({
+    decorators: [componentWrapperDecorator((story) => `<div dir="rtl">${story}</div>`)],
+    play: async ({ canvas }) => {
+        const previous = canvas.getByRole('button', { name: 'Previous page' });
+        const next = canvas.getByRole('button', { name: 'Next page' });
+        await expect(next.getBoundingClientRect().left).toBeLessThan(previous.getBoundingClientRect().left);
+        for (const button of [previous, next]) {
+            await expect(getComputedStyle(button.firstElementChild!).scale).toBe('-1 1');
+        }
     },
 });
 

@@ -1,0 +1,81 @@
+:where([data-tumaet]) [data-slot='accordion'] {
+    display: grid;
+    gap: calc(2 * var(--tumaet-ui-spacing));
+}
+
+:where([data-tumaet]) [data-slot='accordion-item'] {
+    min-inline-size: 0;
+    background: var(--tumaet-ui-content-background);
+    color: var(--tumaet-ui-text-color);
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-md);
+}
+
+:where([data-tumaet]) [data-slot='accordion-header'] {
+    margin: 0;
+    font: inherit;
+    font-weight: 600;
+}
+
+:where([data-tumaet]) [data-slot='accordion-trigger'] {
+    display: flex;
+    align-items: center;
+    gap: calc(3 * var(--tumaet-ui-spacing));
+    inline-size: 100%;
+    padding: var(--tumaet-ui-accordion-header-padding);
+    background: transparent;
+    color: inherit;
+    border: 0;
+    border-radius: var(--tumaet-ui-radius-md);
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+:where([data-tumaet]) [data-slot='accordion-trigger']::after {
+    content: '';
+    flex: none;
+    margin-inline-start: auto;
+    font-size: var(--tumaet-ui-accordion-icon-size);
+    inline-size: 0.55em;
+    block-size: 0.55em;
+    border: solid var(--tumaet-ui-accordion-icon-color);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-20%) rotate(45deg);
+}
+
+:where([data-tumaet]) [data-slot='accordion-trigger'][data-open] {
+    color: var(--tumaet-ui-accent-color);
+}
+
+:where([data-tumaet]) [data-slot='accordion-trigger'][data-open]::after {
+    transform: translateY(20%) rotate(225deg);
+}
+
+:where([data-tumaet]) [data-slot='accordion-trigger']:hover:not([aria-disabled='true']) {
+    background: var(--tumaet-ui-hover-background);
+}
+
+:where([data-tumaet]) [data-slot='accordion-trigger'][aria-disabled='true'] {
+    cursor: default;
+}
+
+:where([data-tumaet]) [data-slot='accordion-trigger'][data-disabled] {
+    color: var(--tumaet-ui-disabled-color);
+}
+
+:where([data-tumaet]) [data-slot='accordion-trigger']:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: -2px;
+}
+
+:where([data-tumaet]) [data-slot='accordion-panel']:not([hidden]) {
+    padding: var(--tumaet-ui-accordion-content-padding);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :where([data-tumaet]) [data-slot='accordion-trigger']::after {
+        transition: transform 160ms ease;
+    }
+}

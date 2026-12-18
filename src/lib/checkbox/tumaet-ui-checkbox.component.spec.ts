@@ -132,6 +132,11 @@ describe('TumAetUiCheckboxComponent', () => {
         expect(events[0].checked).toBe(true);
         expect(component.checked()).toBe(true);
         expect(component.indeterminate()).toBe(true);
+        expect(input().indeterminate).toBe(true);
+        fixture.componentRef.setInput('indeterminate', false);
+        fixture.detectChanges();
+        expect(input().indeterminate).toBe(false);
+        expect(input().checked).toBe(true);
     });
 });
 
@@ -200,7 +205,9 @@ describe('TumAetUiCheckboxComponent controlled pattern', () => {
 });
 
 @Component({
-    template: `<tumaet-ui-checkbox [formControl]="control" />`,
+    template: `<form>
+        <label><tumaet-ui-checkbox name="terms" [formControl]="control" /> Accept terms</label>
+    </form>`,
     imports: [TumAetUiCheckboxComponent, ReactiveFormsModule],
 })
 class ReactiveHostComponent {
@@ -219,12 +226,23 @@ describe('TumAetUiCheckboxComponent (reactive formControl via CVA)', () => {
 
         const input = fixture.debugElement.query(By.css('input[type="checkbox"]')).nativeElement as HTMLInputElement;
 
-        input.click();
+        const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+        expect(new FormData(form).has('terms')).toBe(false);
+        input.focus();
+        form.querySelector('label')!.click();
         fixture.detectChanges();
         expect(host.control.value).toBe(true);
+        expect(new FormData(form).getAll('terms')).toEqual(['on']);
+        expect(host.control.untouched).toBe(true);
+        input.blur();
+        expect(host.control.touched).toBe(true);
 
         host.control.disable();
         fixture.detectChanges();
         expect(input.disabled).toBe(true);
+        expect(new FormData(form).has('terms')).toBe(false);
+        host.control.reset();
+        fixture.detectChanges();
+        expect(input.checked).toBe(false);
     });
 });

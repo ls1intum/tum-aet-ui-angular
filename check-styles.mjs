@@ -1,30 +1,25 @@
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postcss from 'postcss';
 
 const packageRoot = dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const cdkOverlayStylesheetPath = resolve(dirname(require.resolve('@angular/cdk/package.json')), 'overlay-prebuilt.css');
 const packageDirectoryArgument = process.argv.indexOf('--package-dir');
 const packageDirectory = packageDirectoryArgument >= 0 ? resolve(process.argv[packageDirectoryArgument + 1]) : resolve(packageRoot, 'dist');
 const stylesheetPath = resolve(packageDirectory, 'styles.css');
 const manifestPath = resolve(packageDirectory, 'package.json');
 const runtimePaths = globSync(resolve(packageRoot, 'src/**/*.{html,css,ts}')).filter((path) => !path.endsWith('.spec.ts') && !path.endsWith('.stories.ts'));
 const artifactRuntimePaths = globSync(resolve(packageDirectory, 'fesm2022/**/*.mjs'));
-const [css, manifestSource, cdkOverlayCss, ...sources] = await Promise.all([
+const [css, manifestSource, ...sources] = await Promise.all([
     readFile(stylesheetPath, 'utf8'),
     readFile(manifestPath, 'utf8'),
-    readFile(cdkOverlayStylesheetPath, 'utf8'),
     ...runtimePaths.map((path) => readFile(path, 'utf8')),
     ...artifactRuntimePaths.map((path) => readFile(path, 'utf8')),
 ]);
 const runtimeSources = sources.slice(0, runtimePaths.length);
 const artifactRuntimeSources = sources.slice(runtimePaths.length);
 const stylesheet = postcss.parse(css, { from: stylesheetPath });
-const cdkOverlayStylesheet = postcss.parse(cdkOverlayCss, { from: cdkOverlayStylesheetPath });
 const manifest = JSON.parse(manifestSource);
 const errors = [];
 
@@ -39,7 +34,7 @@ if (runtimeSources.some((source) => source.includes('--artemis-')) || artifactRu
 }
 
 const forbiddenAtRules = new Set(['custom-variant', 'import', 'source', 'theme']);
-const allowedLayers = new Set(['properties', 'tumaet-ui', 'tumaet-ui-cdk', 'tumaet-ui-theme']);
+const allowedLayers = new Set(['properties', 'tumaet-ui', 'ui-sdk', 'tumaet-ui-theme']);
 stylesheet.walkAtRules((atRule) => {
     if (forbiddenAtRules.has(atRule.name)) {
         errors.push(`the compiled stylesheet contains @${atRule.name}`);
@@ -58,9 +53,9 @@ stylesheet.walkAtRules((atRule) => {
 
 // A host overrides the package with a utility class of its own, which only works while every style of the package is in a
 // cascade layer. Outside a layer, a rule may only register or set custom properties.
-function isInLayer(node) {
+function isInLayer(node, name) {
     for (let parent = node.parent; parent; parent = parent.parent) {
-        if (parent.type === 'atrule' && parent.name === 'layer') {
+        if (parent.type === 'atrule' && parent.name === 'layer' && (!name || parent.params === name)) {
             return true;
         }
     }
@@ -104,7 +99,16 @@ for (const [index, path] of runtimePaths.entries()) {
     const name = path.slice(packageRoot.length + 1);
     if (path.endsWith('.css')) {
         const styles = source.replace(/\/\*[\s\S]*?\*\//g, '').trim();
-        if (styles && !isOneLayerBlock(styles)) {
+        // SDK part styles are imported into the package layer by tailwind.css.
+        if (path.endsWith('/sdk.css')) {
+            postcss.parse(styles).walkRules((rule) => {
+                let parent = rule.parent;
+                while (parent?.type === 'atrule') parent = parent.parent;
+                if (parent?.type !== 'rule' && rule.selectors.some((selector) => !selector.startsWith(':where([data-tumaet])'))) {
+                    errors.push(`${name} has a selector outside the opt-in theme: ${rule.selector}`);
+                }
+            });
+        } else if (styles && !isOneLayerBlock(styles)) {
             errors.push(`${name} has styles outside the cascade layer tumaet-ui`);
         }
     } else if (path.endsWith('.ts')) {
@@ -132,12 +136,15 @@ function classNames(rule) {
 
 const compiledClasses = new Set();
 stylesheet.walkRules((rule) => classNames(rule).forEach((className) => compiledClasses.add(className)));
-const cdkOverlayClasses = new Set();
-cdkOverlayStylesheet.walkRules((rule) => classNames(rule).forEach((className) => cdkOverlayClasses.add(className)));
-for (const className of cdkOverlayClasses) {
-    if (!compiledClasses.has(className)) {
-        errors.push(`CDK overlay selector .${className} is missing`);
+// SDK base CSS keeps closed and server-rendered parts hidden before Angular takes over.
+let hidesClosedParts = false;
+stylesheet.walkRules((rule) => {
+    if (isInLayer(rule, 'ui-sdk') && rule.selector.includes('[data-slot][hidden]')) {
+        hidesClosedParts = declarationValue(rule, 'display') === 'none';
     }
+});
+if (!hidesClosedParts || css.includes('.cdk-overlay-container')) {
+    errors.push('expected UI SDK structural styles without CDK overlays');
 }
 // `tumaet:` matches the required utility prefix.
 // `[^\s"'`$]+?` lazily matches one or more characters that are not whitespace, string delimiters, or a template-interpolation marker.
@@ -166,10 +173,6 @@ function declarationValue(rule, property) {
     return rule?.nodes.find((node) => node.type === 'decl' && node.prop === property)?.value;
 }
 
-const contrastRule = ruleFor('tumaet:text-primary-contrast');
-if (declarationValue(contrastRule, 'color') !== 'var(--tumaet-ui-primary-contrast-color)') {
-    errors.push('the primary contrast selector does not use its package token');
-}
 // Button colors are a public customization axis, independent of status/validation feedback.
 for (const severity of ['primary', 'secondary', 'success', 'info', 'warn', 'danger', 'contrast']) {
     for (const [suffix, utility, property] of [
@@ -252,7 +255,7 @@ stylesheet.walkRules((rule) => {
 
     const selectorClasses = classNames(rule);
     for (const className of selectorClasses) {
-        if (!className.startsWith('tumaet:') && !className.startsWith('tumaet-ui-') && !cdkOverlayClasses.has(className)) {
+        if (!className.startsWith('tumaet:') && !className.startsWith('tumaet-ui-')) {
             errors.push(`unscoped class selector .${className}`);
         }
     }
@@ -267,7 +270,12 @@ stylesheet.walkRules((rule) => {
                 errors.push(`global selector ${rule.selector} sets ${declaration.prop}`);
             }
         });
-    } else if (selectorClasses.length === 0 && !rule.selector.includes('tumaet-ui-')) {
+    } else if (
+        selectorClasses.length === 0 &&
+        !rule.selector.includes('tumaet-ui-') &&
+        !rule.selector.includes('[data-tumaet]') &&
+        !(isInLayer(rule, 'ui-sdk') && (rule.selector.includes('[data-slot') || rule.selector.includes('[data-mirror]')))
+    ) {
         errors.push(`unexpected element selector ${rule.selector}`);
     }
 });

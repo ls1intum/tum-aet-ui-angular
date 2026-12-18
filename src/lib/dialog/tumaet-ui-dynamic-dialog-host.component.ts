@@ -20,13 +20,9 @@ import { TumAetUiDialogConfig, TumAetUiDialogRef } from './tumaet-ui-dialog.type
             [contentPadding]="options.contentPadding ?? 'default'"
             (hidden)="ref.dismiss()"
         >
-            <ng-template #header>
-                @if (options.templates?.header; as header) {
-                    <ng-container [ngComponentOutlet]="header" />
-                } @else {
-                    {{ options.header }}
-                }
-            </ng-template>
+            @if (options.templates?.header; as headerComponent) {
+                <ng-template #header><ng-container [ngComponentOutlet]="headerComponent" /></ng-template>
+            }
             <ng-content />
             @if (options.templates?.footer; as footerComponent) {
                 <ng-template #footer><ng-container [ngComponentOutlet]="footerComponent" /></ng-template>

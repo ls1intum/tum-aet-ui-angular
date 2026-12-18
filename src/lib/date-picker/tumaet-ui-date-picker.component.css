@@ -28,6 +28,11 @@
         min-width: 0;
     }
 
+    /* The seven-day grid needs its full width plus the popover padding and border. */
+    [data-slot='popover-content'] {
+        max-inline-size: var(--available-width, 100vi);
+    }
+
     .tumaet-ui-date-picker-input {
         border-start-start-radius: var(--_tumaet-ui-input-group-start-radius, var(--tumaet-ui-radius-md));
         border-end-start-radius: var(--_tumaet-ui-input-group-start-radius, var(--tumaet-ui-radius-md));

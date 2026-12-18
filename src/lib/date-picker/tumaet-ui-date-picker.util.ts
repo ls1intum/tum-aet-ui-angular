@@ -80,22 +80,6 @@ export function formatDisplay(value: dayjs.Dayjs, timeOnly = false, dateOnly = f
     return value.format(displayFormat(timeOnly, dateOnly));
 }
 
-export function buildMonthMatrix(month: dayjs.Dayjs): dayjs.Dayjs[][] {
-    const startOfMonth = month.startOf('month');
-    const offset = (startOfMonth.day() + 6) % 7;
-    let cursor = startOfMonth.subtract(offset, 'day').startOf('day');
-    const weeks: dayjs.Dayjs[][] = [];
-    for (let week = 0; week < 6; week++) {
-        const days: dayjs.Dayjs[] = [];
-        for (let day = 0; day < 7; day++) {
-            days.push(cursor);
-            cursor = cursor.add(1, 'day');
-        }
-        weeks.push(days);
-    }
-    return weeks;
-}
-
 export function combineDateAndTime(date: dayjs.Dayjs, time: dayjs.Dayjs): dayjs.Dayjs {
     return date.hour(time.hour()).minute(time.minute()).second(0).millisecond(0);
 }

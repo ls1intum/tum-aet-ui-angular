@@ -19,73 +19,62 @@ describe('TumAetUiToggleSwitchComponent', () => {
         fixture.detectChanges();
     });
 
-    function input(): HTMLInputElement {
-        return host.querySelector('input[type="checkbox"]')!;
+    function control(): HTMLButtonElement {
+        return host.querySelector('button[role="switch"]')!;
     }
 
-    it('keeps its identity class while the state classes change around it', () => {
-        expect(host.classList.contains('tumaet-ui-toggle-switch')).toBe(true);
-        expect(host.classList.contains('tumaet:bg-control-border')).toBe(true);
-
-        component.writeValue(true);
-        fixture.detectChanges();
-
-        expect(host.classList.contains('tumaet-ui-toggle-switch')).toBe(true);
-        expect(host.classList.contains('tumaet:bg-primary')).toBe(true);
-        expect(host.classList.contains('tumaet:bg-control-border')).toBe(false);
+    it('exposes a switch that does not submit its form on click', () => {
+        expect(control().type).toBe('button');
+        expect(control().getAttribute('aria-checked')).toBe('false');
+        expect(control().disabled).toBe(false);
     });
 
-    it('uses a native checkbox with switch semantics', () => {
-        expect(input().getAttribute('role')).toBe('switch');
-        expect(input().checked).toBe(false);
-        expect(input().disabled).toBe(false);
-        expect(host.getAttribute('role')).toBeNull();
-    });
-
-    it('toggles on native input activation and emits the new value', () => {
+    it('toggles once per activation and emits the new value', () => {
         const changed = vi.fn();
         component.changed.subscribe(changed);
-
-        input().click();
+        control().click();
         fixture.detectChanges();
+        expect(control().getAttribute('aria-checked')).toBe('true');
+        expect(changed).toHaveBeenCalledExactlyOnceWith(true);
 
-        expect(input().checked).toBe(true);
-        expect(host.getAttribute('data-checked')).toBe('true');
-        expect(changed).toHaveBeenCalledWith(true);
-
-        input().click();
+        control().click();
         fixture.detectChanges();
-        expect(input().checked).toBe(false);
+        expect(control().getAttribute('aria-checked')).toBe('false');
         expect(changed).toHaveBeenLastCalledWith(false);
     });
 
-    it('reflects the value written through the ControlValueAccessor', () => {
+    it('reflects form writes and resets without emitting a user change', () => {
+        const changed = vi.fn();
+        component.changed.subscribe(changed);
         component.writeValue(true);
         fixture.detectChanges();
-        expect(input().checked).toBe(true);
-        component.writeValue(false);
+        expect(control().getAttribute('aria-checked')).toBe('true');
+        component.writeValue(null);
         fixture.detectChanges();
-        expect(input().checked).toBe(false);
+        expect(control().getAttribute('aria-checked')).toBe('false');
+        expect(changed).not.toHaveBeenCalled();
     });
 
-    it('restores the native input when the previous value is written back before the next render', () => {
-        input().click();
-        component.writeValue(false);
+    it('accepts a synchronous rollback from the form', () => {
+        component.registerOnChange(() => component.writeValue(false));
+        control().click();
         fixture.detectChanges();
-
-        expect(input().checked).toBe(false);
-        expect(host.getAttribute('data-checked')).toBe('false');
+        expect(control().getAttribute('aria-checked')).toBe('false');
+        expect(host.querySelector('input')!.checked).toBe(false);
     });
 
-    it('invokes the registered onChange / onTouched callbacks when toggled', () => {
+    it('reports the value on activation and touch on blur', () => {
         const onChange = vi.fn();
         const onTouched = vi.fn();
         component.registerOnChange(onChange);
         component.registerOnTouched(onTouched);
-        input().click();
+        control().focus();
+        control().click();
         fixture.detectChanges();
-        expect(onChange).toHaveBeenCalledWith(true);
-        expect(onTouched).toHaveBeenCalled();
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(true);
+        expect(onTouched).not.toHaveBeenCalled();
+        control().blur();
+        expect(onTouched).toHaveBeenCalledOnce();
     });
 
     it('does not toggle or emit when disabled via the input', () => {
@@ -93,30 +82,29 @@ describe('TumAetUiToggleSwitchComponent', () => {
         component.changed.subscribe(changed);
         fixture.componentRef.setInput('disabled', true);
         fixture.detectChanges();
-        expect(input().disabled).toBe(true);
-        expect(host.getAttribute('data-disabled')).toBe('true');
+        expect(control().disabled).toBe(true);
 
-        input().click();
-        expect(input().checked).toBe(false);
+        control().click();
+        expect(control().getAttribute('aria-checked')).toBe('false');
         expect(changed).not.toHaveBeenCalled();
     });
 
     it('respects the reactive-forms disabled state', () => {
         component.setDisabledState(true);
         fixture.detectChanges();
-        expect(input().disabled).toBe(true);
-        input().click();
-        expect(input().checked).toBe(false);
+        expect(control().disabled).toBe(true);
+        control().click();
+        expect(control().getAttribute('aria-checked')).toBe('false');
     });
 
-    it('forwards id and accessible-name attributes to the native input', () => {
+    it('forwards id and accessible-name attributes to the switch', () => {
         fixture.componentRef.setInput('inputId', 'toggle-feature-x');
         fixture.componentRef.setInput('ariaLabel', 'Feature X');
         fixture.componentRef.setInput('ariaLabelledBy', 'feature-x-label');
         fixture.detectChanges();
-        expect(input().id).toBe('toggle-feature-x');
-        expect(input().getAttribute('aria-label')).toBe('Feature X');
-        expect(input().getAttribute('aria-labelledby')).toBe('feature-x-label');
+        expect(control().id).toBe('toggle-feature-x');
+        expect(control().getAttribute('aria-label')).toBe('Feature X');
+        expect(control().getAttribute('aria-labelledby')).toBe('feature-x-label');
     });
 });
 
@@ -138,14 +126,14 @@ describe('TumAetUiToggleSwitchComponent (reactive forms)', () => {
         }).compileComponents();
         const fixture = TestBed.createComponent(ReactiveHostComponent);
         fixture.detectChanges();
-        const switchInput = fixture.nativeElement.querySelector('input[role="switch"]') as HTMLInputElement;
+        const switchInput = fixture.nativeElement.querySelector('button[role="switch"]') as HTMLButtonElement;
         const label = fixture.nativeElement.querySelector('label') as HTMLLabelElement;
 
         label.click();
         fixture.detectChanges();
         expect(label.htmlFor).toBe(switchInput.id);
         expect(switchInput.getAttribute('aria-labelledby')).toBe(label.id);
-        expect(switchInput.checked).toBe(true);
+        expect(switchInput.getAttribute('aria-checked')).toBe('true');
         expect(fixture.componentInstance.control.value).toBe(true);
 
         fixture.componentInstance.control.disable();
@@ -171,7 +159,7 @@ describe('TumAetUiToggleSwitchComponent accessible name', () => {
         const fixture = TestBed.createComponent(NamingHostComponent);
         fixture.detectChanges();
 
-        const switches = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input[role="switch"]');
+        const switches = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button[role="switch"]');
         expect(switches[0].getAttribute('aria-label')).toBe('Static name');
         expect(switches[1].getAttribute('aria-label')).toBe('Initial name');
 

@@ -1,94 +1,188 @@
-import { expect, waitFor } from 'storybook/test';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { moduleMetadata } from '@storybook/angular-vite';
+import { expect, fireEvent, waitFor } from 'storybook/test';
 import preview from '../../../.storybook/preview';
-import { TumAetUiSplitterComponent } from './tumaet-ui-splitter.component';
+import { AetSplitter } from './index';
+
+/**
+ * Read a submission alongside draft feedback. Import `AetSplitter` for the
+ * [SDK Resizable directives](https://ui-sdk.dev/docs/angular/components/resizable).
+ * Place the group under a `data-tumaet` ancestor, name each handle and give stacked panes a definite height.
+ *
+ * Bind `[(layout)]` to an array of percentages for application-controlled sizes. For automatic persistence,
+ * give the group an `autoSaveId` and each panel a stable `id` instead. Use `(layoutCommit)` to save once
+ * per interaction. Escape restores the original split during a drag. A browser pointer cancellation commits
+ * the last position in this SDK version.
+ */
+@Component({
+    selector: 'tumaet-ui-submission-review',
+    imports: [AetSplitter],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { 'data-tumaet': '' },
+    template: `
+        <div uiResizable [orientation]="orientation()" [step]="step()" [attr.dir]="direction()" style="height: 20rem">
+            <section uiResizablePanel [defaultSize]="60" [minSize]="20">
+                <div style="padding: 1rem">
+                    <strong>Submission</strong>
+                    <p>How can you find a repeated student ID in a list?</p>
+                    <blockquote>Keep a set of IDs. Stop when the next ID is already in the set.</blockquote>
+                </div>
+            </section>
+            <div uiResizableHandle aria-label="Resize submission"></div>
+            <section uiResizablePanel [minSize]="20" [collapsible]="collapsible()">
+                <div style="padding: 1rem">
+                    <label>
+                        <strong>Feedback</strong>
+                        <textarea rows="4" style="box-sizing: border-box; width: 100%; margin-block-start: 0.75rem; font: inherit">Explain the space complexity.</textarea>
+                    </label>
+                </div>
+            </section>
+        </div>
+    `,
+})
+class SubmissionReview {
+    /** Stack the panes vertically or place them side by side. */
+    readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
+    /** Direction inherited by both panels and the handle. */
+    readonly direction = input<'ltr' | 'rtl'>('ltr');
+    /** Percentage points per arrow press. Shift and an arrow move ten points. */
+    readonly step = input(2);
+    /** Enable Enter and double-click to hide or restore feedback. */
+    readonly collapsible = input(false);
+}
 
 const meta = preview.meta({
+    tags: ['sdk-parts'],
     title: 'Layout/Splitter',
-    component: TumAetUiSplitterComponent,
-    args: { layout: 'horizontal', panelSizes: [60, 40], minSizes: [20, 20], ariaLabel: 'Resize workspace panels', collapsedSecondSize: undefined, gutterSize: undefined },
-    parameters: { docs: { source: { code: '' } }, layout: 'padded', controls: { include: ['layout', 'ariaLabel', 'panelSizes', 'minSizes', 'gutterSize', 'collapsedSecondSize'] } },
+    component: SubmissionReview,
+    args: { orientation: 'horizontal', direction: 'ltr', step: 2, collapsible: false },
+    parameters: { docs: { source: { code: '' } }, layout: 'padded' },
     argTypes: {
-        layout: { control: 'inline-radio', options: ['horizontal', 'vertical'] },
-        gutterSize: { control: { type: 'number', min: 1 } },
-        collapsedSecondSize: { control: 'text' },
+        orientation: { control: 'inline-radio', options: ['horizontal', 'vertical'] },
+        direction: { control: 'inline-radio', options: ['ltr', 'rtl'] },
+        step: { control: { type: 'number', min: 1, max: 10 } },
     },
-    render: (args) => ({
-        props: args,
-        template: `<div style="height: 24rem; width: 100%;">
-            <tumaet-ui-splitter [layout]="layout" [panelSizes]="panelSizes" [minSizes]="minSizes" [ariaLabel]="ariaLabel" [gutterSize]="gutterSize" [collapsedSecondSize]="collapsedSecondSize">
-                <ng-template #panel><section style="padding: 1rem;"><h2>Workspace</h2><p>Drag or focus the divider to resize the panels.</p><button type="button">Edit submission</button></section></ng-template>
-                <ng-template #panel><section style="padding: 1rem;"><h2>Instructions</h2><p>Both panels retain their contents while resizing.</p></section></ng-template>
-            </tumaet-ui-splitter>
-        </div>`,
-    }),
 });
 
-/** Drag the divider or focus it and press Left or Right. Each panel keeps at least 20% of the available width in this example. */
+/** Drag the divider or focus it and press Left or Right. Each pane keeps at least 20% of the available space. */
 export const Default = meta.story({
     parameters: {
         docs: {
             canvas: { sourceState: 'hidden' },
             source: {
                 code: `import { Component } from '@angular/core';
-import { TumAetUiSplitterComponent } from '@tumaet/ui-angular/splitter';
+import { AetSplitter } from '@tumaet/ui-angular/splitter';
 
 @Component({
     selector: 'app-example',
-    imports: [TumAetUiSplitterComponent],
-    template:
-        '<div style="height: 24rem;">' +
-        '  <tumaet-ui-splitter [panelSizes]="[60, 40]" [minSizes]="[20, 20]" ariaLabel="Resize workspace panels">' +
-        '    <ng-template #panel>' +
-        '      <h2>Workspace</h2><p>Drag or focus the divider to resize the panels.</p>' +
-        '      <button type="button">Edit submission</button>' +
-        '    </ng-template>' +
-        '    <ng-template #panel><h2>Instructions</h2><p>Both panels retain their contents while resizing.</p></ng-template>' +
-        '  </tumaet-ui-splitter>' +
-        '</div>',
+    imports: [AetSplitter],
+    host: { 'data-tumaet': '' },
+    template: \`
+        <div uiResizable [step]="2" style="height: 20rem">
+            <section uiResizablePanel [defaultSize]="60" [minSize]="20">
+                <div style="padding: 1rem">
+                    <strong>Submission</strong>
+                    <p>How can you find a repeated student ID in a list?</p>
+                    <blockquote>Keep a set of IDs. Stop when the next ID is already in the set.</blockquote>
+                </div>
+            </section>
+            <div uiResizableHandle aria-label="Resize submission"></div>
+            <section uiResizablePanel [minSize]="20">
+                <div style="padding: 1rem">
+                    <label>
+                        <strong>Feedback</strong>
+                        <textarea rows="4" style="box-sizing: border-box; width: 100%; margin-block-start: 0.75rem; font: inherit">Explain the space complexity.</textarea>
+                    </label>
+                </div>
+            </section>
+        </div>
+    \`,
 })
 export class ExampleComponent {}`,
             },
         },
     },
     play: async ({ canvas, userEvent }) => {
-        const separator = canvas.getByRole('separator', { name: 'Resize workspace panels' });
-        await expect(separator).toHaveAttribute('aria-orientation', 'vertical');
-        await expect(separator).toHaveAttribute('aria-valuenow', '60');
+        const handle = canvas.getByRole('separator', { name: 'Resize submission' });
         await userEvent.tab();
-        await expect(canvas.getByRole('button', { name: 'Edit submission' })).toHaveFocus();
-        await userEvent.tab();
-        await expect(separator).toHaveFocus();
+        await expect(handle).toHaveFocus();
         await userEvent.keyboard('{ArrowRight}');
-        await waitFor(() => expect(separator).toHaveAttribute('aria-valuenow', '62'));
+        await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '62'));
     },
 });
 
-/** Set `layout="vertical"` to stack the panels. The Up and Down keys adjust their heights. */
-export const Vertical = meta.story({ args: { layout: 'vertical' } });
+/** Set `orientation="vertical"` to stack the panes. The Up and Down keys adjust their heights. */
+export const Vertical = meta.story({ args: { orientation: 'vertical' } });
 
-/** Set `collapsedSecondSize` to a CSS length to fix the second panel’s size and hide the divider without losing the panel contents. */
-export const CollapsedSecondPanel = meta.story({ args: { collapsedSecondSize: '3rem' } });
-
-/** Nest a horizontal splitter inside a vertical one to adjust the file list width and output height independently. */
-export const Nested = meta.story({
-    parameters: {
-        controls: { disable: true },
+/** Set `collapsible` on the second pane. Enter on the divider hides the feedback and a second press restores the draft. */
+export const CollapsedSecondPanel = meta.story({
+    args: { collapsible: true },
+    play: async ({ canvas, userEvent }) => {
+        const handle = canvas.getByRole('separator', { name: 'Resize submission' });
+        await userEvent.tab();
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '100'));
+        await expect(handle).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '60'));
+        await userEvent.tab();
+        await expect(canvas.getByRole('textbox', { name: 'Feedback' })).toHaveFocus();
     },
+});
+
+/** In a right-to-left group, the submission starts on the right. Moving the divider left grows the submission. */
+export const RightToLeft = meta.story({
+    args: { direction: 'rtl' },
+    play: async ({ canvas, userEvent }) => {
+        const handle = canvas.getByRole('separator', { name: 'Resize submission' });
+        await userEvent.tab();
+        await userEvent.keyboard('{ArrowLeft}');
+        await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '62'));
+        const bounds = handle.getBoundingClientRect();
+        const origin = bounds.left + bounds.width / 2;
+        const pointer = { pointerId: 1, pointerType: 'mouse', isPrimary: true, clientY: bounds.top + 10, buttons: 1 };
+        await fireEvent.pointerDown(handle, { ...pointer, clientX: origin });
+        await fireEvent.pointerMove(handle, { ...pointer, clientX: origin - 50 });
+        await waitFor(() => expect(Number(handle.getAttribute('aria-valuenow'))).toBeGreaterThan(62));
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '62'));
+    },
+});
+
+/** Nest a horizontal group inside a vertical one to adjust the file list and test output independently. */
+export const Nested = meta.story({
+    decorators: [moduleMetadata({ imports: [...AetSplitter] })],
+    parameters: { controls: { disable: true } },
     render: () => ({
-        template: `<div style="height: 24rem; width: 100%;">
-            <tumaet-ui-splitter layout="vertical" [panelSizes]="[65, 35]" ariaLabel="Resize editor and output">
-                <ng-template #panel>
-                    <tumaet-ui-splitter [panelSizes]="[30, 70]" ariaLabel="Resize files and editor">
-                        <ng-template #panel><section style="padding: 1rem;"><h2>Files</h2></section></ng-template>
-                        <ng-template #panel><section style="padding: 1rem;"><h2>Editor</h2></section></ng-template>
-                    </tumaet-ui-splitter>
-                </ng-template>
-                <ng-template #panel><section style="padding: 1rem;"><h2>Output</h2></section></ng-template>
-            </tumaet-ui-splitter>
+        template: `<div data-tumaet style="height: 20rem">
+            <div uiResizable orientation="vertical">
+                <div uiResizablePanel [defaultSize]="65" [minSize]="30">
+                    <div uiResizable>
+                        <section uiResizablePanel [defaultSize]="30" [minSize]="20">
+                            <div style="padding: 1rem"><strong>Files</strong><p>Roster.java</p><p>RosterTest.java</p></div>
+                        </section>
+                        <div uiResizableHandle aria-label="Resize files"></div>
+                        <section uiResizablePanel [minSize]="30">
+                            <div style="padding: 1rem"><strong>Roster.java</strong><pre>return !seen.add(studentId);</pre></div>
+                        </section>
+                    </div>
+                </div>
+                <div uiResizableHandle aria-label="Resize editor"></div>
+                <section uiResizablePanel [minSize]="20">
+                    <div style="padding: 1rem"><strong>Test output</strong><p>Repeated student ID detected. All 4 tests passed.</p></div>
+                </section>
+            </div>
         </div>`,
     }),
-    play: async ({ canvas }) => {
-        await expect(getComputedStyle(canvas.getByRole('separator', { name: 'Resize editor and output' })).cursor).toBe('ns-resize');
-        await expect(getComputedStyle(canvas.getByRole('separator', { name: 'Resize files and editor' })).cursor).toBe('ew-resize');
+    play: async ({ canvas, userEvent }) => {
+        const files = canvas.getByRole('separator', { name: 'Resize files' });
+        const editor = canvas.getByRole('separator', { name: 'Resize editor' });
+        await expect(getComputedStyle(files).cursor).toBe('ew-resize');
+        await expect(getComputedStyle(editor).cursor).toBe('ns-resize');
+        await userEvent.tab();
+        await expect(files).toHaveFocus();
+        await userEvent.keyboard('{ArrowRight}');
+        await waitFor(() => expect(files).toHaveAttribute('aria-valuenow', '31'));
+        await expect(editor).toHaveAttribute('aria-valuenow', '65');
     },
 });

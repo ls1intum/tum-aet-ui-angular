@@ -29,7 +29,7 @@ test('links the published library and supplies forms, overlays, icons, typograph
     await expect(trigger).toBeFocused();
     await page.getByRole('combobox', { name: 'Role' }).click();
     await expect(page.getByRole('option', { name: 'Student', exact: true })).toHaveCSS('font-family', 'monospace');
-    await expect(page.getByRole('textbox')).toHaveCSS('font-family', 'monospace');
+    await expect(page.getByRole('combobox', { name: 'Filter options' })).toHaveCSS('font-family', 'monospace');
     await page.getByRole('option', { name: 'Instructor', exact: true }).click();
     await expect(page.getByRole('combobox', { name: 'Role' })).toHaveText('Instructor');
     await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
@@ -53,7 +53,7 @@ test('links the published library and supplies forms, overlays, icons, typograph
     expect(errors).toEqual([]);
 });
 
-test('runs the menu and tabs on the Angular Aria peer the consumer installed', async ({ page }) => {
+test('uses SDK menu and tab parts from the secondary and root entry points', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/');
@@ -78,6 +78,45 @@ test('runs the menu and tabs on the Angular Aria peer the consumer installed', a
     expect(errors).toEqual([]);
 });
 
+test('applies the app accent to the selected tab only inside the AET theme', async ({ page }) => {
+    await page.goto('/');
+    const accent = 'rgb(89, 24, 160)';
+    const body = page.locator('body');
+    await body.evaluate((element, color) => element.style.setProperty('--tumaet-ui-accent-color', color), accent);
+    const overview = page.getByRole('tab', { name: 'Overview' });
+    const settings = page.getByRole('tab', { name: 'Settings' });
+    await expect(overview).toHaveCSS('border-bottom-color', accent);
+    await settings.click();
+    await expect(settings).toHaveCSS('border-bottom-color', accent);
+    await expect(overview).not.toHaveCSS('border-bottom-color', accent);
+    await body.evaluate((element) => element.removeAttribute('data-tumaet'));
+    await expect(settings).not.toHaveCSS('border-bottom-color', accent);
+    await expect(page.getByRole('tabpanel')).toHaveText('Settings panel');
+});
+
+test('Escape dismisses help without discarding the dialog draft', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('checkbox', { name: 'Accept terms' }).check();
+    const opener = page.getByRole('button', { name: 'Open dialog' });
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'Published package' });
+    const title = dialog.getByRole('textbox', { name: 'Title' });
+    await title.fill('Algorithms');
+    await page.keyboard.press('Tab');
+    const help = dialog.getByRole('button', { name: 'Title help' });
+    await expect(help).toBeFocused();
+    const tooltip = page.getByRole('tooltip');
+    await expect(tooltip).toBeVisible();
+    await expect(help).toHaveAccessibleDescription('Use the name shown in the course catalog.');
+    await page.keyboard.press('Escape');
+    await expect(tooltip).toBeHidden();
+    await expect(help).toBeFocused();
+    await expect(title).toHaveValue('Algorithms');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+});
+
 for (const { name, selection, protectedDialog } of [
     { name: 'Format', selection: 'PDF' },
     { name: 'Lecture', selection: 'Week 1' },
@@ -95,13 +134,13 @@ for (const { name, selection, protectedDialog } of [
         const dialog = page.getByRole('dialog', { name: 'Published package' });
         const title = dialog.getByRole('textbox', { name: 'Title' });
         await title.fill('Draft');
-        const trigger = dialog.getByRole('combobox', { name });
+        const trigger = dialog.getByRole('combobox', { name, exact: true });
         await trigger.press('Enter');
         const list = page.getByRole('listbox', { name });
         await expect(list).toBeVisible();
         await expect(trigger).toHaveAttribute('aria-expanded', 'true');
         if (name === 'Lecture') {
-            const filter = page.getByRole('textbox', { name: 'Filter lectures' });
+            const filter = page.getByRole('combobox', { name: 'Filter lectures' });
             await expect(filter).toBeFocused();
             await page.keyboard.type('2');
             await expect(list.getByRole('option')).toHaveText(['Week 2']);

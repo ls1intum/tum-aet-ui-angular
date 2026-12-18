@@ -3,6 +3,8 @@ import { expect, fn, screen, waitFor, waitForElementToBeRemoved, within } from '
 import preview from '../../../.storybook/preview';
 import { storyId } from '../../../.storybook/story-decorators';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
+import { AetTooltip } from '../tooltip';
+import { AetDialog } from './dialog';
 import { TumAetUiDialogComponent, type TumAetUiDialogSize } from './tumaet-ui-dialog.component';
 
 const meta = preview.type<{ args: { cancelLabel: string; confirmLabel: string; description: string; openLabel: string } }>().meta({
@@ -35,7 +37,7 @@ const meta = preview.type<{ args: { cancelLabel: string; confirmLabel: string; d
     },
     decorators: [
         moduleMetadata({
-            imports: [TumAetUiButtonDirective],
+            imports: [TumAetUiButtonDirective, ...AetDialog],
         }),
     ],
     // Keep visibility on the Angular host so opening a dialog never replaces its focus return target.
@@ -64,8 +66,85 @@ const meta = preview.type<{ args: { cancelLabel: string; confirmLabel: string; d
     }),
 });
 
-/** Bind `[(visible)]` to open and close the dialog. Use `ariaDescribedBy` to associate the enrollment question with it. */
+/** Import `AetDialog` to compose the SDK parts under a `data-tumaet` ancestor. The title and description are linked automatically. */
 export const Default = meta.story({
+    parameters: {
+        controls: { include: ['header', 'description', 'openLabel', 'cancelLabel', 'confirmLabel'] },
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component, signal } from '@angular/core';
+import { TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
+import { AetDialog } from '@tumaet/ui-angular/dialog';
+
+@Component({
+    selector: 'app-example',
+    imports: [AetDialog, TumAetUiButtonDirective],
+    template: \`
+        <ng-container uiDialog>
+            <button type="button" uiDialogTrigger tumAetUiButton>Open confirmation</button>
+            <div *uiDialogBackdrop></div>
+            <section *uiDialogContent>
+                <header>
+                    <h2 uiDialogTitle>Confirm enrollment</h2>
+                    <button type="button" uiDialogClose aria-label="Close">×</button>
+                </header>
+                <p uiDialogDescription>Enroll in Advanced Software Engineering?</p>
+                <footer>
+                    <button type="button" uiDialogClose tumAetUiButton severity="secondary">Cancel</button>
+                    <button type="button" uiDialogClose tumAetUiButton (action)="enrolled.set(true)">Enroll</button>
+                </footer>
+            </section>
+        </ng-container>
+        <p role="status">{{ enrolled() ? 'Enrollment selected' : '' }}</p>
+    \`,
+})
+export class ExampleComponent {
+    readonly enrolled = signal(false);
+}`,
+            },
+        },
+    },
+    render: (args) => ({
+        props: { ...args, enrolled: false },
+        template: `
+            <ng-container uiDialog>
+                <button type="button" uiDialogTrigger tumAetUiButton>{{ openLabel }}</button>
+                <div *uiDialogBackdrop></div>
+                <section *uiDialogContent>
+                    <header>
+                        <h2 uiDialogTitle>{{ header }}</h2>
+                        <button type="button" uiDialogClose aria-label="Close">×</button>
+                    </header>
+                    <p uiDialogDescription>{{ description }}</p>
+                    <footer>
+                        <button type="button" uiDialogClose tumAetUiButton severity="secondary">{{ cancelLabel }}</button>
+                        <button type="button" uiDialogClose tumAetUiButton (action)="enrolled = true">{{ confirmLabel }}</button>
+                    </footer>
+                </section>
+            </ng-container>
+            <p role="status">{{ enrolled ? 'Enrollment selected' : '' }}</p>
+        `,
+    }),
+    play: async ({ canvas, userEvent }) => {
+        const launcher = canvas.getByRole('button', { name: 'Open confirmation' });
+        await userEvent.click(launcher);
+        const dialog = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
+        await expect(dialog).toHaveAccessibleDescription('Enroll in Advanced Software Engineering?');
+        const close = within(dialog).getByRole('button', { name: 'Close' });
+        await waitFor(() => expect(close).toHaveFocus());
+        await userEvent.tab({ shift: true });
+        const enroll = within(dialog).getByRole('button', { name: 'Enroll' });
+        await expect(enroll).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
+        await expect(launcher).toHaveFocus();
+        await expect(canvas.getByRole('status')).toHaveTextContent('Enrollment selected');
+    },
+});
+
+/** Bind `[(visible)]` to open and close the dialog. Use `ariaDescribedBy` to associate the enrollment question with it. */
+export const Controlled = meta.story({
     parameters: {
         docs: {
             canvas: { sourceState: 'hidden' },
@@ -105,7 +184,7 @@ export const Open = meta.story({
     play: async ({ args }) => {
         const dialog = await screen.findByRole('dialog', { name: 'Confirm enrollment' });
         await expect(dialog).toHaveAccessibleDescription('Enroll in Advanced Software Engineering?');
-        await expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus();
+        await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus());
         await expect(args.shown).toHaveBeenCalledOnce();
     },
 });
@@ -148,7 +227,7 @@ export const RequiredDecision = meta.story({
     play: async ({ userEvent }) => {
         const dialog = await screen.findByRole('dialog', { name: 'Submit assessment' });
         await userEvent.keyboard('{Escape}');
-        await expect(dialog).toBeVisible();
+        await waitFor(() => expect(dialog).toBeVisible());
     },
 });
 
@@ -172,12 +251,51 @@ export const EdgeToEdge = meta.story({
         await userEvent.click(canvas.getByRole('button', { name: 'Open illustration' }));
         const dialog = await screen.findByRole('dialog', { name: 'Course preview' });
         const illustration = within(dialog).getByText('Course illustration');
-        await expect(illustration).toBeVisible();
+        await waitFor(() => expect(illustration).toBeVisible());
         const panelBounds = dialog.getBoundingClientRect();
         const bodyBounds = illustration.getBoundingClientRect();
         await expect(Math.abs(bodyBounds.left - panelBounds.left)).toBeLessThanOrEqual(2);
         await expect(Math.abs(bodyBounds.right - panelBounds.right)).toBeLessThanOrEqual(2);
         await userEvent.click(within(dialog).getByRole('button', { name: 'Close illustration' }));
         await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    },
+});
+
+export const NestedHelp = meta.story({
+    tags: ['!dev', '!autodocs'],
+    decorators: [moduleMetadata({ imports: [...AetTooltip] })],
+    render: () => ({
+        template: `
+            <ng-container uiDialog>
+                <button type="button" uiDialogTrigger tumAetUiButton>Edit course</button>
+                <div *uiDialogBackdrop></div>
+                <div *uiDialogContent>
+                    <h2 uiDialogTitle>Course details</h2>
+                    <label>Course title <input /></label>
+                    <ng-container uiTooltip>
+                        <button type="button" uiTooltipTrigger tumAetUiButton>Help</button>
+                        <div *uiTooltipContent>Use the full course title.</div>
+                    </ng-container>
+                    <button type="button" uiDialogClose tumAetUiButton>Done</button>
+                </div>
+            </ng-container>
+        `,
+    }),
+    play: async ({ canvas, userEvent }) => {
+        const launcher = canvas.getByRole('button', { name: 'Edit course' });
+        await userEvent.click(launcher);
+        const dialog = await screen.findByRole('dialog', { name: 'Course details' });
+        const title = within(dialog).getByRole('textbox', { name: 'Course title' });
+        await userEvent.type(title, 'Algorithms');
+        await userEvent.tab();
+        const tip = await screen.findByRole('tooltip', { name: 'Use the full course title.' });
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(tip).not.toBeVisible());
+        await expect(title).toBeVisible();
+        await expect(title).toHaveValue('Algorithms');
+        await expect(within(dialog).getByRole('button', { name: 'Help' })).toHaveFocus();
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
+        await expect(launcher).toHaveFocus();
     },
 });

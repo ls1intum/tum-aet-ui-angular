@@ -1,18 +1,6 @@
-import {
-    ChangeDetectionStrategy,
-    Component,
-    ElementRef,
-    HostAttributeToken,
-    booleanAttribute,
-    computed,
-    forwardRef,
-    inject,
-    input,
-    output,
-    signal,
-    viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostAttributeToken, booleanAttribute, computed, forwardRef, inject, input, output, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { Switch, SwitchThumb } from '@ui-sdk/angular/switch';
 
 /**
  * Turn a setting on or off when the change takes effect immediately. For an option submitted with a form,
@@ -20,19 +8,16 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
  *
  * Bind with `ngModel` or a reactive form and listen to `changed` for user toggles. The switch has no `checked` input.
  *
- * The native checkbox has the `switch` role and no built-in label. Point a `<label for>` at `inputId`, or name it
- * with `ariaLabel` or `ariaLabelledBy`.
+ * The [SDK switch](https://ui-sdk.dev/docs/angular/components/switch) uses a button and a sliding thumb.
+ * Wrap the control in a label, point a `<label for>` at `inputId`, or use `ariaLabel` or `ariaLabelledBy`.
+ * Space toggles the setting. Enter submits the surrounding form.
  */
 @Component({
     selector: 'tumaet-ui-toggle-switch',
     templateUrl: './tumaet-ui-toggle-switch.component.html',
     styleUrl: './tumaet-ui-toggle-switch.component.css',
-    host: {
-        class: 'tumaet-ui-toggle-switch',
-        '[class]': 'hostClasses()',
-        '[attr.data-checked]': 'checked()',
-        '[attr.data-disabled]': 'effectiveDisabled() || null',
-    },
+    imports: [Switch, SwitchThumb],
+    host: { class: 'tumaet-ui-toggle-switch' },
     providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => TumAetUiToggleSwitchComponent), multi: true }],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -57,39 +42,26 @@ export class TumAetUiToggleSwitchComponent implements ControlValueAccessor {
     readonly changed = output<boolean>();
 
     protected readonly checked = signal(false);
-    private readonly nativeInput = viewChild<ElementRef<HTMLInputElement>>('nativeInput');
     private readonly cvaDisabled = signal(false);
     protected readonly effectiveDisabled = computed(() => this.disabled() || this.cvaDisabled());
     protected readonly effectiveAriaLabel = computed(() => this.ariaLabel() ?? this.hostAriaLabel);
     protected readonly effectiveAriaLabelledBy = computed(() => this.ariaLabelledBy() ?? this.hostAriaLabelledBy);
 
-    protected onChange: (value: boolean) => void = () => {};
-    protected onTouched: () => void = () => {};
+    private onChange: (value: boolean) => void = () => {};
+    private onTouched: () => void = () => {};
 
-    protected readonly hostClasses = computed(() => {
-        const track = this.checked() ? 'tumaet:bg-primary' : 'tumaet:bg-control-border';
-        return `${track} ${this.effectiveDisabled() ? 'tumaet:opacity-60' : ''}`.trim();
-    });
-
-    protected onInputChange(event: Event): void {
-        const next = (event.target as HTMLInputElement).checked;
+    protected toggle(next: boolean): void {
         this.checked.set(next);
         this.onChange(next);
-        this.onTouched();
         this.changed.emit(next);
     }
 
-    protected onInputBlur(): void {
+    protected onBlur(): void {
         this.onTouched();
     }
 
-    writeValue(value: boolean): void {
+    writeValue(value: boolean | null): void {
         this.checked.set(!!value);
-        // A click changes the native input before a render; writing back the value last rendered would leave the [checked] binding unchanged
-        const nativeInput = this.nativeInput()?.nativeElement;
-        if (nativeInput) {
-            nativeInput.checked = !!value;
-        }
     }
 
     registerOnChange(fn: (value: boolean) => void): void {

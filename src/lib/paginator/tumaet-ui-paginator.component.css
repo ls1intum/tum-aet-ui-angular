@@ -1,0 +1,5 @@
+@layer tumaet-ui {
+    button > fa-icon:dir(rtl) {
+        scale: -1 1;
+    }
+}

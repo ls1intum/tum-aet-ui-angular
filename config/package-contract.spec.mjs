@@ -211,7 +211,11 @@ describe('@tumaet/ui-angular package contract', () => {
         expect(packageTailwind).toContain('prefix(tumaet)');
         expect(packageTailwind).toContain('source(none)');
         expect(packageTailwind).toContain("@import './themes.css' layer(tumaet-ui-theme)");
-        expect(packageTailwind).toContain("@import '@angular/cdk/overlay-prebuilt.css' layer(tumaet-ui-cdk)");
+        expect(packageTailwind).toContain("@import '@ui-sdk/core/layer.css'");
+        expect(packageTailwind).not.toContain('@ui-sdk/core/web.css');
+        for (const { file } of packageRuntimeFiles.filter(({ file }) => file.endsWith('/sdk.css'))) {
+            expect(packageTailwind).toContain(`@import './${file}' layer(tumaet-ui)`);
+        }
         expect(packageTailwind).toContain("@source './src'");
         expect(packageTailwind).toContain("@source not './src/**/*.mdx'");
         expect(packageTailwind).toContain("@source not './src/**/*.spec.ts'");

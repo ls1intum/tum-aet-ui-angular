@@ -1,57 +1,65 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { TumAetUiDialogComponent } from '../dialog/tumaet-ui-dialog.component';
-import { TumAetUiButtonComponent } from '../button/tumaet-ui-button.component';
+import {
+    AlertDialog,
+    AlertDialogBackdrop,
+    AlertDialogClose,
+    AlertDialogContent,
+    AlertDialogDescription,
+    type AlertDialogOpenChange,
+    AlertDialogTitle,
+} from '@ui-sdk/angular/alert-dialog';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
+import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 import { TumAetUiConfirmationService } from './tumaet-ui-confirmation.service';
 
-let nextConfirmDialogId = 0;
-
 /**
- * Ask users to confirm or cancel a single action in a modal `alertdialog`. For a task that needs custom actions,
- * choose `tumaet-ui-dialog`.
+ * Ask for an explicit decision before a consequential action. The
+ * [SDK Alert Dialog](https://ui-sdk.dev/docs/angular/components/alert-dialog) starts on Cancel
+ * and ignores outside presses. Escape and the close button cancel the request.
  *
- * The dialog handles requests from the nearest `TumAetUiConfirmationService`. The service has no root provider,
- * so add it to the `providers` of the component or route that renders the dialog.
- *
- * Call `confirm()` with a `TumAetUiConfirmationRequest`. The confirm button accepts the request. Escape, the close
- * button and the cancel button all cancel it.
+ * Provide `TumAetUiConfirmationService` on the component or route that renders this dialog.
+ * Call `confirm()` with the labels, message and callbacks for the decision.
  */
 @Component({
     selector: 'tumaet-ui-confirm-dialog',
     templateUrl: './tumaet-ui-confirm-dialog.component.html',
-    imports: [NgTemplateOutlet, TumAetUiDialogComponent, TumAetUiButtonComponent, FaIconComponent],
+    imports: [
+        AlertDialog,
+        AlertDialogBackdrop,
+        AlertDialogContent,
+        AlertDialogTitle,
+        AlertDialogDescription,
+        AlertDialogClose,
+        NgTemplateOutlet,
+        TumAetUiButtonDirective,
+        FaIconComponent,
+        TumAetUiTranslatePipe,
+    ],
     changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { 'data-tumaet': '' },
 })
 export class TumAetUiConfirmDialogComponent {
     private readonly confirmationService = inject(TumAetUiConfirmationService);
 
-    /** Shows only the requests with the same `key`, so several dialogs can share one service. Without it, the dialog shows requests without a key. */
+    /** Handles requests with the same key. Omit to handle unkeyed requests. */
     readonly key = input<string>();
 
-    protected readonly messageId = `tumaet-ui-confirm-dialog-message-${nextConfirmDialogId++}`;
-
     protected readonly request = computed(() => this.confirmationService.request(this.key()));
+    protected readonly faXmark = faXmark;
 
-    protected readonly visible = computed(() => this.request() !== undefined);
-
-    protected accept(): void {
+    protected decide(change: AlertDialogOpenChange): void {
         const request = this.request();
-        // Clear before running the callback's side effects so the dialog is already closing.
+        if (change.value || !request) {
+            return;
+        }
+        // A callback may immediately ask a second question on this key.
         this.confirmationService.close(this.key());
-        request?.accept();
-    }
-
-    protected reject(): void {
-        const request = this.request();
-        this.confirmationService.close(this.key());
-        request?.reject?.();
-    }
-
-    protected onDialogHide(): void {
-        const request = this.request();
-        if (request) {
-            this.confirmationService.close(this.key());
+        if (change.returnValue === 'accept') {
+            request.accept();
+        } else {
             request.reject?.();
         }
     }

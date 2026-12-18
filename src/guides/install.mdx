@@ -6,20 +6,22 @@ import * as Dialog from '../lib/dialog/tumaet-ui-dialog.component.stories';
 
 # Install for Angular
 
-Install `@tumaet/ui-angular`, load its global stylesheet once, and import the components you use.
+This preview uses a local build of `@tumaet/ui-angular`. For the current npm release, use the [published guide](https://ls1intum.github.io/tum-aet-ui-angular/?path=/docs/introduction--install).
 The package includes the styles and icons for built-in controls. You can use them without configuring Tailwind or registering icons.
 
 ## Install the package
 
 Use the Angular CLI or another browser build that runs the Angular linker. Zone.js is optional. Server-side rendering is unsupported.
 
+In the library checkout, run `pnpm install --frozen-lockfile` and `pnpm pack:check`.
+Install the resulting archive in a test application, replacing the path below with the path to your checkout.
+
 ```sh
-npm view @tumaet/ui-angular peerDependencies
-npm install @tumaet/ui-angular
+npm install ../tum-aet-ui-angular/build/package/*.tgz
 ```
 
-The first command lists the peer versions required by the latest release. Keep `@angular/aria` and `@angular/cdk` on the same version.
-For an existing installation, the [changelog](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CHANGELOG.md) lists changes by release.
+The archive declares matching versions of `@ui-sdk/angular` and `@ui-sdk/core` as peers.
+Use one copy of each so popup and focus behavior work across components.
 
 ## Load the global styles
 
@@ -32,7 +34,8 @@ Keep your existing entries. Here the app already loads `src/styles.css`.
 }
 ```
 
-This file styles both the controls on the page and overlays such as dialogs and dropdowns.
+Add `data-tumaet` to `<body>` in `src/index.html` or to a container around the examples.
+This opts the [SDK parts](./?path=/docs/introduction--composition) into the AET theme. The package already includes the SDK structural layer.
 
 ## Add a confirmation dialog
 
@@ -49,7 +52,7 @@ When you [choose another control](./?path=/docs/foundations--choosing-controls),
 
 ## Troubleshoot the first render
 
-- **Controls look unstyled.** Include the package stylesheet in the build configuration for the app you’re running.
+- **Controls look unstyled.** Check the package stylesheet and the `data-tumaet` ancestor.
 - **Buttons lose their padding.** Put global element resets in a [lower cascade layer](./?path=/docs/foundations--color-and-type).
 - **A light dialog opens on a dark page.** Set `data-theme="dark"` on `<html>` so overlays inherit the theme.
 - **An icon import fails.** If your code imports `faDownload` directly, add its package to your app with `npm install @fortawesome/free-solid-svg-icons`.

@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { CdkTable, CdkTableModule } from '@angular/cdk/table';
 import {
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
+    ElementRef,
+    Injector,
     TemplateRef,
     TrackByFunction,
     afterNextRender,
@@ -26,9 +27,8 @@ import { TumAetUiPaginatorComponent } from '../paginator/tumaet-ui-paginator.com
 import { CellRendererParams, ColumnDef, TumAetUiSortDirection, TumAetUiSortState, TumAetUiTableQueryEvent } from './tumaet-ui-table.types';
 import { TumAetUiTableLayoutComponent } from '../table-layout/tumaet-ui-table-layout.component';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
-import { TumAetUiTooltipDirective } from '../tooltip/tumaet-ui-tooltip.directive';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/angular/tooltip';
 
-const ACTIONS_COLUMN = '__tum_ui_actions__';
 const SEARCH_DEBOUNCE_MS = 300;
 
 const HIDE_BELOW_CLASSES: Record<NonNullable<ColumnDef<unknown>['hideBelow']>, string> = {
@@ -52,7 +52,7 @@ const HIDE_BELOW_CLASSES: Record<NonNullable<ColumnDef<unknown>['hideBelow']>, s
     selector: 'tumaet-ui-table',
     templateUrl: './tumaet-ui-table.component.html',
     styleUrl: './tumaet-ui-table.component.css',
-    imports: [CdkTableModule, NgTemplateOutlet, FaIconComponent, TumAetUiTranslatePipe, TumAetUiPaginatorComponent, TumAetUiTableLayoutComponent, TumAetUiTooltipDirective],
+    imports: [NgTemplateOutlet, FaIconComponent, TumAetUiTranslatePipe, TumAetUiPaginatorComponent, TumAetUiTableLayoutComponent, Tooltip, TooltipContent, TooltipTrigger],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiTableComponent<T> {
@@ -70,7 +70,7 @@ export class TumAetUiTableComponent<T> {
     /** Predicate identifying rows to highlight. */
     readonly rowHighlighted = input<((row: T) => boolean) | undefined>(undefined);
 
-    /** Identity function forwarded to the CDK table. */
+    /** Identifies each row by a stable, unique key across page refreshes. Defaults to the row itself. */
     readonly trackBy = input<TrackByFunction<T> | undefined>(undefined);
     readonly striped = input(false, { transform: booleanAttribute });
     /** Takes the height of a flex-column parent instead of sizing to its rows; see `tumaet-ui-table-layout`. */
@@ -97,15 +97,13 @@ export class TumAetUiTableComponent<T> {
      */
     readonly dataRequest = output<TumAetUiTableQueryEvent>();
 
-    protected readonly ACTIONS_COLUMN = ACTIONS_COLUMN;
     protected readonly faCircleQuestion = faCircleQuestion;
     protected readonly faMagnifyingGlass = faMagnifyingGlass;
     protected readonly faSort = faSort;
     protected readonly faSortDown = faSortDown;
     protected readonly faSortUp = faSortUp;
 
-    private readonly cdkTable = viewChild(CdkTable);
-
+    private readonly table = viewChild<ElementRef<HTMLTableElement>>('table');
     private readonly page = signal(0);
     private readonly pageSizeState = signal<number | undefined>(undefined);
     private readonly sortState = signal<TumAetUiSortState | undefined>(undefined);
@@ -115,11 +113,6 @@ export class TumAetUiTableComponent<T> {
     protected readonly effectivePageSize = computed(() => this.pageSizeState() ?? this.pageSize());
     protected readonly currentPage = computed(() => this.page());
     protected readonly effectiveTrackBy = computed<TrackByFunction<T>>(() => this.trackBy() ?? ((_, item) => item));
-
-    protected readonly displayedColumns = computed(() => {
-        const names = this.columns().map((col, index) => this.columnName(col, index));
-        return this.rowActions() ? [...names, ACTIONS_COLUMN] : names;
-    });
 
     protected readonly tableClasses = computed(() => {
         const base = 'tumaet:w-full tumaet:border-separate tumaet:border-spacing-0 tumaet:text-sm';
@@ -134,9 +127,24 @@ export class TumAetUiTableComponent<T> {
             }
             this.emitDataRequest();
         });
+        // Moving a tracked row or column can briefly detach its focused control.
+        const injector = inject(Injector);
         effect(() => {
-            this.displayedColumns();
-            this.cdkTable()?.renderRows();
+            this.rows();
+            this.columns();
+            const table = this.table()?.nativeElement;
+            const active = table?.ownerDocument.activeElement;
+            if (table && active instanceof HTMLElement && table.contains(active)) {
+                afterNextRender(
+                    () => {
+                        const doc = table.ownerDocument;
+                        if (doc.activeElement === doc.body && table.contains(active)) {
+                            active.focus({ preventScroll: true });
+                        }
+                    },
+                    { injector },
+                );
+            }
         });
         effect(() => {
             const total = this.totalRecords();

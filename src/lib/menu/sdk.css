@@ -1,0 +1,75 @@
+:where([data-tumaet]) [data-slot='menu-content'] {
+    min-inline-size: min(12rem, var(--available-width, 100vw));
+    max-inline-size: min(24rem, var(--available-width, 100vw));
+    max-block-size: var(--available-height, 100dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: var(--tumaet-ui-spacing);
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-md);
+    background: var(--tumaet-ui-overlay-background);
+    color: var(--tumaet-ui-text-color);
+    box-shadow: var(--tumaet-ui-shadow-lg);
+    font-size: var(--tumaet-ui-font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+/* Submenu triggers use the same SDK slot as the top-level button. */
+:where([data-tumaet]) [data-slot='menu-content'] :is([data-slot='menu-item'], [data-slot='menu-checkbox-item'], [data-slot='menu-radio-item'], [data-slot='menu-trigger']) {
+    display: flex;
+    align-items: center;
+    gap: calc(2 * var(--tumaet-ui-spacing));
+    inline-size: 100%;
+    padding: calc(2 * var(--tumaet-ui-spacing)) calc(3 * var(--tumaet-ui-spacing));
+    border: 0;
+    border-radius: var(--tumaet-ui-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+:where([data-tumaet]) [data-slot='menu-content'] [role^='menuitem']:is([data-highlighted], [data-open]) {
+    background: var(--tumaet-ui-highlight-background);
+    color: var(--tumaet-ui-highlight-color);
+}
+
+:where([data-tumaet]) [data-slot='menu-content'] [role^='menuitem']:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: -2px;
+}
+
+:where([data-tumaet]) [data-slot='menu-content'] [role^='menuitem'][data-disabled] {
+    color: var(--tumaet-ui-disabled-color);
+    cursor: default;
+}
+
+:where([data-tumaet]) [data-slot='menu-group-label'] {
+    padding: var(--tumaet-ui-menu-group-label-padding);
+    color: var(--tumaet-ui-muted-color);
+    font-size: var(--tumaet-ui-menu-group-label-font-size);
+    font-weight: 600;
+}
+
+:where([data-tumaet]) [data-slot='menu-separator'] {
+    margin-block: var(--tumaet-ui-spacing);
+    border-block-start: 1px solid var(--tumaet-ui-border-color);
+}
+
+:where([data-tumaet]) [data-slot='menu-shortcut'],
+:where([data-tumaet]) [data-slot='menu-content'] [data-slot='menu-trigger'] > [aria-hidden='true']:last-child {
+    margin-inline-start: auto;
+}
+
+:where([data-tumaet]) [data-slot='menu-item-indicator'][data-unchecked] {
+    visibility: hidden;
+}
+
+@media (forced-colors: active) {
+    :where([data-tumaet]) [data-slot='menu-content'] [role^='menuitem'][data-disabled] {
+        color: GrayText;
+    }
+}

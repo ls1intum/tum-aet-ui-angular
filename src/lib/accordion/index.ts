@@ -1,2 +1,1 @@
-export { TumAetUiAccordionPanelComponent } from './tumaet-ui-accordion-panel.component';
-export { TumAetUiAccordionComponent } from './tumaet-ui-accordion.component';
+export { AetAccordion } from './accordion';

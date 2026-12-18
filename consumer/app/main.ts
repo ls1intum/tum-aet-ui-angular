@@ -6,31 +6,27 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { TumAetUiButtonComponent, TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
 import { TumAetUiCheckboxComponent } from '@tumaet/ui-angular/checkbox';
 import { TumAetUiDialogComponent } from '@tumaet/ui-angular/dialog';
-import { TumAetUiMenuComponent, TumAetUiMenuItemDirective, TumAetUiMenuTriggerDirective } from '@tumaet/ui-angular/menu';
+import { AetMenu } from '@tumaet/ui-angular/menu';
+import { AetTooltip } from '@tumaet/ui-angular/tooltip';
 import { TumAetUiMultiSelectComponent } from '@tumaet/ui-angular/multi-select';
 import { TumAetUiSelectComponent } from '@tumaet/ui-angular/select';
 // eslint-disable-next-line no-restricted-imports -- the consumer test checks the package root, which an application may use, as well
-import { TumAetUiTabComponent, TumAetUiTabListComponent, TumAetUiTabPanelComponent, TumAetUiTabPanelsComponent, TumAetUiTabsComponent } from '@tumaet/ui-angular';
+import { AetTabs } from '@tumaet/ui-angular';
 
 @Component({
     selector: 'consumer-app',
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        AetMenu,
+        AetTabs,
+        AetTooltip,
         ReactiveFormsModule,
         TumAetUiButtonComponent,
         TumAetUiButtonDirective,
         TumAetUiCheckboxComponent,
         TumAetUiDialogComponent,
-        TumAetUiMenuComponent,
-        TumAetUiMenuItemDirective,
-        TumAetUiMenuTriggerDirective,
         TumAetUiMultiSelectComponent,
         TumAetUiSelectComponent,
-        TumAetUiTabComponent,
-        TumAetUiTabListComponent,
-        TumAetUiTabPanelComponent,
-        TumAetUiTabPanelsComponent,
-        TumAetUiTabsComponent,
     ],
     template: `
         <h1>Package consumer</h1>
@@ -41,28 +37,30 @@ import { TumAetUiTabComponent, TumAetUiTabListComponent, TumAetUiTabPanelCompone
         <tumaet-ui-dialog header="Published package" [(visible)]="visible" [closeOnEscape]="closeOnEscape.value">
             <p>Rendered from the npm tarball.</p>
             <label>Title <input /></label>
+            <ng-container uiTooltip>
+                <button type="button" uiTooltipTrigger>Title help</button>
+                <div *uiTooltipContent>Use the name shown in the course catalog.</div>
+            </ng-container>
             <tumaet-ui-select ariaLabel="Format" [options]="['PDF', 'Video']" [formControl]="format" />
             <tumaet-ui-select ariaLabel="Lecture" [options]="['Week 1', 'Week 2']" [formControl]="lecture" filter filterAriaLabel="Filter lectures" />
             <tumaet-ui-multi-select ariaLabel="Groups" [options]="['A', 'B']" [formControl]="groups" />
         </tumaet-ui-dialog>
-        <button tumAetUiButton [tumAetUiMenuTrigger]="actions">Course actions</button>
-        <ng-template #actions>
-            <tumaet-ui-menu>
-                <button tumAetUiMenuItem (triggered)="chosen.set('students')">Add students</button>
-                <button tumAetUiMenuItem (triggered)="chosen.set('tutors')">Add tutors</button>
-            </tumaet-ui-menu>
-        </ng-template>
+        <ng-container uiMenu (action)="chosen.set($event.value)">
+            <button type="button" tumAetUiButton uiMenuTrigger>Course actions</button>
+            <div *uiMenuContent>
+                <div uiMenuItem value="students">Add students</div>
+                <div uiMenuItem value="tutors">Add tutors</div>
+            </div>
+        </ng-container>
         <output>Chosen: {{ chosen() }}</output>
-        <tumaet-ui-tabs [(value)]="tab">
-            <tumaet-ui-tab-list aria-label="Sections">
-                <tumaet-ui-tab [value]="1">Overview</tumaet-ui-tab>
-                <tumaet-ui-tab [value]="2">Settings</tumaet-ui-tab>
-            </tumaet-ui-tab-list>
-            <tumaet-ui-tab-panels>
-                <tumaet-ui-tab-panel [value]="1">Overview panel</tumaet-ui-tab-panel>
-                <tumaet-ui-tab-panel [value]="2">Settings panel</tumaet-ui-tab-panel>
-            </tumaet-ui-tab-panels>
-        </tumaet-ui-tabs>
+        <section uiTabs defaultValue="overview" activation="automatic">
+            <div uiTabsList aria-label="Sections">
+                <button uiTabsTab value="overview">Overview</button>
+                <button uiTabsTab value="settings">Settings</button>
+            </div>
+            <div uiTabsPanel value="overview">Overview panel</div>
+            <div uiTabsPanel value="settings">Settings panel</div>
+        </section>
     `,
     styles: `
         :host {
@@ -94,7 +92,6 @@ class ConsumerApp {
     readonly lecture = new FormControl('Week 1');
     readonly groups = new FormControl(['A']);
     readonly chosen = signal('nothing');
-    readonly tab = signal<number | string | undefined>(1);
 }
 
 void bootstrapApplication(ConsumerApp);

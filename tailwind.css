@@ -1,11 +1,19 @@
-/* The order of the layers of the package: the theme defaults first, then the overlay styles of Angular CDK, then the components. */
-@layer tumaet-ui-theme, tumaet-ui-cdk, tumaet-ui;
+/* Keep SDK structural rules below our theme and any application overrides. */
+@layer ui-sdk, tumaet-ui-theme, tumaet-ui;
 
+@import '@ui-sdk/core/layer.css';
 @import './themes.css' layer(tumaet-ui-theme);
 @import 'tailwindcss/theme.css' prefix(tumaet);
 @import 'tailwindcss/utilities.css' layer(tumaet-ui) prefix(tumaet) source(none);
-@import '@angular/cdk/overlay-prebuilt.css' layer(tumaet-ui-cdk);
 @import './tailwind-theme.css';
+@import './src/lib/accordion/sdk.css' layer(tumaet-ui);
+@import './src/lib/dialog/sdk.css' layer(tumaet-ui);
+@import './src/lib/menu/sdk.css' layer(tumaet-ui);
+@import './src/lib/popover/sdk.css' layer(tumaet-ui);
+@import './src/lib/select/sdk.css' layer(tumaet-ui);
+@import './src/lib/splitter/sdk.css' layer(tumaet-ui);
+@import './src/lib/tabs/sdk.css' layer(tumaet-ui);
+@import './src/lib/tooltip/sdk.css' layer(tumaet-ui);
 
 @source './src';
 @source not './src/**/*.mdx';
@@ -18,8 +26,6 @@
  */
 @layer tumaet-ui {
     :where(
-        tumaet-ui-accordion,
-        tumaet-ui-accordion-panel,
         tumaet-ui-autocomplete,
         tumaet-ui-avatar,
         tumaet-ui-bar-chart,
@@ -45,14 +51,10 @@
         tumaet-ui-input-number,
         tumaet-ui-line-chart,
         tumaet-ui-list,
-        tumaet-ui-menu,
-        tumaet-ui-menu-group,
-        tumaet-ui-menu-separator,
         tumaet-ui-message,
         tumaet-ui-multi-select,
         tumaet-ui-paginator,
         tumaet-ui-panel,
-        tumaet-ui-popover,
         tumaet-ui-progress-bar,
         tumaet-ui-progress-spinner,
         tumaet-ui-radio-button,
@@ -60,22 +62,13 @@
         tumaet-ui-select,
         tumaet-ui-select-button,
         tumaet-ui-skeleton,
-        tumaet-ui-splitter,
-        tumaet-ui-tab,
-        tumaet-ui-tab-list,
-        tumaet-ui-tab-panel,
-        tumaet-ui-tab-panels,
         tumaet-ui-table,
         tumaet-ui-table-layout,
         tumaet-ui-table-virtual-scroll,
-        tumaet-ui-tabs,
         tumaet-ui-tag,
         tumaet-ui-toggle-switch,
-        tumaet-ui-tooltip-content,
         .tumaet-ui-btn,
         .tumaet-ui-input,
-        .tumaet-ui-overlay,
-        .tumaet-ui-popover-panel,
         .tumaet-ui-table
     ) {
         font-family: var(--tumaet-ui-font-family);
@@ -84,30 +77,46 @@
     }
 
     :where(
-            tumaet-ui-accordion-panel,
             tumaet-ui-autocomplete,
             tumaet-ui-button,
             tumaet-ui-calendar,
             tumaet-ui-checkbox,
             tumaet-ui-chip,
+            tumaet-ui-confirm-dialog,
             tumaet-ui-date-picker,
             tumaet-ui-dialog,
             tumaet-ui-input-number,
-            tumaet-ui-menu,
             tumaet-ui-message,
+            tumaet-ui-multi-select,
             tumaet-ui-paginator,
             tumaet-ui-panel,
             tumaet-ui-radio-button,
             tumaet-ui-search-field,
             tumaet-ui-select,
             tumaet-ui-select-button,
-            tumaet-ui-tab-list,
             tumaet-ui-table,
-            tumaet-ui-toggle-switch,
-            .tumaet-ui-overlay
+            tumaet-ui-toggle-switch
         )
         :where(button, input, select, textarea) {
         font: inherit;
+    }
+
+    /* Opt in once on an ancestor. Never reset unrelated links, buttons or form controls. */
+    :where([data-tumaet]) :where([data-slot]) {
+        box-sizing: border-box;
+    }
+
+    :where([data-tumaet])
+        :where(
+            [data-slot='tabs'],
+            [data-slot='accordion'],
+            [data-slot='menu-content'],
+            [data-slot='popover-content'],
+            [data-slot='tooltip-content'],
+            [data-slot='dialog-content']
+        ) {
+        font-family: var(--tumaet-ui-font-family);
+        line-height: var(--tumaet-ui-line-height-base);
     }
 
     .tumaet-ui-btn {
@@ -263,31 +272,6 @@
     @media (prefers-reduced-motion: reduce) {
         .tumaet-ui-empty-state-documentation a {
             transition: none;
-        }
-    }
-
-    .tumaet-ui-select-panel,
-    .tumaet-ui-multi-select-panel {
-        animation: tumaet-panel-enter var(--tumaet-ui-panel-enter-duration) ease-out;
-        transform-origin: top center;
-    }
-
-    @keyframes tumaet-panel-enter {
-        from {
-            opacity: 0;
-            transform: scale(0.92);
-        }
-
-        to {
-            opacity: 1;
-            transform: scale(1);
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .tumaet-ui-select-panel,
-        .tumaet-ui-multi-select-panel {
-            animation: none;
         }
     }
 }

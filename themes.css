@@ -6,6 +6,7 @@
     --tumaet-ui-progress-bar-transition-duration: 1s;
     --tumaet-ui-spacing: 0.25rem;
     --tumaet-ui-splitter-divider-size: 6px;
+    --tumaet-ui-dialog-inset: calc(5 * var(--tumaet-ui-spacing));
     --tumaet-ui-accordion-header-padding: calc(var(--tumaet-ui-spacing) * 3) calc(var(--tumaet-ui-spacing) * 4);
     --tumaet-ui-accordion-content-padding: 0 calc(var(--tumaet-ui-spacing) * 4) calc(var(--tumaet-ui-spacing) * 4);
     --tumaet-ui-accordion-icon-size: var(--tumaet-ui-font-size-sm);

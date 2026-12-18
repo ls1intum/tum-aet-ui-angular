@@ -1,27 +1,27 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, model } from '@angular/core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/angular/collapsible';
 import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
 
 let nextPanelId = 0;
 
 /**
  * Give a single bordered section a header and set `toggleable` to let users collapse it. For several collapsible
- * sections in a stack, choose `tumaet-ui-accordion`.
+ * sections in a stack, choose `AetAccordion`.
  *
  * Supply `header` text or project markup with `tumAetUiPanelHeader`. With a projected header, name the toggle with
  * `toggleAriaLabel`. A `tumAetUiPanelFooter` follows the content outside its padding.
  *
- * Collapsed content and the footer stay in the DOM, hidden and inert, so both retain their state.
+ * The [SDK Collapsible](https://ui-sdk.dev/docs/angular/components/collapsible) keeps the content and footer
+ * mounted while hidden. Bind `[(collapsed)]` to remember the inverse of its open state.
  */
 @Component({
     selector: 'tumaet-ui-panel',
     templateUrl: './tumaet-ui-panel.component.html',
     styleUrl: './tumaet-ui-panel.component.css',
-    imports: [FaIconComponent],
+    imports: [Collapsible, CollapsibleTrigger, CollapsiblePanel],
     host: {
         class: 'tumaet-ui-panel tumaet:border tumaet:border-border tumaet:rounded-md tumaet:bg-content-background tumaet:text-text',
-        '[attr.data-collapsed]': 'toggleable() && collapsed()',
+        '[attr.data-collapsed]': 'isCollapsed()',
     },
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -29,24 +29,21 @@ export class TumAetUiPanelComponent {
     private readonly translator = inject(TUM_AET_UI_TRANSLATOR);
 
     /**
-     * Header text. Omit it when projecting a `[tumAetUiPanelHeader]` element instead, and then set `toggleAriaLabel`:
-     * projected markup does not name the toggle, which would only be called "Collapse" or "Expand".
+     * Header text. Omit it when projecting a `[tumAetUiPanelHeader]` element instead, and set `toggleAriaLabel`. Otherwise,
+     * the button uses the translated "Collapse" or "Expand" label.
      */
     readonly header = input<string>('');
 
     /** Enables disclosure behavior for the projected content. */
     readonly toggleable = input(false, { transform: booleanAttribute });
 
-    /** Overrides the toggle name; otherwise the header or package translation is used. */
+    /** Overrides the toggle name. Otherwise the header or package translation is used. */
     readonly toggleAriaLabel = input<string>();
 
     /** Controlled disclosure state, applied only when `toggleable` is enabled. */
     readonly collapsed = model(false);
 
-    protected readonly headerId = `tumaet-ui-panel-header-${nextPanelId}`;
-    protected readonly contentId = `tumaet-ui-panel-content-${nextPanelId++}`;
-    protected readonly faChevronDown = faChevronDown;
-    protected readonly faChevronUp = faChevronUp;
+    protected readonly headerId = `tumaet-ui-panel-header-${nextPanelId++}`;
     protected readonly isCollapsed = computed(() => this.toggleable() && this.collapsed());
     protected readonly toggleLabelledBy = computed(() => (!this.toggleAriaLabel()?.trim() && this.header().trim() ? this.headerId : null));
     protected readonly toggleLabel = computed(() => {
@@ -57,12 +54,7 @@ export class TumAetUiPanelComponent {
         if (this.header().trim()) {
             return null;
         }
+        this.translator.translationChanges?.();
         return this.translator.translate(this.collapsed() ? 'tumAetUi.panel.expand' : 'tumAetUi.panel.collapse');
     });
-
-    protected toggle(): void {
-        if (this.toggleable()) {
-            this.collapsed.update((collapsed) => !collapsed);
-        }
-    }
 }

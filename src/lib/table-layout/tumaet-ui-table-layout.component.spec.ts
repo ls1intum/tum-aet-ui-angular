@@ -73,20 +73,27 @@ describe('TumAetUiTableLayoutComponent', () => {
         expect(layout.classList.contains('tumaet-ui-table-layout-fill')).toBe(true);
     });
     it('is bounded by a block parent with a fixed height when filling, instead of growing with its rows', () => {
+        root.style.height = '400px';
         fixture.componentInstance.fill.set(true);
         fixture.detectChanges();
 
         const layout = query('tumaet-ui-table-layout')!;
         const style = getComputedStyle(layout);
 
-        // Not a flex item here (the parent is a plain block), so `flex` has no effect: the frame needs its own height.
-        expect(style.height).toBe('100%');
+        // A browser resolves the percentage against the block. jsdom leaves it as specified.
+        expect(style.height).toBe(root.clientHeight ? '400px' : '100%');
         expect(style.maxHeight).toBe('none');
         expect(style.overflow).toBe('hidden');
     });
 
-    it('caps its height to the free viewport height, never below a usable minimum, when it does not fill', () => {
-        const host = query('tumaet-ui-table-layout')! as HTMLElement;
+    it('uses the viewport height and a usable minimum when measurement is unavailable', ({ onTestFinished }) => {
+        vi.stubGlobal('ResizeObserver', undefined);
+        onTestFinished(() => {
+            vi.unstubAllGlobals();
+        });
+        const fallback = TestBed.createComponent(TumAetUiTableLayoutComponent);
+        fallback.detectChanges();
+        const host = fallback.nativeElement as HTMLElement;
         const remInPixels = 16;
 
         // The stylesheet resolves max(14rem, 100dvh - var(--table-layout-offset, 12rem)), so the default offset is 12rem.

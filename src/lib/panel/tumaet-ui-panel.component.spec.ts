@@ -1,140 +1,108 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
-import { Component } from '@angular/core';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
-import { TumAetUiPanelComponent } from './tumaet-ui-panel.component';
-
-describe('TumAetUiPanelComponent', () => {
-    let fixture: ComponentFixture<TumAetUiPanelComponent>;
-
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
-            imports: [TumAetUiPanelComponent, FontAwesomeTestingModule],
-        }).compileComponents();
-        fixture = TestBed.createComponent(TumAetUiPanelComponent);
-        fixture.componentRef.setInput('header', 'Configuration');
-        fixture.detectChanges();
-    });
-
-    function toggler(): HTMLButtonElement | null {
-        const el = fixture.debugElement.query(By.css('.tumaet-ui-panel-toggler'));
-        return el ? (el.nativeElement as HTMLButtonElement) : null;
-    }
-
-    it('renders the header title', () => {
-        expect(fixture.debugElement.query(By.css('.tumaet-ui-panel-title')).nativeElement.textContent.trim()).toBe('Configuration');
-    });
-
-    it('is not toggleable by default: no toggle button and no collapsed marker', () => {
-        expect(toggler()).toBeNull();
-    });
-
-    it('renders a toggle button with expanded/controls wiring when toggleable', () => {
-        fixture.componentRef.setInput('toggleable', true);
-        fixture.detectChanges();
-        const button = toggler()!;
-        expect(button).not.toBeNull();
-        expect(button.getAttribute('aria-expanded')).toBe('true');
-        const controls = button.getAttribute('aria-controls');
-        expect(controls).toBeTruthy();
-        const content = fixture.debugElement.query(By.css('.tumaet-ui-panel-content-container')).nativeElement as HTMLElement;
-        const title = fixture.debugElement.query(By.css('.tumaet-ui-panel-title')).nativeElement as HTMLElement;
-        expect(content.id).toBe(controls);
-        expect(content.getAttribute('role')).toBe('region');
-        expect(content.getAttribute('aria-labelledby')).toBe(title.id);
-        expect(button.getAttribute('aria-label')).toBeNull();
-        expect(button.getAttribute('aria-labelledby')).toBe(title.id);
-    });
-
-    it('prefers toggleAriaLabel over header for the toggle button name', () => {
-        fixture.componentRef.setInput('toggleable', true);
-        fixture.componentRef.setInput('toggleAriaLabel', 'Programming exercises (3)');
-        fixture.detectChanges();
-        expect(toggler()!.getAttribute('aria-label')).toBe('Programming exercises (3)');
-    });
-
-    it('provides a state-aware accessible name without a visible header', () => {
-        fixture.componentRef.setInput('header', '');
-        fixture.componentRef.setInput('toggleable', true);
-        fixture.detectChanges();
-        expect(toggler()!.getAttribute('aria-label')).toBe('Collapse');
-
-        toggler()!.click();
-        fixture.detectChanges();
-        expect(toggler()!.getAttribute('aria-label')).toBe('Expand');
-    });
-
-    it('removes collapsed content from interaction and the accessibility tree', () => {
-        fixture.componentRef.setInput('toggleable', true);
-        fixture.componentRef.setInput('collapsed', true);
-        fixture.detectChanges();
-        expect(toggler()!.getAttribute('aria-expanded')).toBe('false');
-        const content = fixture.debugElement.query(By.css('.tumaet-ui-panel-content-container')).nativeElement as HTMLElement;
-        expect(content.getAttribute('aria-hidden')).toBe('true');
-        expect(content.hasAttribute('inert')).toBe(true);
-    });
-
-    it('toggles collapsed on click and emits the two-way change', () => {
-        fixture.componentRef.setInput('toggleable', true);
-        fixture.detectChanges();
-        const changes: boolean[] = [];
-        fixture.componentInstance.collapsed.subscribe((value) => changes.push(value));
-
-        toggler()!.click();
-        fixture.detectChanges();
-        expect(fixture.componentInstance.collapsed()).toBe(true);
-        expect(toggler()!.getAttribute('aria-expanded')).toBe('false');
-
-        toggler()!.click();
-        fixture.detectChanges();
-        expect(fixture.componentInstance.collapsed()).toBe(false);
-        expect(changes).toEqual([true, false]);
-    });
-});
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
+import { TumAetUiPanelComponent } from './index';
 
 @Component({
+    imports: [TumAetUiPanelComponent],
     template: `
-        <tumaet-ui-panel header="Config" [toggleable]="true" [collapsed]="true">
-            <button type="button" class="projected">Action</button>
+        <tumaet-ui-panel [header]="header()" [toggleable]="toggleable()" [toggleAriaLabel]="label()" [(collapsed)]="collapsed">
+            <span tumAetUiPanelHeader>Due tomorrow</span>
+            <input aria-label="Feedback" />
+            <button type="button" tumAetUiPanelFooter>Save draft</button>
         </tumaet-ui-panel>
     `,
-    imports: [TumAetUiPanelComponent],
 })
-class PanelHostComponent {}
+class PanelHost {
+    readonly header = signal('Review');
+    readonly label = signal<string | undefined>(undefined);
+    readonly toggleable = signal(true);
+    readonly collapsed = signal(false);
+}
 
-@Component({
-    template: `<tumaet-ui-panel [toggleable]="true" toggleAriaLabel="Quiz exercises">
-        <span tumAetUiPanelHeader class="projected-header">Quiz exercises (2)</span>
-        <pre>body</pre>
-    </tumaet-ui-panel>`,
-    imports: [TumAetUiPanelComponent],
-})
-class PanelHeaderSlotHostComponent {}
-
-describe('TumAetUiPanelComponent (projection)', () => {
-    it('keeps projected content under the inert collapsed region', async () => {
-        await TestBed.configureTestingModule({
-            imports: [PanelHostComponent, FontAwesomeTestingModule],
-        }).compileComponents();
-        const fixture = TestBed.createComponent(PanelHostComponent);
+describe('TumAetUiPanelComponent', () => {
+    function render() {
+        const fixture = TestBed.createComponent(PanelHost);
         fixture.detectChanges();
-        const projected = fixture.debugElement.query(By.css('.tumaet-ui-panel-content .projected'));
-        expect(projected).not.toBeNull();
-        expect(projected.nativeElement.textContent.trim()).toBe('Action');
-        const content = fixture.debugElement.query(By.css('.tumaet-ui-panel-content-container')).nativeElement as HTMLElement;
-        expect(content.contains(projected.nativeElement)).toBe(true);
-        expect(content.hasAttribute('inert')).toBe(true);
+        const root = fixture.nativeElement as HTMLElement;
+        const toggle = root.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
+        const panel = root.querySelector<HTMLElement>('#' + toggle.getAttribute('aria-controls'))!;
+        return { fixture, host: fixture.componentInstance, root, toggle, panel };
+    }
+
+    it('references the same visible title from the trigger and controlled region', () => {
+        const { root, toggle, panel } = render();
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        expect(panel.getAttribute('role')).toBe('region');
+        const title = root.querySelector('#' + panel.getAttribute('aria-labelledby'))!;
+        expect(title.textContent).toContain('Review');
+        expect(title.textContent).toContain('Due tomorrow');
+        expect(toggle.getAttribute('aria-labelledby')).toBe(title.id);
+        expect(toggle.hasAttribute('aria-label')).toBe(false);
     });
 
-    it('projects [tumAetUiPanelHeader] markup into the header and keeps the toggle labelled', async () => {
-        await TestBed.configureTestingModule({
-            imports: [PanelHeaderSlotHostComponent, FontAwesomeTestingModule],
-        }).compileComponents();
-        const fixture = TestBed.createComponent(PanelHeaderSlotHostComponent);
-        fixture.detectChanges();
-        const projected = fixture.debugElement.query(By.css('.tumaet-ui-panel-title .projected-header'));
-        expect(projected).not.toBeNull();
-        expect(projected.nativeElement.textContent.trim()).toBe('Quiz exercises (2)');
-        expect(fixture.debugElement.query(By.css('.tumaet-ui-panel-toggler')).nativeElement.getAttribute('aria-label')).toBe('Quiz exercises');
+    it('uses the supplied name for a projected header and omits the unnamed region', async () => {
+        const { fixture, host, toggle, panel } = render();
+        host.header.set('');
+        host.label.set('Review feedback');
+        await fixture.whenStable();
+        expect(toggle.getAttribute('aria-label')).toBe('Review feedback');
+        expect(toggle.hasAttribute('aria-labelledby')).toBe(false);
+        expect(panel.hasAttribute('role')).toBe(false);
+    });
+
+    it('updates both translated fallback names when the catalog changes independently of the disclosure state', async () => {
+        const translationChanges = signal(0);
+        let catalog: Record<string, string> = { 'tumAetUi.panel.collapse': 'Collapse', 'tumAetUi.panel.expand': 'Expand' };
+        TestBed.configureTestingModule({
+            providers: [{ provide: TUM_AET_UI_TRANSLATOR, useValue: { translationChanges, translate: (key: string) => catalog[key] } }],
+        });
+        const { fixture, host, toggle } = render();
+        host.header.set(' ');
+        await fixture.whenStable();
+        expect(toggle.getAttribute('aria-label')).toBe('Collapse');
+        catalog = { 'tumAetUi.panel.collapse': 'Einklappen', 'tumAetUi.panel.expand': 'Ausklappen' };
+        translationChanges.set(1);
+        await fixture.whenStable();
+        expect(toggle.getAttribute('aria-label')).toBe('Einklappen');
+        toggle.click();
+        await fixture.whenStable();
+        expect(toggle.getAttribute('aria-label')).toBe('Ausklappen');
+        catalog = { 'tumAetUi.panel.expand': 'Expand' };
+        translationChanges.set(2);
+        await fixture.whenStable();
+        expect(toggle.getAttribute('aria-label')).toBe('Expand');
+    });
+
+    it('reflects both directions of collapsed and retains the draft and footer while inert', async () => {
+        const { fixture, host, toggle, panel } = render();
+        const input = panel.querySelector('input')!;
+        input.value = 'Add a counterexample';
+        toggle.click();
+        await fixture.whenStable();
+        expect(host.collapsed()).toBe(true);
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(panel.hasAttribute('inert')).toBe(true);
+        expect(panel.querySelector('button')?.textContent).toBe('Save draft');
+        host.collapsed.set(false);
+        await fixture.whenStable();
+        expect(panel.hasAttribute('inert')).toBe(false);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        expect(panel.querySelector('input')).toBe(input);
+        expect(input.value).toBe('Add a counterexample');
+    });
+
+    it('keeps content visible while toggling is unavailable without overwriting the model', async () => {
+        const { fixture, root, host, panel } = render();
+        host.collapsed.set(true);
+        host.toggleable.set(false);
+        await fixture.whenStable();
+        expect(root.querySelector('button[aria-expanded]')).toBeNull();
+        expect(panel.hidden).toBe(false);
+        expect(panel.hasAttribute('inert')).toBe(false);
+        expect(host.collapsed()).toBe(true);
+        host.toggleable.set(true);
+        await fixture.whenStable();
+        expect(root.querySelector('button[aria-expanded]')?.getAttribute('aria-expanded')).toBe('false');
     });
 });

@@ -1,0 +1,99 @@
+:where([data-tumaet]) [data-slot='tabs'] {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    color: var(--tumaet-ui-text-color);
+}
+
+:where([data-tumaet]) [data-slot='tabs'][data-orientation='vertical'] {
+    flex-direction: row;
+}
+
+:where([data-tumaet]) [data-slot='tabs-list'] {
+    position: relative;
+    display: flex;
+    flex: none;
+    gap: var(--tumaet-ui-spacing);
+    overflow: auto;
+    border-block-end: 1px solid var(--tumaet-ui-border-color);
+}
+
+:where([data-tumaet]) [data-slot='tabs-list'][data-orientation='vertical'] {
+    flex-direction: column;
+    max-inline-size: 50%;
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--tumaet-ui-border-color);
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab'] {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: calc(2 * var(--tumaet-ui-spacing));
+    padding: calc(3 * var(--tumaet-ui-spacing)) calc(4 * var(--tumaet-ui-spacing));
+    border: 0;
+    border-block-end: 3px solid transparent;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab'][data-orientation='vertical'] {
+    border-block-end: 0;
+    border-inline-end: 3px solid transparent;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab']:hover:not([data-disabled]) {
+    background: var(--tumaet-ui-hover-background);
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab'][data-selected] {
+    color: var(--tumaet-ui-accent-color);
+    border-color: currentcolor;
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab'][data-disabled] {
+    cursor: default;
+    color: var(--tumaet-ui-disabled-color);
+    font-weight: 400;
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab']:focus-visible,
+:where([data-tumaet]) [data-slot='tabs-panel']:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: -2px;
+}
+
+:where([data-tumaet]) [data-slot='tabs-panel']:not([hidden]) {
+    min-inline-size: 0;
+    padding: calc(4 * var(--tumaet-ui-spacing));
+}
+
+/* The optional SDK indicator measures the tab in physical coordinates. */
+:where([data-tumaet]) [data-slot='tabs-indicator'][data-visible] {
+    position: absolute;
+    top: var(--active-tab-top, 0);
+    left: var(--active-tab-left, 0);
+    width: var(--active-tab-width, 0);
+    height: var(--active-tab-height, 0);
+    background: var(--tumaet-ui-accent-color);
+    opacity: 0.08;
+    pointer-events: none;
+}
+
+@media (forced-colors: active) {
+    :where([data-tumaet]) [data-slot='tabs-tab'][data-disabled] {
+        color: GrayText;
+    }
+
+    :where([data-tumaet]) [data-slot='tabs-tab']:not([data-selected]) {
+        border-color: Canvas;
+    }
+}

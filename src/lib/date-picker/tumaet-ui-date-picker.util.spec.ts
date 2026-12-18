@@ -1,5 +1,5 @@
 import dayjs from 'dayjs/esm';
-import { buildMonthMatrix, combineDateAndTime, formatDisplay, matchesDisplayFormat, normalizeDisplayText, parseDisplay, valuesEqual } from './tumaet-ui-date-picker.util';
+import { combineDateAndTime, formatDisplay, matchesDisplayFormat, normalizeDisplayText, parseDisplay, valuesEqual } from './tumaet-ui-date-picker.util';
 
 describe('tumaet-ui-date-picker util', () => {
     it('round-trips a valid date+time', () => {
@@ -41,21 +41,6 @@ describe('tumaet-ui-date-picker util', () => {
         expect(parseDisplay('13.06.202 6 08:30')).toBeUndefined();
         expect(matchesDisplayFormat(normalizeDisplayText('13.06.2026 0 8:30'), false)).toBe(false);
         expect(matchesDisplayFormat(normalizeDisplayText('13.06.2026 08:30'), false, true)).toBe(false);
-    });
-
-    it('builds a 6x7 Monday-first month matrix including the boundaries', () => {
-        const weeks = buildMonthMatrix(dayjs('2026-06-15'));
-        expect(weeks).toHaveLength(6);
-        expect(weeks.every((week) => week.length === 7)).toBe(true);
-        expect(weeks[0][0].day()).toBe(1);
-        const flat = weeks.flat();
-        expect(flat.some((day) => day.month() === 5 && day.date() === 1)).toBe(true);
-        expect(flat.some((day) => day.month() === 5 && day.date() === 30)).toBe(true);
-    });
-
-    it('includes Feb 29 in a leap-year grid', () => {
-        const flat = buildMonthMatrix(dayjs('2024-02-10')).flat();
-        expect(flat.some((day) => day.month() === 1 && day.date() === 29)).toBe(true);
     });
 
     it('combines a day with a time at minute precision', () => {

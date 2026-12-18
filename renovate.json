@@ -28,19 +28,17 @@
             "enabled": false
         },
         {
-            "description": "Changing the Angular build floor requires matching peer minimums and a release decision. Keep Aria and CDK aligned.",
+            "description": "Upgrade the SDK directives and behavior core together. Match the exact peers in the same change.",
+            "matchManagers": ["npm"],
+            "matchPackageNames": ["@ui-sdk/angular", "@ui-sdk/core"],
+            "groupName": "UI SDK",
+            "dependencyDashboardApproval": true
+        },
+        {
+            "description": "Changing the Angular build floor requires matching peer minimums and a release decision.",
             "matchManagers": ["npm"],
             "matchDepTypes": ["devDependencies"],
-            "matchPackageNames": [
-                "@angular/aria",
-                "@angular/cdk",
-                "@angular/common",
-                "@angular/compiler",
-                "@angular/compiler-cli",
-                "@angular/core",
-                "@angular/forms",
-                "@angular/platform-browser"
-            ],
+            "matchPackageNames": ["@angular/cdk", "@angular/common", "@angular/compiler", "@angular/compiler-cli", "@angular/core", "@angular/forms", "@angular/platform-browser"],
             "groupName": "Angular",
             "groupSlug": "angular",
             "dependencyDashboardApproval": true,

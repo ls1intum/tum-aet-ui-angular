@@ -1,0 +1,78 @@
+:where([data-tumaet]) [data-slot='resizable'] {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 0;
+    block-size: 100%;
+    overflow: hidden;
+    color: var(--tumaet-ui-text-color);
+    background: var(--tumaet-ui-content-background);
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-md);
+    font-family: var(--tumaet-ui-font-family);
+    line-height: var(--tumaet-ui-line-height-base);
+}
+
+:where([data-tumaet]) [data-slot='resizable-panel'] {
+    overflow: auto;
+}
+
+:where([data-tumaet]) [data-slot='resizable-panel'][inert] {
+    overflow: hidden;
+}
+
+:where([data-tumaet]) [data-slot='resizable-panel'] > [data-slot='resizable'] {
+    border: 0;
+    border-radius: 0;
+}
+
+:where([data-tumaet]) [data-slot='resizable-handle'] {
+    display: grid;
+    place-items: center;
+    inline-size: var(--tumaet-ui-splitter-divider-size);
+    cursor: ew-resize;
+    background: var(--tumaet-ui-border-color);
+    color: var(--tumaet-ui-muted-color);
+}
+
+:where([data-tumaet]) [data-slot='resizable-handle']::after {
+    content: '';
+    inline-size: 2px;
+    block-size: calc(6 * var(--tumaet-ui-spacing));
+    border-radius: var(--tumaet-ui-radius-sm);
+    background: currentcolor;
+}
+
+:where([data-tumaet]) [data-slot='resizable-handle'][aria-orientation='horizontal'] {
+    inline-size: auto;
+    block-size: var(--tumaet-ui-splitter-divider-size);
+    cursor: ns-resize;
+}
+
+:where([data-tumaet]) [data-slot='resizable-handle'][aria-orientation='horizontal']::after {
+    inline-size: calc(6 * var(--tumaet-ui-spacing));
+    block-size: 2px;
+}
+
+:where([data-tumaet]) [data-slot='resizable-handle']:is([data-hovering], [data-dragging], :focus-visible) {
+    color: var(--tumaet-ui-primary-contrast-color);
+    background: var(--tumaet-ui-primary-color);
+}
+
+:where([data-tumaet]) [data-slot='resizable-handle']:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: 1px;
+}
+
+:where([data-tumaet]) [data-slot='resizable-handle'][data-disabled] {
+    cursor: default;
+}
+
+:where([data-tumaet]) [data-slot='resizable-handle'][data-disabled]::after {
+    content: none;
+}
+
+@media (forced-colors: active) {
+    :where([data-tumaet]) [data-slot='resizable-handle']::after {
+        background: ButtonText;
+    }
+}

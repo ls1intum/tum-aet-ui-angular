@@ -1,77 +1,104 @@
 @layer tumaet-ui {
     :host {
         display: inline-flex;
-        vertical-align: bottom;
-        user-select: none;
-        border-radius: var(--tumaet-ui-radius-md);
-        outline-color: transparent;
+        max-inline-size: 100%;
+        vertical-align: middle;
     }
 
-    .tumaet-ui-select-button-option {
+    :host([data-size='small']) {
+        font-size: var(--tumaet-ui-font-size-sm);
+    }
+
+    :host([data-size='large']) {
+        font-size: var(--tumaet-ui-font-size-lg);
+    }
+
+    [data-slot='segmented-control'],
+    [data-slot='toggle-group'] {
         position: relative;
-        appearance: none;
+        isolation: isolate;
+        display: inline-flex;
+        min-inline-size: 0;
+        gap: var(--tumaet-ui-spacing);
+        padding: var(--tumaet-ui-spacing);
+        border-radius: var(--tumaet-ui-radius-md);
+        background: var(--tumaet-ui-hover-background);
+        box-shadow: inset 0 0 0 1px var(--tumaet-ui-border-color);
+    }
+
+    button {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: calc(var(--tumaet-ui-spacing) * 2);
-        padding: calc(var(--tumaet-ui-spacing) * 2) calc(var(--tumaet-ui-spacing) * 4);
+        padding: calc(var(--tumaet-ui-spacing) * 1.5) calc(var(--tumaet-ui-spacing) * 3);
+        border: 0;
+        border-radius: var(--tumaet-ui-radius-sm);
+        background: transparent;
+        color: var(--tumaet-ui-text-color);
         font-weight: 500;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
         cursor: pointer;
-        border-block-width: 1px;
-        border-inline-start-width: 0;
-        border-inline-end-width: 1px;
-        border-style: solid;
-        border-radius: 0;
-        transition:
-            background-color 0.2s,
-            color 0.2s,
-            border-color 0.2s,
-            box-shadow 0.2s,
-            outline-color 0.2s;
-        outline-color: transparent;
     }
 
-    .tumaet-ui-select-button-option:first-child {
-        border-inline-start-width: 1px;
-        border-start-start-radius: var(--tumaet-ui-radius-md);
-        border-end-start-radius: var(--tumaet-ui-radius-md);
-    }
-
-    .tumaet-ui-select-button-option:last-child {
-        border-start-end-radius: var(--tumaet-ui-radius-md);
-        border-end-end-radius: var(--tumaet-ui-radius-md);
-    }
-
-    .tumaet-ui-select-button-option:disabled {
+    button[data-disabled] {
         cursor: default;
+        opacity: 0.6;
     }
 
-    .tumaet-ui-select-button-option:focus-visible {
-        position: relative;
-        z-index: 1;
+    button:hover:not([data-disabled], [data-pressed], [data-checked]) {
+        background: var(--tumaet-ui-highlight-focus-background);
+    }
+
+    button:focus-visible {
         outline: 2px solid var(--tumaet-ui-focus-color);
-        outline-offset: 2px;
+        outline-offset: 1px;
     }
 
-    .tumaet-ui-select-button-option::after {
-        content: '';
+    button:is([data-pressed], [data-checked]) {
+        color: var(--tumaet-ui-accent-color);
+    }
+
+    button[data-pressed],
+    [data-slot='segmented-control-indicator'],
+    :where([data-slot='segmented-control']:not(:has([data-visible]))) button[data-checked] {
+        background: var(--tumaet-ui-control-background);
+        border-radius: var(--tumaet-ui-radius-sm);
+        box-shadow:
+            inset 0 0 0 1px var(--tumaet-ui-primary-color),
+            var(--tumaet-ui-shadow-xs);
+    }
+
+    [data-slot='segmented-control-indicator'] {
         position: absolute;
-        inset: 0;
-        background-color: transparent;
+        z-index: -1;
         pointer-events: none;
-        transition: background-color 0.15s ease;
+        top: var(--segmented-control-indicator-top, 0);
+        left: var(--segmented-control-indicator-left, 0);
+        width: var(--segmented-control-indicator-width, 0);
+        height: var(--segmented-control-indicator-height, 0);
     }
 
-    .tumaet-ui-select-button-option:not(:disabled):hover::after {
-        background-color: color-mix(in srgb, var(--tumaet-ui-text-color) 5%, transparent);
+    [data-slot='segmented-control-indicator']:not([data-visible]) {
+        visibility: hidden;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        [data-slot='segmented-control-indicator']:not([data-activation-direction='none']) {
+            transition-property: left, top, width, height;
+            transition-duration: 0.2s;
+        }
     }
 
     @media (forced-colors: active) {
-        .tumaet-ui-select-button-option[aria-pressed='true'] {
+        [data-slot='segmented-control-indicator'] {
+            display: none;
+        }
+
+        button:is([data-pressed], [data-checked]) {
+            forced-color-adjust: none;
             color: HighlightText;
             background: Highlight;
-            border-color: Highlight;
         }
     }
 }

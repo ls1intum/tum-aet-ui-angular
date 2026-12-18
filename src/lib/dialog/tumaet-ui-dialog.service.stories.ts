@@ -111,7 +111,8 @@ export class ExampleComponent {
         const opener = canvas.getByRole('button', { name: 'Open dialog' });
         await userEvent.click(opener);
         const dialog = await screen.findByRole('dialog', { name: 'Confirm selection' });
-        await expect(within(dialog).getByText('Use this selection for the next step?')).toBeVisible();
+        await waitFor(() => expect(within(dialog).getByText('Use this selection for the next step?')).toBeVisible());
+        await expect(dialog).toHaveFocus();
         await userEvent.click(within(dialog).getByRole('button', { name: /^Confirm$/ }));
         await expect(canvas.getByRole('status')).toHaveTextContent('Confirmed');
         await waitFor(() => expect(opener).toHaveFocus());

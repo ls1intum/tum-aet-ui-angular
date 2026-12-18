@@ -1,406 +1,404 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { vi } from 'vitest';
 import { TumAetUiAutoCompleteComponent } from './tumaet-ui-autocomplete.component';
 
-describe('TumAetUiAutoCompleteComponent (multiple mode)', () => {
-    let component: TumAetUiAutoCompleteComponent;
-    let fixture: ComponentFixture<TumAetUiAutoCompleteComponent>;
+interface Person {
+    login: string;
+    name: string;
+    unavailable?: boolean;
+}
 
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [TumAetUiAutoCompleteComponent, FontAwesomeTestingModule] }).compileComponents();
-        fixture = TestBed.createComponent(TumAetUiAutoCompleteComponent);
-        component = fixture.componentInstance;
-        fixture.componentRef.setInput('multiple', true);
-        fixture.componentRef.setInput('debounceMs', 0);
-        fixture.detectChanges();
+const ada: Person = { login: 'al', name: 'Ada Lovelace' };
+const grace: Person = { login: 'gh', name: 'Grace Hopper' };
+
+@Component({
+    imports: [TumAetUiAutoCompleteComponent, ReactiveFormsModule],
+    template: `
+        <form (keydown.escape)="escapes()">
+            <label for="reviewer">Reviewer</label>
+            <tumaet-ui-autocomplete
+                inputId="reviewer"
+                name="reviewer"
+                optionLabel="name"
+                optionDisabled="unavailable"
+                [formControl]="control"
+                [itemToValue]="key"
+                [suggestions]="people()"
+                [multiple]="multiple()"
+                [completeOnFocus]="completeOnFocus()"
+                [minLength]="minLength()"
+                [footerMessage]="footer()"
+                (searchRequested)="search($event.query)"
+                (optionSelected)="selected($event.value)"
+                (optionRemoved)="removed($event.value)"
+            />
+        </form>
+    `,
+})
+class Host {
+    control = new FormControl<Person | string | Person[] | undefined>(undefined);
+    readonly people = signal<Person[]>([ada, grace]);
+    readonly multiple = signal(false);
+    readonly completeOnFocus = signal(true);
+    readonly minLength = signal(1);
+    readonly footer = signal<string | undefined>(undefined);
+    readonly key = (person: Person) => person.login;
+    readonly escapes = vi.fn();
+    readonly search = vi.fn();
+    readonly selected = vi.fn<(person: Person) => void>();
+    readonly removed = vi.fn<(person: Person) => void>();
+}
+
+describe('Autocomplete', () => {
+    let fixture: ComponentFixture<Host>;
+    let host: Host;
+    let field: HTMLInputElement;
+    let form: HTMLFormElement;
+
+    beforeEach(() => {
+        fixture = TestBed.createComponent(Host);
+        host = fixture.componentInstance;
     });
 
     afterEach(() => {
         fixture.destroy();
         vi.useRealTimers();
-        vi.restoreAllMocks();
     });
 
-    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    async function render(): Promise<void> {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        form = fixture.nativeElement.querySelector('form');
+        field = form.querySelector<HTMLInputElement>('[role="combobox"]')!;
+        expect(form.querySelector('label')!.control).toBe(field);
+    }
 
-    function input(): HTMLInputElement {
-        return fixture.debugElement.query(By.css('input[role="combobox"]')).nativeElement;
+    async function settle(): Promise<void> {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await vi.waitFor(() => expect(field.getAttribute('aria-expanded')).toBe('false'));
+        await vi.waitFor(() => expect(document.querySelector('[role="listbox"]')).toBeNull());
     }
-    function typeQuery(text: string): void {
-        const el = input();
-        el.value = text;
-        el.dispatchEvent(new Event('input', { bubbles: true }));
+
+    function type(value: string, isComposing = false): void {
+        field.value = value;
+        field.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing }));
+        fixture.detectChanges();
     }
-    function listbox(): HTMLElement | null {
-        return document.querySelector('[role="listbox"]');
+
+    function key(key: string, target: Element = field): void {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        fixture.detectChanges();
     }
+
     function options(): HTMLElement[] {
         return Array.from(document.querySelectorAll('[role="option"]'));
     }
-    function chips(): HTMLElement[] {
-        return Array.from(fixture.nativeElement.querySelectorAll('tumaet-ui-chip'));
-    }
-    async function search(text: string, suggestions: unknown[]): Promise<void> {
-        input().dispatchEvent(new FocusEvent('focus'));
-        typeQuery(text);
-        await flush();
-        fixture.componentRef.setInput('suggestions', suggestions);
-        fixture.detectChanges();
+
+    function chips(): string[] {
+        return Array.from(document.querySelectorAll('[role="group"]'), (chip) => chip.getAttribute('aria-label')!);
     }
 
-    it('announces disabled suggestions and skips them during keyboard and pointer selection', async () => {
-        fixture.componentRef.setInput('optionLabel', 'label');
-        fixture.componentRef.setInput('optionDisabled', 'disabled');
-        const disabled = { label: 'Assigned student', disabled: true };
-        const enabled = { label: 'Available student', disabled: false };
-        const selected = vi.fn();
-        component.optionSelected.subscribe(selected);
-        await search('student', [disabled, enabled]);
+    it.each([false, true])('cancels the pending search on Escape, then accepts the next edit (multiple=%s)', async (multiple) => {
+        host.multiple.set(multiple);
+        await render();
+        field.focus();
+        await fixture.whenStable();
+        expect(field.getAttribute('aria-expanded')).toBe('true');
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        type('a');
+        key('Escape');
+        await vi.advanceTimersByTimeAsync(400);
+        fixture.detectChanges();
+        expect(host.search.mock.calls).toEqual([['']]);
+        expect(host.escapes).not.toHaveBeenCalled();
+        expect(field.getAttribute('aria-expanded')).toBe('false');
+        expect(document.querySelector('[role="listbox"]')).toBeNull();
+        expect(document.activeElement).toBe(field);
+        expect(field.value).toBe('a');
+
+        key('Escape');
+        expect(host.escapes).toHaveBeenCalledOnce();
+        type('ad');
+        await vi.advanceTimersByTimeAsync(300);
+        fixture.detectChanges();
+        expect(host.search.mock.calls).toEqual([[''], ['ad']]);
+        expect(field.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('cancels the first debounce when Escape arrives before the list opens and lets the parent handle it', async () => {
+        host.completeOnFocus.set(false);
+        await render();
+        field.focus();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        type('a');
+        key('Escape');
+        vi.advanceTimersByTime(400);
+        fixture.detectChanges();
+        expect(host.escapes).toHaveBeenCalledOnce();
+        expect(host.search).not.toHaveBeenCalled();
+        expect(field.value).toBe('a');
+        expect(field.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it.each(['select', 'disable', 'reset', 'blur', 'destroy'])('discards a scheduled search on %s', async (action) => {
+        await render();
+        field.focus();
+        await fixture.whenStable();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        type('a');
+        switch (action) {
+            case 'select':
+                options()[0].click();
+                break;
+            case 'disable':
+                host.control.disable();
+                break;
+            case 'reset':
+                host.control.reset();
+                break;
+            case 'blur':
+                field.blur();
+                break;
+            case 'destroy':
+                fixture.destroy();
+                break;
+        }
+        if (action !== 'destroy') {
+            fixture.detectChanges();
+        }
+        await vi.advanceTimersByTimeAsync(400);
+        expect(host.search.mock.calls).toEqual([['']]);
+    });
+
+    it('coalesces edits, respects the minimum length and accepts server matches outside the label', async () => {
+        host.completeOnFocus.set(false);
+        host.minLength.set(2);
+        await render();
+        field.focus();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        type('g');
+        vi.advanceTimersByTime(400);
+        expect(host.search).not.toHaveBeenCalled();
+        expect(field.getAttribute('aria-expanded')).toBe('false');
+        type('gr');
+        vi.advanceTimersByTime(200);
+        type('gh');
+        vi.advanceTimersByTime(299);
+        expect(host.search).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        host.people.set([grace]);
+        fixture.detectChanges();
+        expect(host.search.mock.calls).toEqual([['gh']]);
+        expect(options().map((option) => option.textContent?.trim())).toEqual([grace.name]);
+        type('');
+        expect(host.control.value).toBeUndefined();
+        expect(field.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('waits for a composition to finish before searching or writing to the form', async () => {
+        host.completeOnFocus.set(false);
+        await render();
+        field.focus();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        type('学', true);
+        vi.advanceTimersByTime(400);
+        expect(host.search).not.toHaveBeenCalled();
+        expect(host.control.pristine).toBe(true);
+        field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+        vi.advanceTimersByTime(300);
+        expect(host.control.value).toBe('学');
+        expect(host.search.mock.calls).toEqual([['学']]);
+    });
+
+    it('keeps free text on blur and reports touched without selecting an item', async () => {
+        await render();
+        field.focus();
+        type('Guest reviewer');
+        expect(host.control.value).toBe('Guest reviewer');
+        expect(host.control.touched).toBe(false);
+        field.blur();
+        await settle();
+        expect(host.control.touched).toBe(true);
+        expect(field.value).toBe('Guest reviewer');
+        expect(new FormData(form).get('reviewer')).toBe('Guest reviewer');
+        expect(host.selected).not.toHaveBeenCalled();
+    });
+
+    it('skips unavailable options and writes the chosen object once, even while a search is pending', async () => {
+        host.people.set([{ ...ada, unavailable: true }, grace]);
+        await render();
+        field.focus();
+        await fixture.whenStable();
+        type('a');
+        const changes = vi.fn();
+        host.control.valueChanges.subscribe(changes);
         expect(options()[0].getAttribute('aria-disabled')).toBe('true');
         options()[0].click();
-        expect(selected).not.toHaveBeenCalled();
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-        expect(selected).toHaveBeenCalledWith(expect.objectContaining({ value: enabled }));
+        expect(changes).not.toHaveBeenCalled();
+        key('ArrowDown');
+        expect(field.getAttribute('aria-activedescendant')).toBe(options()[1].id);
+        key('Enter');
+        await settle();
+        expect(host.selected).toHaveBeenCalledExactlyOnceWith(grace);
+        expect(changes).toHaveBeenCalledExactlyOnceWith(grace);
+        expect(host.control.value).toBe(grace);
+        expect(field.value).toBe(grace.name);
+        expect(new FormData(form).get('reviewer')).toBe(grace.name);
+        expect(document.activeElement).toBe(field);
+        expect(field.hasAttribute('aria-activedescendant')).toBe(false);
+        host.people.set([]);
+        await render();
+        expect(field.value).toBe(grace.name);
     });
 
-    it('clears the form value and closes suggestions without reopening from a pending search', async () => {
-        const changed = vi.fn();
-        component.registerOnChange(changed);
-        await search('student', ['student']);
-        component.clear();
-        fixture.detectChanges();
-        expect(input().value).toBe('');
-        expect(listbox()).toBeNull();
-        expect(changed).toHaveBeenLastCalledWith([]);
-    });
-
-    it('emits the debounced complete query once rapid keystrokes settle', () => {
-        vi.useFakeTimers();
-        fixture.componentRef.setInput('debounceMs', 300);
-        const emitSpy = vi.spyOn(component.searchRequested, 'emit');
-        typeQuery('a');
-        vi.advanceTimersByTime(100);
-        typeQuery('ad');
-        vi.advanceTimersByTime(299);
-        expect(emitSpy).not.toHaveBeenCalled();
-        vi.advanceTimersByTime(1);
-        expect(emitSpy).toHaveBeenCalledTimes(1);
-        expect(emitSpy).toHaveBeenCalledWith(expect.objectContaining({ query: 'ad' }));
-    });
-
-    it('does not emit the complete query below minLength', () => {
-        vi.useFakeTimers();
-        fixture.componentRef.setInput('minLength', 2);
-        fixture.componentRef.setInput('debounceMs', 300);
-        const emitSpy = vi.spyOn(component.searchRequested, 'emit');
-        typeQuery('a');
-        vi.advanceTimersByTime(500);
-        expect(emitSpy).not.toHaveBeenCalled();
-    });
-
-    it('renders the pushed suggestions as a role="listbox" of role="option"s and wires aria-expanded/controls', async () => {
-        await search('a', ['admin', 'artemis']);
-        expect(listbox()).not.toBeNull();
-        expect(listbox()!.getAttribute('role')).toBe('listbox');
-        const opts = options();
-        expect(opts).toHaveLength(2);
-        expect(opts.map((o) => o.getAttribute('role'))).toEqual(['option', 'option']);
-        expect(opts[0].textContent?.trim()).toBe('admin');
-        expect(input().getAttribute('aria-expanded')).toBe('true');
-        expect(input().getAttribute('aria-controls')).toBe(listbox()!.id);
-    });
-
-    it('selecting a suggestion adds a chip, updates the CVA, emits optionSelected, and closes the panel', async () => {
-        const onChangeCallback = vi.fn();
-        component.registerOnChange(onChangeCallback);
-        const selectSpy = vi.spyOn(component.optionSelected, 'emit');
-        await search('ad', ['admin', 'artemis']);
-        options()[0].click();
-        fixture.detectChanges();
-
-        expect(onChangeCallback).toHaveBeenCalledWith(['admin']);
-        expect(selectSpy).toHaveBeenCalledWith(expect.objectContaining({ value: 'admin' }));
-        expect(chips()).toHaveLength(1);
-        expect(chips()[0].textContent?.trim()).toBe('admin');
-        expect(listbox()).toBeNull();
-        expect(input().value).toBe('');
-    });
-
-    it.each([false, true])('keeps suggestions closed after selecting before a pending search completes (multiple=%s)', (multiple) => {
-        vi.useFakeTimers();
-        fixture.componentRef.setInput('multiple', multiple);
-        fixture.componentRef.setInput('completeOnFocus', true);
-        fixture.componentRef.setInput('minLength', 0);
-        fixture.componentRef.setInput('debounceMs', 200);
-        fixture.componentRef.setInput('suggestions', ['5, 5', '5, 1']);
-        fixture.detectChanges();
-        input().focus();
-        fixture.detectChanges();
-        typeQuery('5, 5');
-        fixture.detectChanges();
-
-        const changed = vi.fn();
-        component.registerOnChange(changed);
-        options()[0].click();
-        fixture.detectChanges();
-        expect(listbox()).toBeNull();
-        expect(changed).toHaveBeenLastCalledWith(multiple ? ['5, 5'] : '5, 5');
-
-        vi.advanceTimersByTime(200);
-        fixture.detectChanges();
-        expect(listbox()).toBeNull();
-        expect(input().getAttribute('aria-expanded')).toBe('false');
-    });
-
-    it('does not add a duplicate suggestion', async () => {
-        const onChangeCallback = vi.fn();
-        component.registerOnChange(onChangeCallback);
-        component.writeValue(['admin']);
-        fixture.detectChanges();
-        await search('ad', ['admin']);
-        options()[0].click();
-        fixture.detectChanges();
-        expect(chips()).toHaveLength(1);
-        expect(onChangeCallback).not.toHaveBeenCalled();
-    });
-
-    it('removing a chip emits optionRemoved and updates the CVA value', async () => {
-        const onChangeCallback = vi.fn();
-        component.registerOnChange(onChangeCallback);
-        const unselectSpy = vi.spyOn(component.optionRemoved, 'emit');
-        component.writeValue(['admin', 'artemis']);
-        fixture.detectChanges();
-        const removeButton = chips()[0].querySelector('button') as HTMLButtonElement;
-        removeButton.click();
-        fixture.detectChanges();
-
-        expect(unselectSpy).toHaveBeenCalledWith(expect.objectContaining({ value: 'admin' }));
-        expect(onChangeCallback).toHaveBeenCalledWith(['artemis']);
-        expect(chips()).toHaveLength(1);
-        expect(chips()[0].textContent?.trim()).toBe('artemis');
-    });
-
-    it('Backspace on an empty input removes the last chip', () => {
-        const unselectSpy = vi.spyOn(component.optionRemoved, 'emit');
-        component.writeValue(['admin', 'artemis']);
-        fixture.detectChanges();
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }));
-        fixture.detectChanges();
-        expect(unselectSpy).toHaveBeenCalledWith(expect.objectContaining({ value: 'artemis' }));
-        expect(chips().map((c) => c.textContent?.trim())).toEqual(['admin']);
-    });
-
-    it('keyboard: ArrowDown activates an option (aria-activedescendant) and Enter selects it', async () => {
-        const selectSpy = vi.spyOn(component.optionSelected, 'emit');
-        await search('a', ['admin', 'artemis']);
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-        fixture.detectChanges();
-        expect(input().getAttribute('aria-activedescendant')).toBe(options()[0].id);
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-        fixture.detectChanges();
-        expect(selectSpy).toHaveBeenCalledWith(expect.objectContaining({ value: 'admin' }));
-    });
-
-    it('scrolls the highlighted option into view when moving down and up with the arrow keys', async () => {
-        await search('a', ['admin', 'artemis']);
-        const [first, second] = options();
-        first.scrollIntoView = vi.fn();
-        second.scrollIntoView = vi.fn();
-
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-        expect(second.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' });
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
-        expect(first.scrollIntoView).toHaveBeenCalledTimes(2);
-        expect(first.scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' });
-    });
-
-    it('does not intercept native text-editing or Tab keys', async () => {
-        const selectSpy = vi.spyOn(component.optionSelected, 'emit');
-        await search('a', ['admin', 'artemis']);
-
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
-        fixture.detectChanges();
-        expect(selectSpy).not.toHaveBeenCalled();
-    });
-
-    it('clears aria-activedescendant when Escape closes the suggestions', async () => {
-        await search('a', ['admin', 'artemis']);
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-        fixture.detectChanges();
-        expect(input().getAttribute('aria-activedescendant')).toBe(options()[0].id);
-
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        fixture.detectChanges();
-        expect(listbox()).toBeNull();
-        expect(input().getAttribute('aria-activedescendant')).toBeNull();
-    });
-
-    it('keeps aria-activedescendant valid when asynchronous results shrink', async () => {
-        await search('a', ['admin', 'artemis']);
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-        input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-        fixture.detectChanges();
-
-        fixture.componentRef.setInput('suggestions', ['admin']);
-        fixture.detectChanges();
-        expect(input().getAttribute('aria-activedescendant')).toBe(options()[0].id);
-
-        fixture.componentRef.setInput('suggestions', []);
-        fixture.detectChanges();
-        expect(input().getAttribute('aria-activedescendant')).toBeNull();
-    });
-
-    it('shows the empty message when a search returns no suggestions', async () => {
-        fixture.componentRef.setInput('emptyMessage', 'Nothing found');
-        await search('zzz', []);
-        const emptyOption = options()[0];
-        expect(emptyOption.textContent?.trim()).toBe('Nothing found');
-        expect(emptyOption.getAttribute('aria-disabled')).toBe('true');
-        expect(emptyOption.getAttribute('aria-selected')).toBe('false');
-    });
-
-    it('shows the footer message below the suggestions only when one is set', async () => {
-        await search('ad', ['Ada', 'Adam']);
-        expect(document.querySelector('.tumaet-ui-autocomplete-footer')).toBeNull();
-
-        fixture.componentRef.setInput('footerMessage', 'Showing the first 2 of 5');
-        fixture.detectChanges();
-        const footer = document.querySelector('.tumaet-ui-autocomplete-footer');
-        expect(footer?.textContent?.trim()).toBe('Showing the first 2 of 5');
-        expect(footer?.getAttribute('role')).toBe('status');
-        expect(footer?.closest('[role="listbox"]')).toBeNull();
-        expect(options()).toHaveLength(2);
-    });
-
-    it('reads object option labels via optionLabel', async () => {
-        fixture.componentRef.setInput('optionLabel', 'name');
-        const org = { id: 1, name: 'TUM' };
-        await search('tu', [org]);
-        expect(options()[0].textContent?.trim()).toBe('TUM');
-        const selectSpy = vi.spyOn(component.optionSelected, 'emit');
-        options()[0].click();
-        fixture.detectChanges();
-        expect(selectSpy).toHaveBeenCalledWith(expect.objectContaining({ value: org }));
-        expect(chips()[0].textContent?.trim()).toBe('TUM');
-    });
-
-    it('renders chips for an externally written value (CVA writeValue)', () => {
-        component.writeValue(['admin', 'artemis']);
-        fixture.detectChanges();
-        expect(chips().map((c) => c.textContent?.trim())).toEqual(['admin', 'artemis']);
-    });
-
-    it('does not open the panel when disabled', async () => {
-        fixture.componentRef.setInput('disabled', true);
-        fixture.detectChanges();
-        expect(input().disabled).toBe(true);
-        await search('a', ['admin']);
-        expect(listbox()).toBeNull();
-    });
-
-    it('suppresses the placeholder once a chip is selected', () => {
-        fixture.componentRef.setInput('placeholder', 'Add group');
-        fixture.detectChanges();
-        expect(input().getAttribute('placeholder')).toBe('Add group');
-        component.writeValue(['admin']);
-        fixture.detectChanges();
-        expect(input().getAttribute('placeholder')).toBeNull();
-    });
-});
-
-describe('TumAetUiAutoCompleteComponent with reactive formControl', () => {
-    @Component({
-        imports: [TumAetUiAutoCompleteComponent, ReactiveFormsModule],
-        template: `<tumaet-ui-autocomplete [formControl]="control" [multiple]="true" [suggestions]="suggestions" />`,
-    })
-    class ReactiveHostComponent {
-        readonly suggestions = ['b', 'c'];
-        readonly control = new FormControl<string[]>(['a']);
-    }
-
-    it('reflects the FormControl value as chips and honors control.disable()', async () => {
-        await TestBed.configureTestingModule({ imports: [ReactiveHostComponent, FontAwesomeTestingModule] }).compileComponents();
-        const fixture = TestBed.createComponent(ReactiveHostComponent);
-        fixture.detectChanges();
+    it('reconciles an active option across empty and replacement results and leaves messages outside the list', async () => {
+        await render();
+        field.focus();
         await fixture.whenStable();
-        fixture.detectChanges();
-
-        const chips = () => Array.from(fixture.nativeElement.querySelectorAll('tumaet-ui-chip')) as HTMLElement[];
-        expect(chips().map((c) => c.textContent?.trim())).toEqual(['a']);
-
-        fixture.componentInstance.control.disable();
-        fixture.detectChanges();
-        const inputEl = fixture.debugElement.query(By.css('input[role="combobox"]')).nativeElement as HTMLInputElement;
-        expect(inputEl.disabled).toBe(true);
-        fixture.destroy();
+        key('ArrowDown');
+        key('ArrowDown');
+        expect(field.getAttribute('aria-activedescendant')).toBe(options()[1].id);
+        host.people.set([]);
+        await render();
+        expect(field.hasAttribute('aria-activedescendant')).toBe(false);
+        expect(document.querySelector('[role="status"]')?.textContent?.trim()).toBe('No results found');
+        host.people.set([ada]);
+        host.footer.set('Showing the first match');
+        await render();
+        expect(document.querySelector('[role="listbox"] [role="status"]')).toBeNull();
+        expect(document.body.textContent).toContain('Showing the first match');
+        key('ArrowDown');
+        expect(field.getAttribute('aria-activedescendant')).toBe(options()[0].id);
+        expect(field.getAttribute('aria-controls')).toBe(options()[0].closest('[role="listbox"]')!.id);
+        key('Enter');
+        expect(host.control.value).toBe(ada);
     });
-});
 
-describe('TumAetUiAutoCompleteComponent single mode with standalone ngModel', () => {
-    @Component({
-        imports: [TumAetUiAutoCompleteComponent, FormsModule],
-        template: `<tumaet-ui-autocomplete [(ngModel)]="value" [suggestions]="suggestions" />`,
-    })
-    class SingleStandaloneHostComponent {
-        value: string | undefined = 'initial';
-        readonly suggestions = ['a', 'b'];
-    }
-
-    it('renders without throwing when a standalone ngModel writes before view init, then shows the value', async () => {
-        await TestBed.configureTestingModule({ imports: [SingleStandaloneHostComponent, FontAwesomeTestingModule] }).compileComponents();
-        const fixture = TestBed.createComponent(SingleStandaloneHostComponent);
-        expect(() => fixture.detectChanges()).not.toThrow();
+    it('commits chip removal on leaving the control with updateOn blur', async () => {
+        host.multiple.set(true);
+        host.completeOnFocus.set(false);
+        host.control = new FormControl<Person | string | Person[] | undefined>([ada, grace], { updateOn: 'blur' });
+        await render();
+        const changes = vi.fn();
+        host.control.valueChanges.subscribe(changes);
+        field.focus();
+        key('ArrowLeft');
+        const last = form.querySelector<HTMLElement>('[role="group"][aria-label="Grace Hopper"]')!;
+        expect(document.activeElement).toBe(last);
+        key('Delete', last);
         await fixture.whenStable();
-        fixture.detectChanges();
-        const inputEl = fixture.debugElement.query(By.css('input[role="combobox"]')).nativeElement as HTMLInputElement;
-        expect(inputEl.value).toBe('initial');
-        fixture.destroy();
-    });
-});
-
-describe('TumAetUiAutoCompleteComponent single-mode value + completeOnFocus', () => {
-    let fixture: ComponentFixture<TumAetUiAutoCompleteComponent>;
-    let component: TumAetUiAutoCompleteComponent;
-    let input: HTMLInputElement;
-
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [TumAetUiAutoCompleteComponent, FontAwesomeTestingModule] }).compileComponents();
-        fixture = TestBed.createComponent(TumAetUiAutoCompleteComponent);
-        component = fixture.componentInstance;
-        fixture.componentRef.setInput('debounceMs', 0);
-        fixture.detectChanges();
-        input = fixture.debugElement.query(By.css('input[role="combobox"]')).nativeElement as HTMLInputElement;
+        const remaining = form.querySelector<HTMLElement>('[role="group"][aria-label="Ada Lovelace"]')!;
+        expect(document.activeElement).toBe(remaining);
+        expect(chips()).toEqual([ada.name]);
+        expect(changes).not.toHaveBeenCalled();
+        expect(host.control.touched).toBe(false);
+        remaining.blur();
+        expect(changes).toHaveBeenCalledExactlyOnceWith([ada]);
+        expect(host.control.touched).toBe(true);
     });
 
-    afterEach(() => {
-        fixture.destroy();
-        vi.restoreAllMocks();
+    it('submits chip keys after switching from a single field and only text when switched back', async () => {
+        host.control.setValue(ada);
+        await render();
+        expect(new FormData(form).getAll('reviewer')).toEqual([ada.name]);
+        host.multiple.set(true);
+        await render();
+        host.control.setValue([ada, grace]);
+        await render();
+        expect(chips()).toEqual([ada.name, grace.name]);
+        expect(new FormData(form).getAll('reviewer')).toEqual([ada.login, grace.login]);
+        host.multiple.set(false);
+        await render();
+        host.control.setValue(grace);
+        await render();
+        expect(new FormData(form).getAll('reviewer')).toEqual([grace.name]);
     });
 
-    it('single mode: typing mirrors the text through the CVA, and clearing writes undefined', () => {
-        const onChange = vi.fn();
-        component.registerOnChange(onChange);
-        input.value = 'artemis-build-agent-1';
-        input.dispatchEvent(new Event('input'));
-        expect(onChange).toHaveBeenLastCalledWith('artemis-build-agent-1');
-        input.value = '';
-        input.dispatchEvent(new Event('input'));
-        expect(onChange).toHaveBeenLastCalledWith(undefined);
+    it('submits one key per chip and removes by button or Backspace without committing the search text', async () => {
+        host.multiple.set(true);
+        host.control.setValue([ada]);
+        await render();
+        expect(chips()).toEqual([ada.name]);
+        field.focus();
+        await fixture.whenStable();
+        type('gh');
+        expect(host.control.value).toEqual([ada]);
+        options()[1].click();
+        await settle();
+        expect(host.selected).toHaveBeenCalledExactlyOnceWith(grace);
+        expect(host.control.value).toEqual([ada, grace]);
+        expect(new FormData(form).getAll('reviewer')).toEqual(['al', 'gh']);
+        expect(field.value).toBe('');
+        form.querySelector<HTMLButtonElement>('button[aria-label="Remove Ada Lovelace"]')!.click();
+        await render();
+        expect(host.removed).toHaveBeenCalledExactlyOnceWith(ada);
+        expect(host.control.value).toEqual([grace]);
+        expect(chips()).toEqual([grace.name]);
+        key('Backspace');
+        expect(host.removed.mock.calls).toEqual([[ada], [grace]]);
+        expect(host.control.value).toEqual([]);
+        expect(chips()).toEqual([]);
     });
 
-    it('requests suggestions on focus when completeOnFocus is enabled', () => {
-        fixture.componentRef.setInput('completeOnFocus', true);
-        fixture.detectChanges();
-        const complete = vi.fn();
-        component.searchRequested.subscribe(complete);
-        const focusEvent = new FocusEvent('focus');
-        input.dispatchEvent(focusEvent);
-        expect(complete).toHaveBeenCalledWith({ originalEvent: focusEvent, query: '' });
+    it('prevents duplicate selections across server refreshes without merging equal labels', async () => {
+        host.multiple.set(true);
+        host.control.setValue([ada]);
+        const other = { login: 'another', name: ada.name };
+        host.people.set([{ ...ada }, other]);
+        await render();
+        field.focus();
+        await fixture.whenStable();
+        options()[0].click();
+        expect(host.control.value).toEqual([ada]);
+        expect(host.removed).not.toHaveBeenCalled();
+        options()[1].click();
+        await settle();
+        expect(host.control.value).toEqual([ada, other]);
+        expect(host.selected).toHaveBeenCalledExactlyOnceWith(other);
+    });
+
+    it.each([false, true])('reflects external writes, disabled state and reset without an extra change (multiple=%s)', async (multiple) => {
+        host.multiple.set(multiple);
+        host.control.setValue(multiple ? [ada] : ada);
+        await render();
+        expect(multiple ? chips() : field.value).toEqual(multiple ? [ada.name] : ada.name);
+        field.focus();
+        type('a');
+        host.control.disable();
+        await settle();
+        expect(field.disabled).toBe(true);
+        expect(new FormData(form).has('reviewer')).toBe(false);
+        expect(form.querySelectorAll('button:disabled')).toHaveLength(multiple ? 1 : 0);
+        host.control.enable();
+        const changes = vi.fn();
+        host.control.valueChanges.subscribe(changes);
+        host.control.reset();
+        await render();
+        expect(changes).toHaveBeenCalledExactlyOnceWith(null);
+        expect(field.disabled).toBe(false);
+        expect(field.value).toBe('');
+        expect(chips()).toEqual([]);
+        expect(host.control.pristine).toBe(true);
+    });
+
+    it('supports standalone ngModel writes and a programmatic clear', async () => {
+        @Component({
+            imports: [FormsModule, TumAetUiAutoCompleteComponent],
+            template: `<tumaet-ui-autocomplete #search ariaLabel="Topic" [(ngModel)]="topic" /><button (click)="search.clear()">Clear</button>`,
+        })
+        class ModelHost {
+            topic: string | undefined = 'Compilers';
+        }
+        const modelFixture = TestBed.createComponent(ModelHost);
+        await modelFixture.whenStable();
+        const input = modelFixture.nativeElement.querySelector('[role="combobox"]') as HTMLInputElement;
+        expect(input.value).toBe('Compilers');
+        modelFixture.nativeElement.querySelector('button').click();
+        await modelFixture.whenStable();
+        expect(input.value).toBe('');
+        expect(modelFixture.componentInstance.topic).toBeUndefined();
     });
 });

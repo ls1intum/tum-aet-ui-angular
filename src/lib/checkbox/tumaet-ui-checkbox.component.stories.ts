@@ -97,6 +97,25 @@ export const Checked = meta.story({
     },
 });
 
+/** Use `indeterminate` when only some rows are selected. Clear the mixed state when the user selects or deselects all rows. */
+export const PartialSelection = meta.story({
+    args: { label: 'Select all submissions', indeterminate: true },
+    render: (args) => ({
+        props: { ...args },
+        template: `
+            <label>
+                <tumaet-ui-checkbox
+                    [(checked)]="checked"
+                    [indeterminate]="indeterminate"
+                    [disabled]="disabled"
+                    (changed)="indeterminate = false; changed($event)"
+                />
+                {{ label }}
+            </label>
+        `,
+    }),
+});
+
 /** A disabled checkbox still shows the recorded choice. Clicking its label cannot change it. */
 export const Disabled = meta.story({
     args: {

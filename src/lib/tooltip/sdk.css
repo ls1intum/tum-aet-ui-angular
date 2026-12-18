@@ -1,0 +1,35 @@
+:where([data-tumaet]) [data-slot='tooltip-content'] {
+    max-inline-size: min(20rem, var(--available-width, 100vw));
+    overflow: visible;
+    overflow-wrap: anywhere;
+    margin: 0;
+    padding: calc(1.5 * var(--tumaet-ui-spacing)) calc(2 * var(--tumaet-ui-spacing));
+    border: 0;
+    border-radius: var(--tumaet-ui-radius-md);
+    background: var(--tumaet-ui-tooltip-background);
+    color: var(--tumaet-ui-tooltip-color);
+    box-shadow: var(--tumaet-ui-shadow-md);
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+}
+
+:where([data-tumaet]) [data-slot='tooltip-shortcut'] {
+    margin-inline-start: calc(2 * var(--tumaet-ui-spacing));
+    font-size: var(--tumaet-ui-font-size-xs);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :where([data-tumaet]) [data-slot='tooltip-content']:not([data-instant]) {
+        transition: opacity 100ms ease-out;
+    }
+
+    :where([data-tumaet]) [data-slot='tooltip-content'][data-starting-style]:not([data-instant]) {
+        opacity: 0;
+    }
+}
+
+@media (forced-colors: active) {
+    :where([data-tumaet]) [data-slot='tooltip-content'] {
+        border: 1px solid CanvasText;
+    }
+}

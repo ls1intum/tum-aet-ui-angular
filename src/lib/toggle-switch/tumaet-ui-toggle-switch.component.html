@@ -1,14 +1,14 @@
-<input
-    #nativeInput
-    type="checkbox"
-    role="switch"
+<button
+    type="button"
+    uiSwitch
     class="tumaet-ui-toggle-switch-input"
-    [id]="inputId()"
+    [attr.id]="inputId()"
     [checked]="checked()"
     [disabled]="effectiveDisabled()"
     [attr.aria-label]="effectiveAriaLabel()"
     [attr.aria-labelledby]="effectiveAriaLabelledBy()"
-    (change)="onInputChange($event)"
-    (blur)="onInputBlur()"
-/>
-<span class="tumaet-ui-toggle-switch-handle tumaet:bg-content-background" aria-hidden="true"></span>
+    (checkedChange)="toggle($event)"
+    (blur)="onBlur()"
+>
+    <span uiSwitchThumb class="tumaet-ui-toggle-switch-handle"></span>
+</button>

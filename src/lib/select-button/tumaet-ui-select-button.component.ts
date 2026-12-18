@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, TemplateRef, booleanAttribute, computed, forwardRef, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, TemplateRef, booleanAttribute, computed, forwardRef, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/angular/segmented-control';
+import { Toggle, ToggleGroup } from '@ui-sdk/angular/toggle';
 
 export type TumAetUiSelectButtonOption = unknown;
 
@@ -13,7 +15,7 @@ interface NormalizedOption {
 
     readonly label: string;
 
-    readonly selected: boolean;
+    readonly key: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -25,28 +27,32 @@ function displayLabel(value: unknown): string | undefined {
 }
 
 /**
- * Switch between a few visible options, such as day, week and month, with a row of toggle buttons.
- * Only one can be selected. By default, pressing the selected button again clears the selection.
+ * Choose a reporting interval or view from a short row of options. Name the group with `aria-labelledby` or `aria-label`.
+ * Bind the selected value with `ngModel` or a reactive form. Use distinct values. Objects are compared by identity.
  *
- * Bind with `ngModel` or a reactive form. To keep one option selected, supply an initial value and set `[allowEmpty]="false"`.
+ * With `[allowEmpty]="false"`, the [SDK segmented control](https://ui-sdk.dev/docs/angular/components/segmented-control)
+ * acts as a radio group. Arrow keys move the selection. Supply an initial value to start with a choice.
  *
- * Name the `group` with `aria-labelledby` or `aria-label` on the host. Each button reports its state through `aria-pressed`.
+ * By default the [SDK toggle group](https://ui-sdk.dev/docs/angular/components/toggle) lets users clear the choice.
+ * Arrow keys move focus. Space or Enter toggles the focused button. Both groups take one Tab stop.
  */
 @Component({
     selector: 'tumaet-ui-select-button',
     templateUrl: './tumaet-ui-select-button.component.html',
     styleUrl: './tumaet-ui-select-button.component.css',
-    imports: [NgTemplateOutlet],
+    imports: [NgTemplateOutlet, SegmentedControl, SegmentedControlIndicator, SegmentedControlItem, Toggle, ToggleGroup],
     host: {
-        role: 'group',
         class: 'tumaet-ui-select-button',
-        '[attr.aria-disabled]': 'effectiveDisabled() || null',
+        '[attr.data-size]': 'size()',
+        '(focusout)': 'onFocusOut($event)',
     },
     providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => TumAetUiSelectButtonComponent), multi: true }],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiSelectButtonComponent implements ControlValueAccessor {
-    /** Options that yield neither a primitive label nor an item template are omitted. */
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+    /** Use distinct, non-null values. Options without a value, or without a label or item template, are omitted. */
     readonly options = input<readonly TumAetUiSelectButtonOption[]>([]);
 
     /** Object property used as the visible option label. */
@@ -58,6 +64,7 @@ export class TumAetUiSelectButtonComponent implements ControlValueAccessor {
 
     /** Allows the selected option to be toggled back to `undefined`. */
     readonly allowEmpty = input(true, { transform: booleanAttribute });
+    /** Prevents changes. Disabled toggle buttons remain reachable with the arrow keys. Disabled radios leave the tab order. */
     readonly disabled = input(false, { transform: booleanAttribute });
 
     /**
@@ -69,18 +76,19 @@ export class TumAetUiSelectButtonComponent implements ControlValueAccessor {
     /** Emits the value the user selects, or `undefined` when the user clears the selection; a value that the form writes emits nothing. */
     readonly changed = output<unknown>();
 
+    protected readonly groupName = signal(this.readGroupName());
+
     private readonly value = signal<unknown>(undefined);
     private readonly cvaDisabled = signal(false);
     protected readonly effectiveDisabled = computed(() => this.disabled() || this.cvaDisabled());
 
-    protected onChange: (value: unknown) => void = () => {};
-    protected onTouched: () => void = () => {};
+    private onChange: (value: unknown) => void = () => {};
+    private onTouched: () => void = () => {};
 
     protected readonly normalizedOptions = computed<NormalizedOption[]>(() => {
         const labelKey = this.optionLabel();
         const valueKey = this.optionValue();
-        const current = this.value();
-        return this.options().flatMap((raw) => {
+        return this.options().flatMap((raw, index) => {
             const record = isRecord(raw) ? raw : undefined;
             if ((labelKey !== undefined || valueKey !== undefined) && !record) {
                 return [];
@@ -88,33 +96,39 @@ export class TumAetUiSelectButtonComponent implements ControlValueAccessor {
             const value = valueKey !== undefined ? record![valueKey] : raw;
             const labelValue = labelKey !== undefined ? record![labelKey] : raw;
             const label = displayLabel(labelValue);
-            return label === undefined && !this.itemTemplate() ? [] : [{ raw, value, label: label ?? '', selected: value === current }];
+            // The SDK expects strings. Key by position so 1, '1' and object references stay distinct in the form.
+            return value == null || (!label?.trim() && !this.itemTemplate()) ? [] : [{ raw, value, label: label ?? '', key: String(index) }];
         });
     });
 
-    protected optionClasses(selected: boolean): string {
-        const sizeClass = this.size() === 'small' ? 'tumaet:text-sm' : this.size() === 'large' ? 'tumaet:text-lg' : 'tumaet:text-base';
-        const state = selected ? 'tumaet:bg-primary tumaet:text-primary-contrast tumaet:border-primary' : 'tumaet:bg-hover-background tumaet:text-text tumaet:border-border';
-        return `tumaet-ui-select-button-option ${sizeClass} ${state} ${this.effectiveDisabled() ? 'tumaet:opacity-60' : ''}`.trim();
+    protected readonly selectedKey = computed(() => this.normalizedOptions().find((option) => option.value === this.value())?.key ?? null);
+    protected readonly pressedKeys = computed(() => {
+        const key = this.selectedKey();
+        return key === null ? [] : [key];
+    });
+
+    // Attribute bindings on the host can change without running change detection in this OnPush view.
+    constructor() {
+        const observer = new MutationObserver(() => this.groupName.set(this.readGroupName()));
+        observer.observe(this.host, { attributeFilter: ['aria-label', 'aria-labelledby'] });
+        inject(DestroyRef).onDestroy(() => observer.disconnect());
     }
 
-    protected select(option: NormalizedOption): void {
-        if (this.effectiveDisabled()) {
-            return;
-        }
-        let next: unknown;
-        if (option.selected) {
-            if (!this.allowEmpty()) {
-                return;
-            }
-            next = undefined;
-        } else {
-            next = option.value;
-        }
+    private readGroupName() {
+        return { label: this.host.getAttribute('aria-label'), labelledBy: this.host.getAttribute('aria-labelledby') };
+    }
+
+    protected select(key: string | null | undefined): void {
+        const next = this.normalizedOptions().find((option) => option.key === key)?.value;
         this.value.set(next);
         this.onChange(next);
-        this.onTouched();
         this.changed.emit(next);
+    }
+
+    protected onFocusOut(event: FocusEvent): void {
+        if (!(event.relatedTarget instanceof Node && this.host.contains(event.relatedTarget))) {
+            this.onTouched();
+        }
     }
 
     writeValue(value: unknown): void {

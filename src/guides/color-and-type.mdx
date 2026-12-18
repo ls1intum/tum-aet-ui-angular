@@ -71,8 +71,8 @@ In your global stylesheet, map the primary button colors to a pair of applicatio
 ```
 
 If buttons lose their spacing after [installation](./?path=/docs/introduction--install), look for a global reset such as `button { padding: 0 }`.
-An unlayered rule overrides the library’s layered styles. Put resets in the `reset` layer and declare this order before the package stylesheet loads.
+For normal declarations, unlayered rules override the library’s layered styles. Put resets in the `reset` layer and declare this order before the package stylesheet loads.
 
 ```css
-@layer reset, tumaet-ui-theme, tumaet-ui-cdk, tumaet-ui, utilities;
+@layer ui-sdk, reset, tumaet-ui-theme, tumaet-ui, utilities;
 ```

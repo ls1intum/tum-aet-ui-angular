@@ -11,8 +11,8 @@ export interface TumAetUiCheckboxChangeEvent {
 /**
  * Let users check an option independently of the others. For mutually exclusive choices, group radio buttons instead.
  *
- * Bind the native `<input type="checkbox">` with `[(checked)]`, `ngModel` or a reactive form. The component renders
- * no label. Point a `<label for>` at `inputId` or set `ariaLabel`.
+ * Bind the native checkbox with `[(checked)]`, `ngModel` or a reactive form. Wrap it in a label,
+ * point a `<label for>` at `inputId`, or set `ariaLabel`. A named checkbox submits "on" when checked.
  */
 @Component({
     selector: 'tumaet-ui-checkbox',
@@ -28,6 +28,7 @@ export class TumAetUiCheckboxComponent implements ControlValueAccessor {
 
     readonly inputId = input<string>();
 
+    /** Native form field name. */
     readonly name = input<string>();
 
     readonly ariaLabel = input<string>();
@@ -39,7 +40,7 @@ export class TumAetUiCheckboxComponent implements ControlValueAccessor {
 
     /**
      * Renders the partial-selection dash instead of the tick, for a select-all control whose rows are only
-     * partly selected. Purely visual: it never changes `checked`, the model, or what `changed` emits.
+     * partly selected. Screen readers announce mixed. The parent owns this state independently of the boolean value.
      */
     readonly indeterminate = input(false, { transform: booleanAttribute });
 
@@ -49,32 +50,19 @@ export class TumAetUiCheckboxComponent implements ControlValueAccessor {
     protected readonly faCheck = faCheck;
     protected readonly faMinus = faMinus;
 
-    protected readonly showDash = computed(() => this.indeterminate());
-    protected readonly showTick = computed(() => this.checked() && !this.indeterminate());
-
     private readonly cvaDisabled = signal(false);
     protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
-
-    protected readonly boxClasses = computed(() => {
-        if (this.isDisabled()) {
-            return 'tumaet:bg-disabled-background tumaet:border-control-border';
-        }
-        if (this.checked() || this.indeterminate()) {
-            return 'tumaet:bg-primary tumaet:border-primary';
-        }
-        return 'tumaet:bg-control-background tumaet:border-control-border';
-    });
-
-    protected readonly iconClasses = computed(() => (this.isDisabled() ? 'tumaet:text-disabled' : 'tumaet:text-primary-contrast'));
 
     private onModelChange: (value: boolean) => void = () => {};
     private onModelTouched: () => void = () => {};
 
     protected onInputChange(event: Event): void {
-        const newChecked = (event.target as HTMLInputElement).checked;
+        const input = event.target as HTMLInputElement;
+        const newChecked = input.checked;
+        // Activation clears the native mixed state even when the parent keeps it set.
+        input.indeterminate = this.indeterminate();
         this.checked.set(newChecked);
         this.onModelChange(newChecked);
-        this.onModelTouched();
         this.changed.emit({ originalEvent: event, checked: newChecked });
     }
 

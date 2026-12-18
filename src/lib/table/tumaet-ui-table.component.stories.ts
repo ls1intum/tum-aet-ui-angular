@@ -1,4 +1,4 @@
-import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
+import { argsToTemplate, componentWrapperDecorator, moduleMetadata } from '@storybook/angular-vite';
 import preview from '../../../.storybook/preview';
 import { computed, signal } from '@angular/core';
 import { expect, fn, waitFor } from 'storybook/test';
@@ -158,10 +158,15 @@ export const RowActions = meta.story({
         }),
     ],
     render: (args) => ({
-        props: { ...args, ...createPage(args.rows ?? [], Number(args.pageSize), args.dataRequest), selected: signal<Participant | undefined>(undefined) },
+        props: {
+            ...args,
+            ...createPage(args.rows ?? [], Number(args.pageSize), args.dataRequest),
+            selected: signal<Participant | undefined>(undefined),
+            byId: (_index: number, row: Participant) => row.id,
+        },
         template: `
             <tumaet-ui-table ${argsToTemplate(args, { exclude: ['rows', 'totalRecords', 'dataRequest', 'rowActions', 'rowHighlighted', 'trackBy'] })}
-                [rows]="pageRows()" [totalRecords]="matches().length" (dataRequest)="request($event)" [rowActions]="actions">
+                [rows]="pageRows()" [totalRecords]="matches().length" (dataRequest)="request($event)" [rowActions]="actions" [trackBy]="byId">
                 <button tumAetUiButton tumAetUiTableToolbar size="small" severity="secondary" variant="outlined" type="button" [disabled]="!selected()" (click)="selected.set(undefined)">Clear selection</button>
                 <ng-template #actions let-participant>
                     <button tumAetUiButton size="small" type="button" (click)="selected.set(participant)" [attr.aria-label]="'Inspect ' + participant.name">Inspect</button>
@@ -170,6 +175,25 @@ export const RowActions = meta.story({
             <p role="status">@if (selected(); as row) { {{ row.name }} · {{ row.score }} points · {{ row.status }} }</p>
         `,
     }),
+});
+
+/** Focus or tap the help icon for the score definition. The separate Score button sorts the column. */
+export const HeaderHelp = meta.story({
+    args: {
+        columns: [columns[0], { ...columns[1], headerTooltip: 'Points earned out of 100' }, columns[2]],
+    },
+    play: async ({ canvas, userEvent }) => {
+        const score = canvas.getByRole('button', { name: 'Score' });
+        const help = canvas.getByRole('button', { name: 'Points earned out of 100' });
+        score.focus();
+        await userEvent.tab();
+        await expect(help).toHaveFocus();
+        await waitFor(() => expect(canvas.getByRole('tooltip', { name: 'Points earned out of 100' })).toBeVisible());
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(canvas.queryByRole('tooltip')).toBeNull());
+        await expect(help).toHaveFocus();
+        await expect(canvas.getByRole('columnheader', { name: /Score/ })).toHaveAttribute('aria-sort', 'none');
+    },
 });
 
 /** Set `initialSortField` and `initialSortDirection` to request names in ascending order on the first load. */
@@ -214,6 +238,23 @@ export const CompactViewport = meta.story({
             value: 'compact',
             isRotated: false,
         },
+    },
+});
+
+/** Give the parent a fixed height and set `fill` to scroll the rows between the header and paginator. */
+export const FixedHeight = meta.story({
+    args: { fill: true },
+    decorators: [componentWrapperDecorator((story) => `<div style="height: 20rem">${story}</div>`)],
+    play: async ({ canvas }) => {
+        const table = canvas.getByRole('table');
+        const scroller = table.parentElement!;
+        const header = canvas.getByRole('columnheader', { name: 'Participant' });
+        const top = header.getBoundingClientRect().top;
+        const first = canvas.getByRole('cell', { name: 'Ada Lovelace' });
+        scroller.scrollTop = scroller.scrollHeight;
+        await expect(first.getBoundingClientRect().top).toBeLessThan(top);
+        await expect(header.getBoundingClientRect().top).toBeCloseTo(top);
+        scroller.scrollTop = 0;
     },
 });
 
