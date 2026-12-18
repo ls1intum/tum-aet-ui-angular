@@ -1,6 +1,6 @@
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postcss from 'postcss';
 
@@ -100,7 +100,7 @@ for (const [index, path] of runtimePaths.entries()) {
     if (path.endsWith('.css')) {
         const styles = source.replace(/\/\*[\s\S]*?\*\//g, '').trim();
         // SDK part styles are imported into the package layer by tailwind.css.
-        if (path.endsWith('/sdk.css')) {
+        if (basename(path) === 'sdk.css') {
             postcss.parse(styles).walkRules((rule) => {
                 let parent = rule.parent;
                 while (parent?.type === 'atrule') parent = parent.parent;
