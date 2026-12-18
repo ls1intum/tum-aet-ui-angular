@@ -3,14 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { TumAetUiTableComponent } from './tumaet-ui-table.component';
-import { ColumnDef } from './tumaet-ui-table.types';
+import { TumAetUiTableColumn } from './tumaet-ui-table.types';
 
 interface Row {
     name: string;
     count: number;
 }
 
-const COLUMNS: ColumnDef<Row>[] = [
+const COLUMNS: TumAetUiTableColumn<Row>[] = [
     { field: 'name', headerKey: 'test.name', sort: true, width: '200px' },
     { field: 'count', header: 'Count', sort: false },
 ];
@@ -77,7 +77,7 @@ describe('TumAetUiTableComponent', () => {
             { name: 'Alpha', 'stats.count': 3, stats: { count: 99 } },
             { name: 'Beta', stats: { count: 7 } },
         ];
-        const columns: ColumnDef<(typeof rows)[number]>[] = [
+        const columns: TumAetUiTableColumn<(typeof rows)[number]>[] = [
             { field: 'name', header: 'Name', width: '200px' },
             { field: 'stats.count', header: 'Count' },
         ];
@@ -91,7 +91,7 @@ describe('TumAetUiTableComponent', () => {
     });
 
     it('uses the accessor for display and the exact field for initial and toggled sorting', async () => {
-        const columns: ColumnDef<Row>[] = [
+        const columns: TumAetUiTableColumn<Row>[] = [
             { header: 'Label', accessor: (row) => row.name.toUpperCase() },
             { field: 'stats.count', header: 'Count', accessor: (row) => row.count, sort: true },
             { field: 'name', header: 'Alias', accessor: () => undefined },

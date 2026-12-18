@@ -7,7 +7,7 @@ import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 export type TumAetUiDialogSize = 'small' | 'medium' | 'large' | 'full';
 
 /**
- * Focus attention on a task in a modal dialog. Import `AetDialog` to compose the
+ * Focus attention on a task in a modal dialog. Import `TumAetUiDialogParts` to compose the
  * [SDK Dialog parts](https://ui-sdk.dev/docs/angular/components/dialog) directly.
  *
  * Use `tumaet-ui-dialog` for a controlled shell with `[(visible)]`, a header, a scrolling body and

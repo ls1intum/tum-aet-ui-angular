@@ -20,7 +20,7 @@ import {
 } from '@angular/core';
 import { TumAetUiIconComponent, helpIcon, searchIcon, sortDownIcon, sortIcon, sortUpIcon } from '../internal/icon';
 import { TumAetUiPaginatorComponent } from '../paginator/tumaet-ui-paginator.component';
-import { CellRendererParams, ColumnDef, TumAetUiSortDirection, TumAetUiSortState, TumAetUiTableQueryEvent } from './tumaet-ui-table.types';
+import { TumAetUiSortDirection, TumAetUiSortState, TumAetUiTableCellContext, TumAetUiTableColumn, TumAetUiTableQueryEvent } from './tumaet-ui-table.types';
 import { preserveFocusOnMove } from '../internal/preserve-focus-on-move';
 import { TumAetUiTableLayoutComponent } from '../table-layout/tumaet-ui-table-layout.component';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
@@ -28,7 +28,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/angular/tooltip
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-const HIDE_BELOW_CLASSES: Record<NonNullable<ColumnDef<unknown>['hideBelow']>, string> = {
+const HIDE_BELOW_CLASSES: Record<NonNullable<TumAetUiTableColumn<unknown>['hideBelow']>, string> = {
     sm: 'tumaet:hidden tumaet:sm:table-cell',
     md: 'tumaet:hidden tumaet:md:table-cell',
     lg: 'tumaet:hidden tumaet:lg:table-cell',
@@ -62,7 +62,7 @@ const HIDE_BELOW_CLASSES: Record<NonNullable<ColumnDef<unknown>['hideBelow']>, s
 export class TumAetUiTableComponent<T> {
     private readonly destroyRef = inject(DestroyRef);
     /** Columns in display order. Use a literal row key in `field` or supply an `accessor` for the cell value. */
-    readonly columns = input.required<ColumnDef<T>[]>();
+    readonly columns = input.required<TumAetUiTableColumn<T>[]>();
     /** Rows for the current page. Sorting and filtering are not applied locally. */
     readonly rows = input.required<T[]>();
     /** Number of records matching the query on the server. When it shrinks below the current page, the table requests the last page. */
@@ -160,31 +160,31 @@ export class TumAetUiTableComponent<T> {
         this.emitDataRequest();
     }
 
-    protected columnName(col: ColumnDef<T>, index: number): string {
+    protected columnName(col: TumAetUiTableColumn<T>, index: number): string {
         return col.field ?? col.headerKey ?? col.header ?? `col-${index}`;
     }
 
-    protected resolveValue(row: T, col: ColumnDef<T>): unknown {
+    protected resolveValue(row: T, col: TumAetUiTableColumn<T>): unknown {
         if (col.accessor) {
             return col.accessor(row);
         }
         return col.field === undefined ? undefined : row[col.field];
     }
 
-    protected cellParams(row: T, col: ColumnDef<T>, rowIndex: number): CellRendererParams<T> {
+    protected cellParams(row: T, col: TumAetUiTableColumn<T>, rowIndex: number): TumAetUiTableCellContext<T> {
         return { data: row, col, value: this.resolveValue(row, col), rowIndex };
     }
 
-    protected columnVisibilityClasses(col: ColumnDef<T>): string {
+    protected columnVisibilityClasses(col: TumAetUiTableColumn<T>): string {
         return col.hideBelow ? HIDE_BELOW_CLASSES[col.hideBelow] : '';
     }
 
     /** Headers are 30px high, so they never wrap: a long heading widens its column instead. */
-    protected headerCellClasses(col: ColumnDef<T>): string {
+    protected headerCellClasses(col: TumAetUiTableColumn<T>): string {
         return `${this.columnVisibilityClasses(col)} tumaet:whitespace-nowrap`.trim();
     }
 
-    protected ariaSortFor(col: ColumnDef<T>): 'ascending' | 'descending' | 'none' | undefined {
+    protected ariaSortFor(col: TumAetUiTableColumn<T>): 'ascending' | 'descending' | 'none' | undefined {
         if (!col.sort || !col.field) {
             return undefined;
         }
@@ -195,7 +195,7 @@ export class TumAetUiTableComponent<T> {
         return sort.direction === 'asc' ? 'ascending' : 'descending';
     }
 
-    protected sortIconFor(col: ColumnDef<T>): string {
+    protected sortIconFor(col: TumAetUiTableColumn<T>): string {
         switch (this.ariaSortFor(col)) {
             case 'ascending':
                 return sortUpIcon;
@@ -206,7 +206,7 @@ export class TumAetUiTableComponent<T> {
         }
     }
 
-    protected onSortClick(col: ColumnDef<T>): void {
+    protected onSortClick(col: TumAetUiTableColumn<T>): void {
         if (!col.sort || !col.field) {
             return;
         }

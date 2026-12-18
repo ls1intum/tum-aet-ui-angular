@@ -1,7 +1,7 @@
 import { Canvas, Meta } from '@storybook/addon-docs/blocks';
 import * as Introduction from '../introduction.stories';
-import * as Tabs from '../lib/tabs/tumaet-ui-tabs.component.stories';
-import * as Menu from '../lib/menu/menu.stories';
+import * as Tabs from '../lib/tabs/tumaet-ui-tabs.parts.stories';
+import * as Menu from '../lib/menu/tumaet-ui-menu.parts.stories';
 
 <Meta of={Introduction} name="Composition" />
 
@@ -11,13 +11,23 @@ Use tabs to switch between sections of a course. Use a menu for actions on the c
 Both examples use [UI SDK directives](https://ui-sdk.dev/docs/angular/parts-and-composition) on ordinary HTML elements.
 The [package stylesheet](./?path=/docs/introduction--install) supplies the AET theme inside `data-tumaet`.
 
+## Read a template
+
+In `<button uiDialogTrigger tumAetUiButton>`, two directives share one button.
+`uiDialogTrigger` opens the dialog. `tumAetUiButton` styles the button.
+Import `TumAetUiDialogParts` and `TumAetUiButtonDirective` to use them together.
+
+Each `Parts` import groups the SDK declarations used in our examples. They keep their original `ui` names.
+For a ready-made dialog, import `TumAetUiDialogComponent` and bind `[(visible)]` on `<tumaet-ui-dialog>`.
+Compare both examples on the [Dialog page](./?path=/docs/overlays-dialog--docs).
+
 ## Keep an edit while switching tabs
 
 Change the course title, open **Exercises**, then return to **Overview**. Your edit stays in the field.
 
 <Canvas of={Tabs.Default} meta={Tabs} sourceState="hidden" />
 
-Import `AetTabs` from `@tumaet/ui-angular/tabs` and add it to the component's `imports`.
+Import `TumAetUiTabsParts` from `@tumaet/ui-angular/tabs` and add it to the component's `imports`.
 It groups the [Tabs directives](https://ui-sdk.dev/docs/angular/components/tabs). You supply the buttons, labels and panel content.
 
 - Use the same string key on a tab and its panel. Keep keys stable when translating labels.
@@ -65,15 +75,15 @@ Leave generated IDs, roles and `data-slot` to the SDK.
 
 ## Migrate a view from 0.4.1
 
-Keep the same package entry points. Replace each group of component imports with one directive list in `imports`.
+Keep the same package entry points. Replace each group of component imports with one `Parts` entry in `imports`.
 Start with the standalone example on the linked page and move your content into its parts.
 
-- [Tabs](./?path=/docs/navigation-tabs--docs) · Use `AetTabs`. Map numeric IDs to stable strings. Test deep links and the selected view after reordering.
-- [Accordion](./?path=/docs/data-display-accordion--docs) · Use `AetAccordion`. Bind the open keys on the group. Use a heading level that fits the surrounding page.
-- [Menu](./?path=/docs/navigation-menu--docs) · Use `AetMenu`. Handle commands with `(action)` and keep navigation on links. Test focus when a command removes the trigger.
-- [Popover](./?path=/docs/overlays-popover--docs) · Use `AetPopover`. Give the popup a title and set `modal` when people must finish the task before leaving.
-- [Tooltip](./?path=/docs/overlays-tooltip--docs) · Use `AetTooltip`. Name the trigger first. Remove hints that repeat its name. Put interactive help in a popover.
-- [Splitter](./?path=/docs/layout-splitter--docs) · Use `AetSplitter`. Label each handle and choose a new storage key. The SDK saves a layout keyed by panel ID.
+- [Tabs](./?path=/docs/navigation-tabs--docs) · Use `TumAetUiTabsParts`. Map numeric IDs to stable strings. Test deep links and the selected view after reordering.
+- [Accordion](./?path=/docs/data-display-accordion--docs) · Use `TumAetUiAccordionParts`. Bind the open keys on the group. Use a heading level that fits the surrounding page.
+- [Menu](./?path=/docs/navigation-menu--docs) · Use `TumAetUiMenuParts`. Handle commands with `(action)` and keep navigation on links. Test focus when a command removes the trigger.
+- [Popover](./?path=/docs/overlays-popover--docs) · Use `TumAetUiPopoverParts`. Give the popup a title and set `modal` when people must finish the task before leaving.
+- [Tooltip](./?path=/docs/overlays-tooltip--docs) · Use `TumAetUiTooltipParts`. Name the trigger first. Remove hints that repeat its name. Put interactive help in a popover.
+- [Splitter](./?path=/docs/layout-splitter--docs) · Use `TumAetUiSplitterParts`. Label each handle and choose a new storage key. The SDK saves a layout keyed by panel ID.
 
-Keep the Angular [Select](./?path=/docs/forms-select--docs) component for a form control. Choose `AetSelect` when you own the selection and markup.
-Keep the [Dialog service](./?path=/docs/overlays-programmatic-dialog--docs) for dynamic Angular content. Choose `AetDialog` to compose a dialog around its trigger.
+Keep the Angular [Select](./?path=/docs/forms-select--docs) component for a form control. Choose `TumAetUiSelectParts` when you own the selection and markup.
+Keep the [Dialog service](./?path=/docs/overlays-programmatic-dialog--docs) for dynamic Angular content. Choose `TumAetUiDialogParts` to compose a dialog around its trigger.

@@ -1,10 +1,10 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { resizableStorageKey } from '@ui-sdk/angular/resizable';
-import { AetSplitter } from './index';
+import { TumAetUiSplitterParts } from './index';
 
 @Component({
-    imports: [AetSplitter],
+    imports: [TumAetUiSplitterParts],
     template: `
         <div
             uiResizable
@@ -29,7 +29,7 @@ class ReviewHost {
 }
 
 @Component({
-    imports: [AetSplitter],
+    imports: [TumAetUiSplitterParts],
     template: `
         <div uiResizable [(layout)]="sizes" (layoutCommit)="commits.push($event.value)">
             <section uiResizablePanel>Submission</section>
@@ -43,7 +43,7 @@ class ControlledReviewHost {
     readonly commits: number[][] = [];
 }
 
-describe('AetSplitter', () => {
+describe('TumAetUiSplitterParts', () => {
     const key = resizableStorageKey('review-test');
 
     async function render() {

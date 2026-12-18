@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { AetAccordion } from './index';
+import { TumAetUiAccordionParts } from './index';
 
 @Component({
-    imports: [AetAccordion],
+    imports: [TumAetUiAccordionParts],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <div uiAccordion [(value)]="open" [multiple]="multiple()" [disabled]="disabled()" [collapsible]="collapsible()">
@@ -31,7 +31,7 @@ class AccordionHost {
     readonly collapsible = signal(true);
 }
 
-describe('AetAccordion', () => {
+describe('TumAetUiAccordionParts', () => {
     let fixture: ComponentFixture<AccordionHost>;
     let host: AccordionHost;
     let element: HTMLElement;

@@ -4,7 +4,7 @@ import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { formStoryDecorator } from '../../../.storybook/story-decorators';
-import { AetSelect, TumAetUiSelectComponent } from './index';
+import { TumAetUiSelectComponent, TumAetUiSelectParts } from './index';
 
 const languages = [
     { code: 'en', label: 'English' },
@@ -345,17 +345,18 @@ ServerSearch.test('restores the results after a server search', { tags: ['!dev',
 
 /** Compose the SDK parts directly to submit a string code in a native form. The SDK names the trigger from the label. */
 export const NativeParts = meta.story({
+    name: 'SDK parts',
     parameters: {
         controls: { disable: true },
         docs: {
             canvas: { sourceState: 'hidden' },
             source: {
                 code: `import { Component } from '@angular/core';
-import { AetSelect } from '@tumaet/ui-angular/select';
+import { TumAetUiSelectParts } from '@tumaet/ui-angular/select';
 
 @Component({
     selector: 'app-example',
-    imports: [AetSelect],
+    imports: [TumAetUiSelectParts],
     host: { 'data-tumaet': '' },
     template: \`
         <form>
@@ -374,7 +375,7 @@ export class ExampleComponent {}`,
             },
         },
     },
-    decorators: [moduleMetadata({ imports: [...AetSelect] })],
+    decorators: [moduleMetadata({ imports: [...TumAetUiSelectParts] })],
     render: () => ({
         template: `
             <form>

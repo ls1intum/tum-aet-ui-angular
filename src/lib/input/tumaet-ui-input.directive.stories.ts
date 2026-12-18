@@ -104,7 +104,7 @@ Disabled.test('disables the native field', { tags: ['!dev', '!manifest'] }, asyn
     await expect(canvas.getByRole('textbox', { name: 'Course title' })).toBeDisabled();
 });
 
-/** Apply `tumAetUiTextarea` to a native `<textarea>` and set `rows` to give longer descriptions more room. */
+/** Use the same `tumAetUiInput` directive on a native `<textarea>`. Set `rows` to give longer descriptions more room. */
 export const Multiline = meta.story({
     args: {
         label: 'Course description',
@@ -116,7 +116,7 @@ export const Multiline = meta.story({
             <label [for]="fieldId">{{ label }}</label>
             <textarea
                 [tumAetUiInputId]="fieldId"
-                tumAetUiTextarea
+                tumAetUiInput
                 rows="4"
                 [placeholder]="placeholder"
                 [tumAetUiInputSize]="tumAetUiInputSize"

@@ -1,1 +1,1 @@
-export { AetTabs } from './tabs';
+export { TumAetUiTabsParts } from './tumaet-ui-tabs.parts';

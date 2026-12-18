@@ -3,10 +3,10 @@ import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, fireEvent, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { TumAetUiInputDirective } from '../input';
-import { AetTabs } from './index';
+import { TumAetUiTabsParts } from './index';
 
 /**
- * Switch course views while keeping an unfinished edit. Import `AetTabs` for the
+ * Switch course views while keeping an unfinished edit. Import `TumAetUiTabsParts` for the
  * [SDK Tabs directives](https://ui-sdk.dev/docs/angular/components/tabs) and put the group inside a `data-tumaet` ancestor.
  * Name the list and pair each button with its panel using a unique string key. Map numeric IDs to distinct keys in the application.
  *
@@ -17,7 +17,7 @@ import { AetTabs } from './index';
  */
 @Component({
     selector: 'tumaet-ui-course-tabs-demo',
-    imports: [AetTabs, TumAetUiInputDirective],
+    imports: [TumAetUiTabsParts, TumAetUiInputDirective],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { 'data-tumaet': '' },
     template: `
@@ -53,7 +53,7 @@ const meta = preview.meta({
     tags: ['sdk-parts'],
     title: 'Navigation/Tabs',
     component: CourseTabs,
-    decorators: [moduleMetadata({ imports: [...AetTabs, TumAetUiInputDirective] })],
+    decorators: [moduleMetadata({ imports: [...TumAetUiTabsParts, TumAetUiInputDirective] })],
     args: { activation: 'automatic', orientation: 'horizontal' },
     argTypes: {
         activation: { control: 'inline-radio', options: ['automatic', 'manual'] },
@@ -70,11 +70,11 @@ export const Default = meta.story({
             source: {
                 code: `import { Component, signal } from '@angular/core';
 import { TumAetUiInputDirective } from '@tumaet/ui-angular/input';
-import { AetTabs } from '@tumaet/ui-angular/tabs';
+import { TumAetUiTabsParts } from '@tumaet/ui-angular/tabs';
 
 @Component({
     selector: 'app-example',
-    imports: [AetTabs, TumAetUiInputDirective],
+    imports: [TumAetUiTabsParts, TumAetUiInputDirective],
     host: { 'data-tumaet': '' },
     template: \`
         <section uiTabs [(value)]="view">

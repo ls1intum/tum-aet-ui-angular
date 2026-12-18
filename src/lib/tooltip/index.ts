@@ -1,1 +1,1 @@
-export { AetTooltip } from './tooltip';
+export { TumAetUiTooltipParts } from './tumaet-ui-tooltip.parts';

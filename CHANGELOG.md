@@ -7,8 +7,9 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
 ### UI SDK experiment (breaking)
 
 - Replace the component and directive imports for Accordion, Menu, Popover, Splitter, Tabs and Tooltip with
-  `AetAccordion`, `AetMenu`, `AetPopover`, `AetSplitter`, `AetTabs` and `AetTooltip` from the same entry points.
-  Compose the SDK parts on native elements. Use string keys for tabs and a new storage key for splitter layouts.
+  `TumAetUiAccordionParts`, `TumAetUiMenuParts`, `TumAetUiPopoverParts`, `TumAetUiSplitterParts`, `TumAetUiTabsParts` and `TumAetUiTooltipParts` from the same entry points.
+  SDK parts keep their `ui*` selectors. AET directives and slot markers keep `tumAetUi*`.
+  Use string keys for tabs and a new storage key for splitter layouts.
 - Install matching `@ui-sdk/angular` and `@ui-sdk/core` peers. Add `data-tumaet` to a shared ancestor to theme SDK parts.
   The `ui-sdk` structural layer replaces `tumaet-ui-cdk`. Virtual Scroll Table renders a window of fixed-height rows with
   native scrolling. The package no longer requires Angular Aria or Angular CDK.
@@ -17,8 +18,10 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
   confirmation request's `icon`. Applications can continue to use their own icon library.
 - Table reads `field` as a literal property name. Replace Lodash paths with a typed `accessor`, such as
   `row => row.items[0]?.label`. Keep `field` as the sort key on sortable columns.
+- Use `TumAetUiTableColumn`, `TumAetUiTableCellContext` and `TumAetUiTableCellTemplate` for table definitions.
+  The previous names `ColumnDef`, `CellRendererParams` and `CellTemplateRef` remain available as deprecated type aliases.
 - Use Confirm Dialog for urgent decisions. Dialog no longer accepts a custom `role`. Confirmations focus Cancel first.
-  Use `AetDialog` or `AetSelect` for direct composition.
+  Use `TumAetUiDialogParts` or `TumAetUiSelectParts` for direct composition.
 - Provide an `ariaLabel` for Progress Bar. Fixed Select Button choices use radio semantics.
   Multi Select renders its summary in a button. Keep interactive elements outside that summary.
 - Mark a leading Button icon with `tumAetUiIcon` to keep its label visible during loading. Icon-only buttons match

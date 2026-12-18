@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, fireEvent, waitFor } from 'storybook/test';
 import preview from '../../../.storybook/preview';
-import { AetSplitter } from './index';
+import { TumAetUiSplitterParts } from './index';
 
 /**
- * Read a submission alongside draft feedback. Import `AetSplitter` for the
+ * Read a submission alongside draft feedback. Import `TumAetUiSplitterParts` for the
  * [SDK Resizable directives](https://ui-sdk.dev/docs/angular/components/resizable).
  * Place the group under a `data-tumaet` ancestor, name each handle and give stacked panes a definite height.
  *
@@ -16,7 +16,7 @@ import { AetSplitter } from './index';
  */
 @Component({
     selector: 'tumaet-ui-submission-review',
-    imports: [AetSplitter],
+    imports: [TumAetUiSplitterParts],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { 'data-tumaet': '' },
     template: `
@@ -71,11 +71,11 @@ export const Default = meta.story({
             canvas: { sourceState: 'hidden' },
             source: {
                 code: `import { Component } from '@angular/core';
-import { AetSplitter } from '@tumaet/ui-angular/splitter';
+import { TumAetUiSplitterParts } from '@tumaet/ui-angular/splitter';
 
 @Component({
     selector: 'app-example',
-    imports: [AetSplitter],
+    imports: [TumAetUiSplitterParts],
     host: { 'data-tumaet': '' },
     template: \`
         <div uiResizable [step]="2" style="height: 20rem">
@@ -154,7 +154,7 @@ RightToLeft.test('follows the physical direction of the arrow in RTL', { tags: [
 
 /** Nest a horizontal group inside a vertical one to adjust the file list and test output independently. */
 export const Nested = meta.story({
-    decorators: [moduleMetadata({ imports: [...AetSplitter] })],
+    decorators: [moduleMetadata({ imports: [...TumAetUiSplitterParts] })],
     parameters: { controls: { disable: true } },
     render: () => ({
         template: `<div data-tumaet style="height: 20rem">

@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AetPopover } from './index';
+import { TumAetUiPopoverParts } from './index';
 
 @Component({
-    imports: [AetPopover],
+    imports: [TumAetUiPopoverParts],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <ng-container uiPopover (beforeOpenChange)="requested.set($event.value); $event.cancel()" (openChange)="open.set($event)">
@@ -21,7 +21,7 @@ class PopoverHost {
     readonly open = signal(false);
 }
 
-describe('AetPopover', () => {
+describe('TumAetUiPopoverParts', () => {
     it('keeps the dialog unmounted and the trigger collapsed when opening is cancelled', async () => {
         const fixture = TestBed.createComponent(PopoverHost);
         await fixture.whenStable();

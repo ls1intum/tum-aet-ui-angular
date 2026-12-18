@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { expect, waitFor } from 'storybook/test';
 import preview from '../../../.storybook/preview';
-import { AetAccordion } from './index';
+import { TumAetUiAccordionParts } from './index';
 
 /**
- * Let students check individual answers without leaving the exercise. Import `AetAccordion` for the
+ * Let students check individual answers without leaving the exercise. Import `TumAetUiAccordionParts` for the
  * [SDK Accordion directives](https://ui-sdk.dev/docs/angular/components/accordion) and put the group inside a `data-tumaet` ancestor.
  * Use a heading at the right level for the page and a native button for each question. AET adds the chevron.
  *
@@ -14,7 +14,7 @@ import { AetAccordion } from './index';
  */
 @Component({
     selector: 'tumaet-ui-exercise-questions-demo',
-    imports: [AetAccordion],
+    imports: [TumAetUiAccordionParts],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { 'data-tumaet': '' },
     template: `
@@ -60,11 +60,11 @@ export const Default = meta.story({
             canvas: { sourceState: 'hidden' },
             source: {
                 code: `import { Component } from '@angular/core';
-import { AetAccordion } from '@tumaet/ui-angular/accordion';
+import { TumAetUiAccordionParts } from '@tumaet/ui-angular/accordion';
 
 @Component({
     selector: 'app-example',
-    imports: [AetAccordion],
+    imports: [TumAetUiAccordionParts],
     host: { 'data-tumaet': '' },
     template: \`
         <div uiAccordion>

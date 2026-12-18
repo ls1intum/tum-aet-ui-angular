@@ -25,7 +25,7 @@ export type TumAetUiSelectSize = 'small' | 'large';
  * Choose one option with an Angular form. The form receives the option itself or its `optionValue` property.
  * Enable `filter` for a searchable list. With the list closed, typing selects a matching label directly.
  *
- * For custom markup, import `AetSelect` and compose the [SDK Select parts](https://ui-sdk.dev/docs/angular/components/select).
+ * For custom markup, import `TumAetUiSelectParts` and compose the [SDK Select parts](https://ui-sdk.dev/docs/angular/components/select).
  */
 @Component({
     selector: 'tumaet-ui-select',

@@ -3,17 +3,17 @@ import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular-vi
 import { expect, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button';
-import { AetMenu } from './index';
+import { TumAetUiMenuParts } from './index';
 
 /**
- * Offer course commands and links in one keyboard-navigable list. Import `AetMenu` for the
+ * Offer course commands and links in one keyboard-navigable list. Import `TumAetUiMenuParts` for the
  * [SDK menu parts](https://ui-sdk.dev/docs/angular/components/menu) and use a `data-tumaet` ancestor for styling.
  * Menus open below the trigger at its leading edge. The SDK flips or shifts them when space is tight.
  */
 @Component({
     selector: 'tumaet-ui-menu-demo',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [AetMenu, TumAetUiButtonDirective],
+    imports: [TumAetUiMenuParts, TumAetUiButtonDirective],
     host: { 'data-tumaet': '' },
     template: `
         <ng-container uiMenu [defaultOpen]="defaultOpen()" (action)="role.set($event.value)">
@@ -65,11 +65,11 @@ export const Default = meta.story({
             source: {
                 code: `import { Component, signal } from '@angular/core';
 import { TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
-import { AetMenu } from '@tumaet/ui-angular/menu';
+import { TumAetUiMenuParts } from '@tumaet/ui-angular/menu';
 
 @Component({
     selector: 'app-example',
-    imports: [AetMenu, TumAetUiButtonDirective],
+    imports: [TumAetUiMenuParts, TumAetUiButtonDirective],
     host: { 'data-tumaet': '' },
     template: \`
         <ng-container uiMenu (action)="role.set($event.value)">
@@ -118,7 +118,7 @@ Default.test('opens with Arrow Down', { tags: ['!dev', '!manifest'] }, async ({ 
 
 /** Arrow Down skips the separator and the Language heading to reach English. */
 export const SeparatorsAndGroup = meta.story({
-    decorators: [moduleMetadata({ imports: [...AetMenu, TumAetUiButtonDirective] })],
+    decorators: [moduleMetadata({ imports: [...TumAetUiMenuParts, TumAetUiButtonDirective] })],
     parameters: { controls: { disable: true } },
     render: () => ({
         template: `
@@ -154,7 +154,7 @@ SeparatorsAndGroup.test('skips separators during keyboard navigation', { tags: [
 
 /** Nest export formats under one command. Escape closes one level at a time. */
 export const ExportSubmenu = meta.story({
-    decorators: [moduleMetadata({ imports: [...AetMenu, TumAetUiButtonDirective] })],
+    decorators: [moduleMetadata({ imports: [...TumAetUiMenuParts, TumAetUiButtonDirective] })],
     parameters: { controls: { disable: true } },
     render: () => ({
         template: `
@@ -238,7 +238,7 @@ Default.test('navigates and activates commands from the keyboard', { tags: ['!de
 /** Click outside or press Tab to dismiss and move to the next control. */
 export const Dismissal = meta.story({
     tags: ['!dev', '!autodocs', '!manifest'],
-    decorators: [moduleMetadata({ imports: [...AetMenu, TumAetUiButtonDirective] })],
+    decorators: [moduleMetadata({ imports: [...TumAetUiMenuParts, TumAetUiButtonDirective] })],
     render: () => ({
         template: `
             <ng-container uiMenu [modal]="false">

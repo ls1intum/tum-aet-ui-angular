@@ -3,8 +3,8 @@ import { expect, fn, screen, waitFor, waitForElementToBeRemoved, within } from '
 import preview from '../../../.storybook/preview';
 import { storyId } from '../../../.storybook/story-decorators';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
-import { AetTooltip } from '../tooltip';
-import { AetDialog } from './dialog';
+import { TumAetUiTooltipParts } from '../tooltip';
+import { TumAetUiDialogParts } from './tumaet-ui-dialog.parts';
 import { TumAetUiDialogComponent, type TumAetUiDialogSize } from './tumaet-ui-dialog.component';
 
 const meta = preview.type<{ args: { cancelLabel: string; confirmLabel: string; description: string; openLabel: string } }>().meta({
@@ -37,7 +37,7 @@ const meta = preview.type<{ args: { cancelLabel: string; confirmLabel: string; d
     },
     decorators: [
         moduleMetadata({
-            imports: [TumAetUiButtonDirective, ...AetDialog],
+            imports: [TumAetUiButtonDirective, ...TumAetUiDialogParts],
         }),
     ],
     // Keep visibility on the Angular host so opening a dialog never replaces its focus return target.
@@ -66,8 +66,9 @@ const meta = preview.type<{ args: { cancelLabel: string; confirmLabel: string; d
     }),
 });
 
-/** Import `AetDialog` to compose the SDK parts under a `data-tumaet` ancestor. The title and description are linked automatically. */
+/** Import `TumAetUiDialogParts` to compose the SDK parts under a `data-tumaet` ancestor. The title and description are linked automatically. */
 export const Default = meta.story({
+    name: 'SDK parts',
     parameters: {
         controls: { include: ['header', 'description', 'openLabel', 'cancelLabel', 'confirmLabel'] },
         docs: {
@@ -75,11 +76,12 @@ export const Default = meta.story({
             source: {
                 code: `import { Component, signal } from '@angular/core';
 import { TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
-import { AetDialog } from '@tumaet/ui-angular/dialog';
+import { TumAetUiDialogParts } from '@tumaet/ui-angular/dialog';
 
 @Component({
     selector: 'app-example',
-    imports: [AetDialog, TumAetUiButtonDirective],
+    imports: [TumAetUiDialogParts, TumAetUiButtonDirective],
+    host: { 'data-tumaet': '' },
     template: \`
         <ng-container uiDialog>
             <button type="button" uiDialogTrigger tumAetUiButton>Open confirmation</button>
@@ -146,6 +148,7 @@ Default.test('submits from the keyboard', { tags: ['!dev', '!manifest'] }, async
 
 /** Bind `[(visible)]` to open and close the dialog. Use `ariaDescribedBy` to associate the enrollment question with it. */
 export const Controlled = meta.story({
+    name: 'Controlled component',
     parameters: {
         docs: {
             canvas: { sourceState: 'hidden' },
@@ -268,7 +271,7 @@ EdgeToEdge.test('uses the full content width for the illustration', { tags: ['!d
 
 export const NestedHelp = meta.story({
     tags: ['!dev', '!autodocs', '!manifest'],
-    decorators: [moduleMetadata({ imports: [...AetTooltip] })],
+    decorators: [moduleMetadata({ imports: [...TumAetUiTooltipParts] })],
     render: () => ({
         props: { visible: false },
         template: `

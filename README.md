@@ -80,9 +80,22 @@ that a route uses. The package root `@tumaet/ui-angular` exports every component
 do not split their code. Paths below an entry point are not supported. See the
 [component reference](https://ls1intum.github.io/tum-aet-ui-angular/) for forms, tables, charts, and keyboard interactions.
 
-## Compose a splitter
+## Choose an import
 
-Add `AetSplitter` from `@tumaet/ui-angular/splitter` to your component's `imports`.
+| What you need                   | Angular import            | Template                                              |
+| ------------------------------- | ------------------------- | ----------------------------------------------------- |
+| A ready-made control            | `TumAetUiSelectComponent` | `<tumaet-ui-select>`                                  |
+| A directive on your own element | `TumAetUiButtonDirective` | `<button tumAetUiButton>`                             |
+| Control over the markup         | `TumAetUiSelectParts`     | `<ng-container uiSelect>`, `<button uiSelectTrigger>` |
+
+Import each symbol from its component entry point, such as `@tumaet/ui-angular/select`.
+Each `Parts` export groups the SDK declarations used by the examples. They keep the
+[UI SDK selectors and bindings](https://ui-sdk.dev/docs/angular/parts-and-composition).
+Use the [composition guide](https://ls1intum.github.io/tum-aet-ui-angular/?path=/docs/introduction--composition) to choose between the two Select APIs.
+
+### Compose a splitter
+
+Add `TumAetUiSplitterParts` from `@tumaet/ui-angular/splitter` to your component's `imports`.
 Give the handle a name that identifies the panes it resizes.
 
 ```html

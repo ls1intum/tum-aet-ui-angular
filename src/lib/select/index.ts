@@ -1,2 +1,2 @@
 export { TumAetUiSelectComponent, type TumAetUiSelectSize } from './tumaet-ui-select.component';
-export { AetSelect } from './sdk';
+export { TumAetUiSelectParts } from './tumaet-ui-select.parts';

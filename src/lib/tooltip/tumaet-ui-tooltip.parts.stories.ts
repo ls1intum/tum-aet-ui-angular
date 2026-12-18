@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { expect, waitFor } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button';
-import { AetTooltip } from './index';
+import { TumAetUiTooltipParts } from './index';
 
 /**
- * Explain a control on hover or keyboard focus. Import `AetTooltip` for the
+ * Explain a control on hover or keyboard focus. Import `TumAetUiTooltipParts` for the
  * [SDK tooltip parts](https://ui-sdk.dev/docs/angular/components/tooltip) and use a `data-tumaet` ancestor for styling.
  * A text button keeps its name and gains a description even before the hint opens.
  * The theme positions the tip using the SDK’s anchor offset. Use a popover for interactive content.
@@ -13,7 +13,7 @@ import { AetTooltip } from './index';
 @Component({
     selector: 'tumaet-ui-tooltip-demo',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [AetTooltip, TumAetUiButtonDirective],
+    imports: [TumAetUiTooltipParts, TumAetUiButtonDirective],
     host: { 'data-tumaet': '' },
     template: `
         <ng-container uiTooltip [defaultOpen]="defaultOpen()" [delay]="delay()" [closeDelay]="closeDelay()">
@@ -60,11 +60,11 @@ export const Default = meta.story({
             source: {
                 code: `import { Component } from '@angular/core';
 import { TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
-import { AetTooltip } from '@tumaet/ui-angular/tooltip';
+import { TumAetUiTooltipParts } from '@tumaet/ui-angular/tooltip';
 
 @Component({
     selector: 'app-example',
-    imports: [AetTooltip, TumAetUiButtonDirective],
+    imports: [TumAetUiTooltipParts, TumAetUiButtonDirective],
     host: { 'data-tumaet': '' },
     template: \`
         <ng-container uiTooltip [delay]="150" [closeDelay]="100">

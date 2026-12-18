@@ -1,1 +1,1 @@
-export { AetAccordion } from './accordion';
+export { TumAetUiAccordionParts } from './tumaet-ui-accordion.parts';

@@ -1,1 +1,1 @@
-export { AetPopover } from './popover';
+export { TumAetUiPopoverParts } from './tumaet-ui-popover.parts';

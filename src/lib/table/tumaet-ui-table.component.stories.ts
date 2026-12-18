@@ -4,7 +4,7 @@ import { computed, signal } from '@angular/core';
 import { expect, fn, waitFor } from 'storybook/test';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiTableComponent } from './tumaet-ui-table.component';
-import type { ColumnDef, TumAetUiTableQueryEvent } from './tumaet-ui-table.types';
+import type { TumAetUiTableColumn, TumAetUiTableQueryEvent } from './tumaet-ui-table.types';
 
 interface Participant {
     id: number;
@@ -13,7 +13,7 @@ interface Participant {
     submission: { status: string };
 }
 
-const columns: ColumnDef<Participant>[] = [
+const columns: TumAetUiTableColumn<Participant>[] = [
     { field: 'name', header: 'Participant', sort: true, width: '14rem' },
     { field: 'score', header: 'Score', sort: true },
     { accessor: (row) => row.submission.status, header: 'Status', hideBelow: 'sm' },
@@ -106,7 +106,7 @@ export const Default = meta.story({
             canvas: { sourceState: 'hidden' },
             source: {
                 code: `import { Component, signal } from '@angular/core';
-import { TumAetUiTableComponent, type ColumnDef, type TumAetUiTableQueryEvent } from '@tumaet/ui-angular/table';
+import { TumAetUiTableComponent, type TumAetUiTableColumn, type TumAetUiTableQueryEvent } from '@tumaet/ui-angular/table';
 
 @Component({
     selector: 'app-example',
@@ -126,7 +126,7 @@ export class ExampleComponent {
             submission: { status: i % 3 === 0 ? 'In review' : 'Submitted' },
         })),
     ];
-    readonly columns: ColumnDef<(typeof this.participants)[number]>[] = [
+    readonly columns: TumAetUiTableColumn<(typeof this.participants)[number]>[] = [
         { field: 'name', header: 'Participant', sort: true, width: '14rem' },
         { field: 'score', header: 'Score', sort: true },
         { accessor: (row) => row.submission.status, header: 'Status', hideBelow: 'sm' },

@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { AetTabs } from './index';
+import { TumAetUiTabsParts } from './index';
 
 @Component({
-    imports: [AetTabs],
+    imports: [TumAetUiTabsParts],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <section uiTabs [(value)]="view" (beforeValueChange)="locked() && $event.cancel()">
@@ -26,7 +26,7 @@ class TabsHost {
 }
 
 @Component({
-    imports: [AetTabs],
+    imports: [TumAetUiTabsParts],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <div uiTabs (valueChange)="selected.set($event)">
@@ -46,7 +46,7 @@ class DynamicTabsHost {
     readonly selected = signal<string | null>(null);
 }
 
-describe('AetTabs', () => {
+describe('TumAetUiTabsParts', () => {
     let fixture: ComponentFixture<TabsHost>;
     let host: TabsHost;
     let element: HTMLElement;
@@ -131,7 +131,7 @@ describe('AetTabs', () => {
     });
 });
 
-describe('AetTabs with generated views', () => {
+describe('TumAetUiTabsParts with generated views', () => {
     it('selects the first enabled tab and recovers when the active tab is removed in uncontrolled mode', async () => {
         const fixture = TestBed.createComponent(DynamicTabsHost);
         const element = fixture.nativeElement as HTMLElement;

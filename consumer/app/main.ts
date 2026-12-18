@@ -6,20 +6,20 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { TumAetUiButtonComponent, TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
 import { TumAetUiCheckboxComponent } from '@tumaet/ui-angular/checkbox';
 import { TumAetUiDialogComponent } from '@tumaet/ui-angular/dialog';
-import { AetMenu } from '@tumaet/ui-angular/menu';
-import { AetTooltip } from '@tumaet/ui-angular/tooltip';
+import { TumAetUiMenuParts } from '@tumaet/ui-angular/menu';
+import { TumAetUiTooltipParts } from '@tumaet/ui-angular/tooltip';
 import { TumAetUiMultiSelectComponent } from '@tumaet/ui-angular/multi-select';
 import { TumAetUiSelectComponent } from '@tumaet/ui-angular/select';
 // eslint-disable-next-line no-restricted-imports -- the consumer test checks the package root, which an application may use, as well
-import { AetTabs } from '@tumaet/ui-angular';
+import { TumAetUiTabsParts } from '@tumaet/ui-angular';
 
 @Component({
     selector: 'consumer-app',
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        AetMenu,
-        AetTabs,
-        AetTooltip,
+        TumAetUiMenuParts,
+        TumAetUiTabsParts,
+        TumAetUiTooltipParts,
         ReactiveFormsModule,
         TumAetUiButtonComponent,
         TumAetUiButtonDirective,

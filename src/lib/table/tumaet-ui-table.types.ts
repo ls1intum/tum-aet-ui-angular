@@ -6,7 +6,7 @@ import { TemplateRef } from '@angular/core';
  * `sort: true` requires a field and emits that exact string in `dataRequest.sort.field`.
  * A column without a field can still render an accessor or template.
  */
-export type ColumnDef<T> = ColumnOptions<T> &
+export type TumAetUiTableColumn<T> = ColumnOptions<T> &
     (
         | { field: keyof T & string; accessor?: never; sort?: boolean }
         | { field: string; accessor: (row: T) => unknown; sort?: boolean }
@@ -29,18 +29,18 @@ interface ColumnOptions<T> {
     width?: string;
     hideBelow?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
     /** Custom markup receiving the row and the resolved cell value in its implicit context. */
-    templateRef?: CellTemplateRef<T>;
+    templateRef?: TumAetUiTableCellTemplate<T>;
 }
 
-export interface CellRendererParams<T> {
+export interface TumAetUiTableCellContext<T> {
     data: T;
-    col: ColumnDef<T>;
+    col: TumAetUiTableColumn<T>;
     /** The accessor result, the direct field value, or `undefined` for a template-only column. */
     value: unknown;
     rowIndex: number;
 }
 
-export type CellTemplateRef<T> = TemplateRef<{ $implicit: CellRendererParams<T> }>;
+export type TumAetUiTableCellTemplate<T> = TemplateRef<{ $implicit: TumAetUiTableCellContext<T> }>;
 
 export type TumAetUiSortDirection = 'asc' | 'desc';
 
@@ -55,3 +55,12 @@ export interface TumAetUiTableQueryEvent {
     sort?: TumAetUiSortState;
     searchTerm?: string;
 }
+
+/** @deprecated Use `TumAetUiTableColumn` instead. */
+export type ColumnDef<T> = TumAetUiTableColumn<T>;
+
+/** @deprecated Use `TumAetUiTableCellContext` instead. */
+export type CellRendererParams<T> = TumAetUiTableCellContext<T>;
+
+/** @deprecated Use `TumAetUiTableCellTemplate` instead. */
+export type CellTemplateRef<T> = TumAetUiTableCellTemplate<T>;

@@ -32,8 +32,11 @@ Start with the native HTML element that matches the interaction. A checkbox rema
 `href`. For composite behavior, use the [Angular UI SDK](https://ui-sdk.dev/docs/angular) version pinned in this checkout.
 The matching reference ships in `node_modules/@ui-sdk/angular/docs`.
 
-- **Composition.** When callers own the markup, export a readonly tuple of directives from the entry point.
-  [Tabs](src/lib/tabs/index.ts) shows how to group parts for Angular's `imports`. Let the SDK manage keys, focus and ARIA relationships.
+- **Names.** Prefix public components, directives, services and types with `TumAetUi`. Use `tumaet-ui-*` for elements and
+  `tumAetUi*` for attribute selectors and projection markers. Keep the SDK's own `ui*` selectors and bindings.
+- **Composition.** When callers own the markup, group the SDK declarations in a readonly tuple named `TumAetUi<Family>Parts`.
+  Export it from the entry point. Follow [Tabs](src/lib/tabs/tumaet-ui-tabs.parts.ts) for the file name and Angular import.
+  Let the SDK manage keys, focus and ARIA relationships.
 - **Angular integration.** Add a component when it owns a contract such as a typed form value, translated validation or
   dynamic content. [Select](src/lib/select) supports Angular forms and also exports its parts for custom markup.
   Use standalone declarations, signal APIs, `ChangeDetectionStrategy.OnPush` and native input coercion.

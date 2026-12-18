@@ -3,8 +3,8 @@ import dayjs from 'dayjs/esm';
 import { expect, fn, screen, waitFor, waitForElementToBeRemoved, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { formStoryDecorator } from '../../../.storybook/story-decorators';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/angular/dialog';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/angular/tooltip';
+import { TumAetUiDialogParts } from '../dialog';
+import { TumAetUiTooltipParts } from '../tooltip';
 import { TumAetUiDatePickerComponent } from './tumaet-ui-date-picker.component';
 import { TumAetUiIconComponent, helpIcon } from '../internal/icon';
 
@@ -115,7 +115,7 @@ export const LimitedRange = meta.story({
         min: dayjs('2026-06-10'),
         max: dayjs('2026-06-20'),
     },
-    decorators: [moduleMetadata({ imports: [Tooltip, TooltipContent, TooltipTrigger, TumAetUiIconComponent] })],
+    decorators: [moduleMetadata({ imports: [...TumAetUiTooltipParts, TumAetUiIconComponent] })],
     render: (args) => ({
         props: { ...args, helpIcon },
         template: `
@@ -259,7 +259,7 @@ DisabledInline.test('preserves the date and emits no changes', { tags: ['!dev', 
 /** Escape dismisses the date picker first and keeps the editor draft in place. */
 export const NestedDialog = meta.story({
     tags: ['!dev', '!autodocs', '!manifest'],
-    decorators: [moduleMetadata({ imports: [Dialog, DialogContent, DialogTitle, DialogTrigger] })],
+    decorators: [moduleMetadata({ imports: [...TumAetUiDialogParts] })],
     render: (args) => ({
         props: args,
         template: `

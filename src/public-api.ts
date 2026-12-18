@@ -1,4 +1,4 @@
-export { AetAccordion } from './lib/accordion';
+export { TumAetUiAccordionParts } from './lib/accordion';
 export { TumAetUiAutoCompleteComponent, type TumAetUiAutoCompleteOptionEvent, type TumAetUiAutoCompleteSearchEvent } from './lib/autocomplete';
 export { TumAetUiAvatarComponent } from './lib/avatar';
 export {
@@ -32,7 +32,7 @@ export { TumAetUiChipComponent, type TumAetUiChipSize } from './lib/chip';
 export { TumAetUiConfirmDialogComponent, TumAetUiConfirmationService, type TumAetUiConfirmationRequest } from './lib/confirm-dialog';
 export { TumAetUiDatePickerComponent } from './lib/date-picker';
 export {
-    AetDialog,
+    TumAetUiDialogParts,
     TumAetUiDialogComponent,
     type TumAetUiDialogSize,
     TumAetUiDialogService,
@@ -50,30 +50,32 @@ export { TumAetUiInputGroupAddonComponent, TumAetUiInputGroupComponent } from '.
 export { TumAetUiInputNumberComponent } from './lib/input-number';
 export { setInputs } from './lib/internal';
 export { TumAetUiListItemActionDirective, TumAetUiListItemDirective, TumAetUiListComponent } from './lib/list';
-export { AetMenu } from './lib/menu';
+export { TumAetUiMenuParts } from './lib/menu';
 export { TumAetUiMessageComponent, type TumAetUiMessageSeverity } from './lib/message';
 export { TumAetUiMultiSelectComponent, type TumAetUiMultiSelectSize, type TumAetUiMultiSelectVariant } from './lib/multi-select';
 export { type TumAetUiOverlayAlignment, type TumAetUiOverlayPlacement } from './lib/overlay';
 export { TumAetUiPaginatorComponent } from './lib/paginator';
 export { TumAetUiPanelComponent } from './lib/panel';
-export { AetPopover } from './lib/popover';
+export { TumAetUiPopoverParts } from './lib/popover';
 export { TumAetUiProgressBarComponent, type TumAetUiProgressBarSeverity, type TumAetUiProgressBarSize } from './lib/progress-bar';
 export { TumAetUiProgressSpinnerComponent } from './lib/progress-spinner';
 export { TumAetUiRadioButtonComponent, type TumAetUiRadioButtonSelectEvent } from './lib/radio-button';
 export { TumAetUiSearchFieldComponent } from './lib/search-field';
-export { AetSelect, TumAetUiSelectComponent, type TumAetUiSelectSize } from './lib/select';
+export { TumAetUiSelectParts, TumAetUiSelectComponent, type TumAetUiSelectSize } from './lib/select';
 export { TumAetUiSelectButtonComponent, type TumAetUiSelectButtonOption, type TumAetUiSelectButtonSize } from './lib/select-button';
 export { TumAetUiSkeletonComponent, type TumAetUiSkeletonShape } from './lib/skeleton';
-export { AetSplitter } from './lib/splitter';
+export { TumAetUiSplitterParts } from './lib/splitter';
 export {
     TumAetUiTableComponent,
-    type CellRendererParams,
-    type CellTemplateRef,
-    type ColumnDef,
+    type TumAetUiTableCellContext,
+    type TumAetUiTableCellTemplate,
+    type TumAetUiTableColumn,
     type TumAetUiSortDirection,
     type TumAetUiSortState,
     type TumAetUiTableQueryEvent,
 } from './lib/table';
+// oxlint-disable-next-line typescript/no-deprecated -- Re-export the 0.4.1 aliases for existing consumers.
+export type { CellRendererParams, CellTemplateRef, ColumnDef } from './lib/table';
 export {
     TumAetUiTableSortableColumnComponent,
     TumAetUiTableVirtualScrollComponent,
@@ -82,7 +84,7 @@ export {
     type TumAetUiTableSortEvent,
 } from './lib/table-directive';
 export { TumAetUiTableLayoutComponent, TumAetUiTableEmptyLayoutActionsDirective } from './lib/table-layout';
-export { AetTabs } from './lib/tabs';
+export { TumAetUiTabsParts } from './lib/tabs';
 export { TumAetUiTagComponent, type TumAetUiTagSeverity, type TumAetUiTagSize } from './lib/tag';
 export { TumAetUiToggleSwitchComponent } from './lib/toggle-switch';
-export { AetTooltip } from './lib/tooltip';
+export { TumAetUiTooltipParts } from './lib/tooltip';

@@ -6,7 +6,7 @@ let nextPanelId = 0;
 
 /**
  * Give a single bordered section a header and set `toggleable` to let users collapse it. For several collapsible
- * sections in a stack, choose `AetAccordion`.
+ * sections in a stack, choose `TumAetUiAccordionParts`.
  *
  * Supply `header` text or project markup with `tumAetUiPanelHeader`. With a projected header, name the toggle with
  * `toggleAriaLabel`. A `tumAetUiPanelFooter` follows the content outside its padding.

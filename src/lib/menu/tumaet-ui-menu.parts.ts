@@ -19,8 +19,8 @@ import {
     MenuTrigger,
 } from '@ui-sdk/angular/menu';
 
-/** Import the [SDK menu parts](https://ui-sdk.dev/docs/angular/components/menu) together with `imports: [AetMenu]`. */
-export const AetMenu = [
+/** Import the [SDK menu parts](https://ui-sdk.dev/docs/angular/components/menu) together with `imports: [TumAetUiMenuParts]`. */
+export const TumAetUiMenuParts = [
     Menu,
     MenuTrigger,
     MenuContextTrigger,

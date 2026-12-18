@@ -13,7 +13,7 @@ import {
 } from '@ui-sdk/angular/select';
 
 /** Import these SDK parts together to compose a select directly on native elements. */
-export const AetSelect = [
+export const TumAetUiSelectParts = [
     Select,
     SelectLabel,
     SelectTrigger,

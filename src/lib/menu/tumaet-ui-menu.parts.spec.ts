@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AetMenu } from './index';
+import { TumAetUiMenuParts } from './index';
 
 @Component({
-    imports: [AetMenu],
+    imports: [TumAetUiMenuParts],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <ng-container uiMenu [open]="false" (openChange)="requested.set($event)">
@@ -19,7 +19,7 @@ class MenuHost {
     readonly requested = signal(false);
 }
 
-describe('AetMenu', () => {
+describe('TumAetUiMenuParts', () => {
     it('requests opening from Arrow Down and waits for the controlled state to change', async () => {
         const fixture = TestBed.createComponent(MenuHost);
         await fixture.whenStable();

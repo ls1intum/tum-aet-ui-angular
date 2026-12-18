@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AetTooltip } from './index';
+import { TumAetUiTooltipParts } from './index';
 
 @Component({
-    imports: [AetTooltip],
+    imports: [TumAetUiTooltipParts],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <ng-container uiTooltip>
@@ -20,7 +20,7 @@ class TooltipHost {
     readonly format = signal('CSV');
 }
 
-describe('AetTooltip', () => {
+describe('TumAetUiTooltipParts', () => {
     it('describes the named button before focus and keeps the description current', async () => {
         const fixture = TestBed.createComponent(TooltipHost);
         await fixture.whenStable();

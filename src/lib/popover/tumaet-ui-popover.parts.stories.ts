@@ -3,10 +3,10 @@ import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button';
-import { AetPopover } from './index';
+import { TumAetUiPopoverParts } from './index';
 
 /**
- * Keep a short task beside its trigger. Import `AetPopover` for the
+ * Keep a short task beside its trigger. Import `TumAetUiPopoverParts` for the
  * [SDK popover parts](https://ui-sdk.dev/docs/angular/components/popover) and use a `data-tumaet` ancestor for styling.
  * The panel opens centered below the trigger and can flip or shift to stay on screen.
  * The title names the dialog and the description explains what the choice affects.
@@ -15,7 +15,7 @@ import { AetPopover } from './index';
 @Component({
     selector: 'tumaet-ui-popover-demo',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [AetPopover, TumAetUiButtonDirective],
+    imports: [TumAetUiPopoverParts, TumAetUiButtonDirective],
     host: { 'data-tumaet': '' },
     template: `
         <ng-container uiPopover [modal]="modal()" [openOnHover]="openOnHover()">
@@ -57,11 +57,11 @@ export const Default = meta.story({
             source: {
                 code: `import { Component, signal } from '@angular/core';
 import { TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
-import { AetPopover } from '@tumaet/ui-angular/popover';
+import { TumAetUiPopoverParts } from '@tumaet/ui-angular/popover';
 
 @Component({
     selector: 'app-example',
-    imports: [AetPopover, TumAetUiButtonDirective],
+    imports: [TumAetUiPopoverParts, TumAetUiButtonDirective],
     host: { 'data-tumaet': '' },
     template: \`
         <ng-container uiPopover [modal]="true">
@@ -88,7 +88,7 @@ export class ExampleComponent {
 
 /** Remove padding on the content itself so the summary divider reaches both edges. */
 export const NoPadding = meta.story({
-    decorators: [moduleMetadata({ imports: [...AetPopover, TumAetUiButtonDirective] })],
+    decorators: [moduleMetadata({ imports: [...TumAetUiPopoverParts, TumAetUiButtonDirective] })],
     parameters: { controls: { disable: true } },
     render: () => ({
         template: `

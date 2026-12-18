@@ -314,17 +314,15 @@ export default defineConfig({
                     },
                 ],
                 '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'tumAetUi', style: 'camelCase' }],
-                '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'tumaet-ui', style: 'kebab-case' }],
+                // A component on a native table or SVG element uses the same prefix as a directive.
+                '@angular-eslint/component-selector': [
+                    'error',
+                    [
+                        { type: 'element', prefix: 'tumaet-ui', style: 'kebab-case' },
+                        { type: 'attribute', prefix: 'tumAetUi', style: 'camelCase' },
+                    ],
+                ],
             },
-        },
-        {
-            // Attribute-selector components keep the semantics of the native element while owning a template or component styles.
-            files: [
-                'src/lib/button/tumaet-ui-button.directive.ts',
-                'src/lib/chart/tumaet-ui-chart-axes.component.ts',
-                'src/lib/table-directive/tumaet-ui-table-sortable-column.component.ts',
-            ],
-            rules: { '@angular-eslint/component-selector': 'off' },
         },
     ],
 });
