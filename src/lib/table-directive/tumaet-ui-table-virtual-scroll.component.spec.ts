@@ -80,6 +80,21 @@ describe('TumAetUiTableVirtualScrollComponent', () => {
         expect(viewport.querySelector('[aria-rowindex="8002"]')).toBe(row);
     });
 
+    it('reuses the buffered window for short scrolls in either direction', () => {
+        const { trackBy } = fixture.componentInstance;
+        scrollToRow(500);
+        const row = viewport.querySelector('[aria-rowindex="502"]');
+        expect(row).toBeTruthy();
+        trackBy.mockClear();
+        scrollToRow(502);
+        scrollToRow(499);
+        expect(trackBy).not.toHaveBeenCalled();
+
+        scrollToRow(503);
+        expect(trackBy).toHaveBeenCalled();
+        expect(viewport.querySelector('[aria-rowindex="502"]')).toBe(row);
+    });
+
     it('keeps the same window and keys when focus moves between mounted rows', async () => {
         const { trackBy } = fixture.componentInstance;
         const buttons = viewport.querySelectorAll('button');

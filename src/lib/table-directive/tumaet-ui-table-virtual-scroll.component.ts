@@ -4,6 +4,7 @@ import {
     Component,
     DestroyRef,
     ElementRef,
+    Renderer2,
     TemplateRef,
     TrackByFunction,
     afterNextRender,
@@ -18,7 +19,8 @@ import {
 import { preserveFocusOnMove } from '../internal/preserve-focus-on-move';
 import { TumAetUiTableSize } from './tumaet-ui-table.directive';
 
-const BUFFER_ROWS = 3;
+const BUFFER_ROWS = 5;
+const MIN_BUFFER_ROWS = 3;
 
 function positiveRowHeight(size: number): number {
     if (!Number.isFinite(size) || size <= 0) {
@@ -78,7 +80,7 @@ export class TumAetUiTableVirtualScrollComponent<T> {
     private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
     // The content box excludes a classic scrollbar, so the header matches the width of the rows.
     protected readonly bounds = signal<DOMRectReadOnly | undefined>(undefined);
-    protected readonly scrollTop = signal(0);
+    private readonly scrollTop = signal(0);
 
     // Allow a partial row at each edge. Clamp before the browser updates scrollTop after filtering.
     private readonly visibleCount = computed(() => Math.ceil((this.bounds()?.height ?? 0) / this.itemSize()) + 1);
@@ -86,6 +88,13 @@ export class TumAetUiTableVirtualScrollComponent<T> {
         const first = Math.floor(this.scrollTop() / this.itemSize());
         return Math.max(0, Math.min(first, this.items().length - this.visibleCount()));
     });
+
+    // Keep the same keyed window until either buffer falls below the minimum.
+    private readonly windowAnchor = linkedSignal<number, number>({
+        source: this.firstVisible,
+        computation: (first, previous) => (previous && Math.abs(first - previous.value) <= BUFFER_ROWS - MIN_BUFFER_ROWS ? previous.value : first),
+    });
+
     // Look up a moved key only on data changes. Scrolling and resizing never scan the collection.
     protected readonly focusedRow = linkedSignal<readonly T[], { index: number; item: T; key: unknown } | undefined>({
         source: this.items,
@@ -102,8 +111,8 @@ export class TumAetUiTableVirtualScrollComponent<T> {
 
     private readonly windowRows = computed(() => {
         const items = this.items();
-        const start = Math.max(0, this.firstVisible() - BUFFER_ROWS);
-        const end = Math.min(items.length, this.firstVisible() + this.visibleCount() + BUFFER_ROWS);
+        const start = Math.max(0, this.windowAnchor() - BUFFER_ROWS);
+        const end = Math.min(items.length, this.windowAnchor() + this.visibleCount() + BUFFER_ROWS);
         return Array.from({ length: end - start }, (_, offset) => {
             const index = start + offset;
             return { index, item: items[index], key: this.rowKey(index, items[index]) };
@@ -145,12 +154,16 @@ export class TumAetUiTableVirtualScrollComponent<T> {
     constructor() {
         preserveFocusOnMove(this.viewport, this.visibleRows, 'container');
         const destroyRef = inject(DestroyRef);
+        const renderer = inject(Renderer2);
         afterNextRender(() => {
+            const viewport = this.viewport().nativeElement;
+            // A template listener would mark the table for checking even when the window stays put.
+            destroyRef.onDestroy(renderer.listen(viewport, 'scroll', () => this.scrollTop.set(viewport.scrollTop)));
             if (typeof ResizeObserver === 'undefined') {
                 return;
             }
             const observer = new ResizeObserver(([entry]) => this.bounds.set(entry.contentRect));
-            observer.observe(this.viewport().nativeElement);
+            observer.observe(viewport);
             destroyRef.onDestroy(() => observer.disconnect());
         });
     }

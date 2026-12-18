@@ -12,7 +12,6 @@
 
     <div
         #viewport
-        (scroll)="scrollTop.set(viewport.scrollTop)"
         (focusout)="releaseFocus()"
         class="tumaet-ui-vs-viewport"
         [style.flex]="isFlexHeight() ? '1 1 0%' : null"
