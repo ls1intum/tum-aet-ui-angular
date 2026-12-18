@@ -1,27 +1,25 @@
 import { Canvas, Meta } from '@storybook/addon-docs/blocks';
 import * as Introduction from '../introduction.stories';
-import * as Dialog from '../lib/dialog/tumaet-ui-dialog.component.stories';
+import * as Button from '../lib/button/tumaet-ui-button.component.stories';
 
 <Meta of={Introduction} name="Install" />
 
 # Install for Angular
 
-This preview uses a local build of `@tumaet/ui-angular`. For the current npm release, use the [published guide](https://ls1intum.github.io/tum-aet-ui-angular/?path=/docs/introduction--install).
-The package includes the styles and icons for built-in controls. You can use them without configuring Tailwind or registering icons.
+Install `@tumaet/ui-angular`, load its stylesheet once and import your first component.
+Built-in controls include their icons and styles. You can use them without configuring Tailwind or registering icons.
 
 ## Install the package
 
 Use the Angular CLI or another browser build that runs the Angular linker. Zone.js is optional. Server-side rendering is unsupported.
 
-In the library checkout, run `pnpm install --frozen-lockfile` and `pnpm pack:check`.
-Install the resulting archive in a test application, replacing the path below with the path to your checkout.
-
 ```sh
-npm install ../tum-aet-ui-angular/build/package/*.tgz
+npm view @tumaet/ui-angular peerDependencies
+npm install @tumaet/ui-angular
 ```
 
-The archive declares matching versions of `@ui-sdk/angular` and `@ui-sdk/core` as peers.
-Use one copy of each so popup and focus behavior work across components.
+The first command lists the peer versions for the latest release. When the package requires `@ui-sdk/angular` and `@ui-sdk/core`,
+use one copy of each so dialogs, menus and other popups can coordinate focus.
 
 ## Load the global styles
 
@@ -37,18 +35,18 @@ Keep your existing entries. Here the app already loads `src/styles.css`.
 Add `data-tumaet` to `<body>` in `src/index.html` or to a container around the examples.
 This opts the [SDK parts](./?path=/docs/introduction--composition) into the AET theme. The package already includes the SDK structural layer.
 
-## Add a confirmation dialog
+## Add a button
 
-In this example, **Cancel** and **Enroll** both close the dialog without enrolling anyone.
-Escape closes it and returns focus to **Open confirmation**.
+<Canvas of={Button.Default} meta={Button} />
 
-<Canvas of={Dialog.Default} meta={Dialog} />
+Open **Show code** and save the standalone component as `example.component.ts` next to the parent component.
+Import `ExampleComponent` from `./example.component`, add it to the parent’s `imports` and place `<app-example />` in the parent template.
+In your app, press **Continue**. The example displays **Ready for the next step**.
 
-**Show code** reveals the complete standalone component. Save it as `example.component.ts` next to the parent component.
-Import `ExampleComponent` from `./example.component`, add it to the parent’s `imports`, and place `<app-example />` in the parent template.
+## Use SDK parts
 
-The example imports `TumAetUiDialogParts` for the SDK's `uiDialog` directives and `TumAetUiButtonDirective` for `tumAetUiButton`.
-When you [choose another control](./?path=/docs/foundations--choosing-controls), its **Show code** example includes the imports you need.
+Version 0.4.x uses separate components and directives for Tabs and Menu. Later versions group their SDK directives in `TumAetUiTabsParts` and `TumAetUiMenuParts`.
+[Compose a course view](./?path=/docs/introduction--composition) shows both imports and how to migrate an existing view.
 
 ## Troubleshoot the first render
 

@@ -8,30 +8,26 @@ published as [`@tumaet/ui-angular`](https://www.npmjs.com/package/@tumaet/ui-ang
 [keyboard interaction](https://ls1intum.github.io/tum-aet-ui-angular/?path=/docs/foundations--accessible-interaction).
 It follows development on `main`. Check the [release notes](https://github.com/ls1intum/tum-aet-ui-angular/releases) for your installed version.
 
-## Try the UI SDK experiment
+## Getting started
 
-> **Experimental draft.** This branch changes templates and imports. The npm package and hosted Storybook above describe the released library and main branch respectively.
-
-Run these commands in the library checkout. Open **Guides → Get started → Composition** in the local Storybook to try Tabs and Menu.
+Install the package in your Angular application.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm pack:check
-pnpm storybook
+npm install @tumaet/ui-angular
 ```
 
-To test the build in a separate Angular application, install the archive from that application's directory.
-Adjust the path to your checkout. The package pins the two UI SDK peers to the same beta.
+Run `npm ls @tumaet/ui-angular @ui-sdk/angular @ui-sdk/core` to check the installed versions.
+For releases that use UI SDK, keep one copy each of `@ui-sdk/angular` and `@ui-sdk/core` at the versions the package specifies.
+Components share these packages to coordinate focus and popup dismissal.
 
-```sh
-npm install ../tum-aet-ui-angular/build/package/*.tgz
-```
+Upgrading from 0.4.x? The [changelog](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CHANGELOG.md)
+lists the imports and templates that change when you move to SDK parts.
 
 Use the Angular CLI or another build that runs Angular's linker. Zone.js is not required.
 Server-side rendering is not supported.
 
-In `angular.json`, add the stylesheet to `projects.<app>.architect.build.options.styles`, after
-existing global styles. Keep your application's current stylesheet path:
+In `angular.json`, append the package stylesheet to `projects.<app>.architect.build.options.styles`.
+Keep your application's existing styles.
 
 ```json
 {
