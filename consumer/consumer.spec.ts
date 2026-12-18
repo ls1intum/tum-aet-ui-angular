@@ -77,3 +77,54 @@ test('runs the menu and tabs on the Angular Aria peer the consumer installed', a
     await expect(page.getByRole('tabpanel')).toHaveText('Settings panel');
     expect(errors).toEqual([]);
 });
+
+for (const { name, selection, protectedDialog } of [
+    { name: 'Format', selection: 'PDF' },
+    { name: 'Lecture', selection: 'Week 1' },
+    { name: 'Groups', selection: 'A' },
+    { name: 'Format', selection: 'PDF', protectedDialog: true },
+]) {
+    test(`Escape closes only the open ${name} list in a ${protectedDialog ? 'protected' : 'dismissible'} dialog`, async ({ page }) => {
+        await page.goto('/');
+        await page.getByRole('checkbox', { name: 'Accept terms' }).check();
+        if (protectedDialog) {
+            await page.getByRole('checkbox', { name: 'Close dialog on Escape' }).uncheck();
+        }
+        const opener = page.getByRole('button', { name: 'Open dialog' });
+        await opener.click();
+        const dialog = page.getByRole('dialog', { name: 'Published package' });
+        const title = dialog.getByRole('textbox', { name: 'Title' });
+        await title.fill('Draft');
+        const trigger = dialog.getByRole('combobox', { name });
+        await trigger.press('Enter');
+        const list = page.getByRole('listbox', { name });
+        await expect(list).toBeVisible();
+        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        if (name === 'Lecture') {
+            const filter = page.getByRole('textbox', { name: 'Filter lectures' });
+            await expect(filter).toBeFocused();
+            await page.keyboard.type('2');
+            await expect(list.getByRole('option')).toHaveText(['Week 2']);
+        } else {
+            await expect(trigger).toBeFocused();
+            await page.keyboard.press('ArrowDown');
+        }
+
+        await page.keyboard.press('Escape');
+        await expect(list).toBeHidden();
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await expect(dialog).toBeVisible();
+        await expect(trigger).toBeFocused();
+        await expect(trigger).toHaveText(selection);
+        await expect(title).toHaveValue('Draft');
+
+        await page.keyboard.press('Escape');
+        if (protectedDialog) {
+            await expect(dialog).toBeVisible();
+            await expect(trigger).toBeFocused();
+            await dialog.getByRole('button', { name: 'Close' }).click();
+        }
+        await expect(dialog).toBeHidden();
+        await expect(opener).toBeFocused();
+    });
+}
