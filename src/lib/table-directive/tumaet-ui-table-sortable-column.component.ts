@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input } from '@angular/core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, sortDownIcon, sortIcon, sortUpIcon } from '../internal/icon';
 import { TumAetUiTableDirective } from './tumaet-ui-table.directive';
 
 type TumAetUiSortDirection = 'asc' | 'desc' | 'none';
@@ -16,7 +15,7 @@ type TumAetUiSortDirection = 'asc' | 'desc' | 'none';
     selector: 'th[tumAetUiSortableColumn]',
     templateUrl: './tumaet-ui-table-sortable-column.component.html',
     styleUrl: './tumaet-ui-table-sortable-column.component.css',
-    imports: [FaIconComponent],
+    imports: [TumAetUiIconComponent],
     host: {
         '[class]': 'hostClasses()',
         '[attr.aria-sort]': 'ariaSort()',
@@ -56,11 +55,11 @@ export class TumAetUiTableSortableColumnComponent {
     protected readonly sortIcon = computed(() => {
         switch (this.direction()) {
             case 'asc':
-                return faSortUp;
+                return sortUpIcon;
             case 'desc':
-                return faSortDown;
+                return sortDownIcon;
             default:
-                return faSort;
+                return sortIcon;
         }
     });
 

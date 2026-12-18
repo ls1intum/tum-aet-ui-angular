@@ -1,9 +1,11 @@
+import { preserveFocusOnMove } from '../internal/preserve-focus-on-move';
+import { TumAetUiChartMarkDirective, TumAetUiChartNavigationDirective } from './tumaet-ui-chart-navigation.directive';
 import { TumAetUiChartCanvasDirective } from './tumaet-ui-chart-canvas.directive';
 import { createChartVisibility, observeChartSize } from './tumaet-ui-chart-state';
 import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { TumAetUiChartDatumContext, TumAetUiChartSelectEvent, TumAetUiChartSeries, TumAetUiDoughnutChartConfig } from './tumaet-ui-chart.types';
 import { arcPath, sliceAngles } from './tumaet-ui-chart.arcs';
-import { ChartLegendItem, legendPositionOf, placeTooltip } from './tumaet-ui-chart.frame';
+import { ChartLegendItem, datumAccessibleName, legendPositionOf, placeTooltip } from './tumaet-ui-chart.frame';
 import { TumAetUiChartLegendComponent } from './tumaet-ui-chart-legend.component';
 import { TumAetUiChartTooltipComponent } from './tumaet-ui-chart-tooltip.component';
 import { TumAetUiChartDataTableComponent } from './tumaet-ui-chart-data-table.component';
@@ -25,13 +27,20 @@ interface SliceView {
  * Give the chart or its parent a height. The inline SVG fills the parent, and the ring fits the shorter side.
  *
  * Label every value. The optional legend names the slices, and a visually hidden table provides one row per label
- * for assistive technology. Slices support pointer selection only.
+ * for assistive technology. Enable `interactive` for keyboard selection. Left and Right move between visible slices.
  */
 @Component({
     selector: 'tumaet-ui-doughnut-chart',
     templateUrl: './tumaet-ui-doughnut-chart.component.html',
     styleUrls: ['./tumaet-ui-chart.layout.css', './tumaet-ui-doughnut-chart.component.css'],
-    imports: [TumAetUiChartCanvasDirective, TumAetUiChartLegendComponent, TumAetUiChartTooltipComponent, TumAetUiChartDataTableComponent],
+    imports: [
+        TumAetUiChartCanvasDirective,
+        TumAetUiChartMarkDirective,
+        TumAetUiChartNavigationDirective,
+        TumAetUiChartLegendComponent,
+        TumAetUiChartTooltipComponent,
+        TumAetUiChartDataTableComponent,
+    ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: 'tumaet-ui-doughnut-chart' },
 })
@@ -51,20 +60,18 @@ export class TumAetUiDoughnutChartComponent {
     /** Names the chart from a visible heading instead of a literal label. */
     readonly ariaLabelledBy = input<string>();
 
-    /** Marks slices as clickable, which shows a pointer cursor. `dataSelect` is emitted regardless. */
+    /** Adds one Tab stop for the ring. Home and End reach the first and last visible slices. */
     readonly interactive = input(false, { transform: booleanAttribute });
 
     /**
      * Emits the clicked slice: `index` points into `labels`, `seriesIndex` is always 0, and the payload adds the labels, the value and
-     * the `meta` entry. Slices cannot be focused, so a keyboard cannot select them.
+     * the `meta` entry. In interactive mode Enter and Space also select the focused slice.
      */
     readonly dataSelect = output<TumAetUiChartSelectEvent>();
 
     private readonly size = observeChartSize(this.canvas);
     protected readonly hovered = signal<{ index: number; x: number; y: number; hostWidth: number; hostHeight: number } | undefined>(undefined);
-    /** Slices the reader switched off in the legend, by index. */
-    private readonly visibility = createChartVisibility();
-    private readonly hiddenSlices = this.visibility.hidden;
+    private readonly visibility = createChartVisibility(this.labels);
     protected readonly onLegendToggle = this.visibility.toggle;
 
     private readonly primarySeries = computed<TumAetUiChartSeries | undefined>(() => this.series()[0]);
@@ -85,9 +92,9 @@ export class TumAetUiDoughnutChartComponent {
         // A hidden slice contributes nothing, so the remaining slices grow to fill the ring. A negative
         // value cannot be expressed as a share of a circle either, so it too is drawn as no arc at all;
         // the tooltip and the data table still report what the caller passed rather than hiding it.
-        const values = series.data.map((value, index) => (this.hiddenSlices().has(`${index}`) ? 0 : (value ?? 0)));
+        const values = series.data.map((value, index) => (this.visibility.isHidden(index) ? 0 : (value ?? 0)));
         return sliceAngles(values).map((slice, index) => ({
-            key: `${index}`,
+            key: this.visibility.key(index),
             path: arcPath(centerX, centerY, innerRadius, outerRadius, slice.startAngle, slice.endAngle),
             color: series.colors?.[index % series.colors.length] ?? series.color ?? 'var(--tumaet-ui-primary-color)',
             context: {
@@ -101,11 +108,21 @@ export class TumAetUiDoughnutChartComponent {
         }));
     });
 
+    protected readonly hasSliceButtons = computed(() => this.interactive() && this.slices().some((slice) => slice.path));
+
+    constructor() {
+        preserveFocusOnMove(() => this.hostElement, this.slices, 'delegate');
+    }
+
+    protected accessibleName(context: TumAetUiChartDatumContext): string {
+        return datumAccessibleName(context, false);
+    }
+
     protected readonly legendPosition = computed(() => legendPositionOf(this.config().legend));
 
     /** A doughnut's legend names the slices rather than the series, so it follows the categories. */
     protected readonly legendItems = computed<ChartLegendItem[]>(() =>
-        this.slices().map((slice) => ({ key: slice.key, label: slice.context.label, color: slice.color, hidden: this.hiddenSlices().has(slice.key) })),
+        this.slices().map((slice) => ({ key: slice.key, label: slice.context.label, color: slice.color, hidden: this.visibility.isHidden(slice.context.index) })),
     );
 
     protected readonly tooltip = computed(() => {
@@ -142,8 +159,7 @@ export class TumAetUiDoughnutChartComponent {
         this.hovered.set(undefined);
     }
 
-    protected onSliceSelect(slice: SliceView): void {
-        const { seriesIndex, index, label, seriesLabel, value, meta } = slice.context;
-        this.dataSelect.emit({ seriesIndex, index, label, seriesLabel, value, meta });
+    protected onSliceSelect(context: TumAetUiChartDatumContext): void {
+        this.dataSelect.emit({ ...context });
     }
 }

@@ -26,8 +26,8 @@ const meta = preview.meta({
             options: ['small', 'normal', 'large'],
         },
         sortOrder: {
-            control: { type: 'inline-radio', labels: { 1: 'Ascending', '-1': 'Descending' } },
-            options: [1, -1],
+            control: { type: 'inline-radio', labels: { 0: 'Unsorted', 1: 'Ascending', '-1': 'Descending' } },
+            options: [0, 1, -1],
         },
     },
     decorators: [
@@ -129,24 +129,40 @@ export class ExampleComponent {
             },
         },
     },
+});
 
-    play: async ({ canvas }) => {
-        const participantHeader = canvas.getByRole('columnheader', { name: /Participant/ });
-        await expect(participantHeader).toHaveAttribute('aria-sort', 'ascending');
-    },
+Default.test('announces the active sort direction on the header', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    const participantHeader = canvas.getByRole('columnheader', { name: /Participant/ });
+    await expect(participantHeader).toHaveAttribute('aria-sort', 'ascending');
+});
+
+/** With `sortOrder` at zero, even the active column starts in `defaultSortOrder`. Here the first selection sorts descending. */
+export const Unsorted = meta.story({
+    args: { sortOrder: 0, defaultSortOrder: -1 },
 });
 
 export const SortByKeyboard = meta.story({
+    args: { sortOrder: 0, defaultSortOrder: -1 },
     tags: ['!dev', '!autodocs', '!manifest'],
     play: async ({ args, canvas, userEvent }) => {
         await userEvent.tab();
         const button = canvas.getByRole('button', { name: 'Participant' });
         await expect(button).toHaveFocus();
+        const header = canvas.getByRole('columnheader', { name: 'Participant' });
+        await expect(header).toHaveAttribute('aria-sort', 'none');
         await userEvent.keyboard('{Enter}');
         await expect(args.sortChange).toHaveBeenCalledWith({ field: 'name', order: -1 });
         await waitFor(async () => {
-            await expect(canvas.getByRole('columnheader', { name: 'Participant' })).toHaveAttribute('aria-sort', 'descending');
+            await expect(header).toHaveAttribute('aria-sort', 'descending');
             await expect(canvas.getAllByRole('row')[1]).toHaveTextContent('Margaret Hamilton');
+        });
+        await expect(button).toHaveFocus();
+        await userEvent.keyboard(' ');
+        await expect(args.sortChange).toHaveBeenCalledTimes(2);
+        await expect(args.sortChange).toHaveBeenLastCalledWith({ field: 'name', order: 1 });
+        await waitFor(async () => {
+            await expect(header).toHaveAttribute('aria-sort', 'ascending');
+            await expect(canvas.getAllByRole('row')[1]).toHaveTextContent('Ada Lovelace');
         });
         await expect(button).toHaveFocus();
     },

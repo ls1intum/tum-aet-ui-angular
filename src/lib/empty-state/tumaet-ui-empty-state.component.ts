@@ -1,7 +1,5 @@
 import { ChangeDetectionStrategy, Component, contentChildren, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { TumAetUiEmptyStateVariant } from './tumaet-ui-empty-state.variants';
 import { TumAetUiEmptyStateActionsDirective, TumAetUiEmptyStateDocumentationDirective } from './tumaet-ui-empty-state-slot.directive';
 
@@ -9,6 +7,7 @@ import { TumAetUiEmptyStateActionsDirective, TumAetUiEmptyStateDocumentationDire
  * Explain why a view has no content or a search returned no matches. Wait until loading finishes before showing the
  * empty state.
  *
+ * Mark a projected element with `tumAetUiIcon` to show a decorative icon above the heading.
  * Your application can supply actions and a documentation link. Put each action in its own
  * `<ng-template tumAetUiEmptyStateActions>` and the link in `<ng-template tumAetUiEmptyStateDocumentation>`.
  * Both slots are optional.
@@ -17,7 +16,7 @@ import { TumAetUiEmptyStateActionsDirective, TumAetUiEmptyStateDocumentationDire
     selector: 'tumaet-ui-empty-state',
     templateUrl: './tumaet-ui-empty-state.component.html',
     styleUrl: './tumaet-ui-empty-state.component.css',
-    imports: [FaIconComponent, NgTemplateOutlet],
+    imports: [NgTemplateOutlet],
     host: {
         class: 'tumaet-ui-empty-state tumaet:flex tumaet:flex-col tumaet:items-center tumaet:gap-4 tumaet:text-center',
         '[attr.data-variant]': 'variant()',
@@ -27,9 +26,6 @@ import { TumAetUiEmptyStateActionsDirective, TumAetUiEmptyStateDocumentationDire
 export class TumAetUiEmptyStateComponent {
     protected readonly actions = contentChildren(TumAetUiEmptyStateActionsDirective);
     protected readonly documentation = contentChildren(TumAetUiEmptyStateDocumentationDirective);
-
-    /** Decorative icon shown above the empty state content. */
-    readonly icon = input<IconProp>();
 
     /** Visual treatment of the decorative icon container. */
     readonly variant = input<TumAetUiEmptyStateVariant>('outlined');

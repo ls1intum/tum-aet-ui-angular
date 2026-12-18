@@ -3,7 +3,52 @@
         display: inline-flex;
     }
 
-    .tumaet-ui-btn.tumaet-ui-btn-rounded {
-        border-radius: 9999px;
+    .tumaet-ui-button-leading,
+    .tumaet-ui-button-artwork,
+    .tumaet-ui-button-content {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .tumaet-ui-button-leading,
+    .tumaet-ui-button-content {
+        min-block-size: 1lh;
+    }
+
+    .tumaet-ui-button-content {
+        gap: inherit;
+    }
+
+    /* Keep the action's original hue, halfway between idle and disabled. */
+    button:disabled[aria-busy='true'] {
+        opacity: 0.8;
+
+        @media (forced-colors: active) {
+            opacity: 1;
+        }
+    }
+
+    .tumaet-ui-button-content:empty {
+        display: none;
+    }
+
+    /* Replace a marked icon in place. Without a slot, center the spinner over the original content. */
+    .tumaet-ui-button-leading {
+        position: relative;
+    }
+
+    .tumaet-ui-button-leading:has(.tumaet-ui-button-artwork:empty),
+    .tumaet-ui-button-leading tumaet-ui-icon {
+        position: absolute;
+    }
+
+    .tumaet-ui-button-leading tumaet-ui-icon {
+        font-size: 1.125em;
+    }
+
+    button[aria-busy='true'] .tumaet-ui-button-artwork,
+    button[aria-busy='true'] .tumaet-ui-button-leading:has(.tumaet-ui-button-artwork:empty) + .tumaet-ui-button-content {
+        opacity: 0;
     }
 }

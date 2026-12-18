@@ -105,27 +105,27 @@ const meta = preview.meta({
     id: 'patterns-find-an-exercise',
     title: 'Guides/Find an exercise',
     component: ExerciseSearchExample,
-    parameters: { layout: 'padded', docs: { story: { autoplay: false } } },
+    parameters: { layout: 'padded' },
 });
 
 /** Search, reach an empty result, then clear the field from the keyboard. */
-export const Search = meta.story({
-    play: async ({ canvas, userEvent }) => {
-        const field = canvas.getByRole('searchbox', { name: 'Search exercises' });
-        await userEvent.type(field, 'graph');
-        await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(1));
-        await expect(canvas.getByText('Graph traversal')).toBeVisible();
-        await expect(canvas.getByRole('status')).toHaveTextContent('1 of 3 exercises');
-        await userEvent.keyboard('s');
-        await expect(await canvas.findByRole('heading', { name: 'No matching exercises' })).toBeVisible();
-        await expect(canvas.queryByRole('list')).not.toBeInTheDocument();
-        await userEvent.tab();
-        await expect(canvas.getByRole('button', { name: 'Clear search' })).toHaveFocus();
-        await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(field).toHaveFocus());
-        await waitFor(() => expect(canvas.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument());
-        await expect(field).toHaveValue('');
-        await expect(canvas.getAllByRole('listitem')).toHaveLength(3);
-        await expect(canvas.getByRole('status')).toHaveTextContent('3 of 3 exercises');
-    },
+export const Search = meta.story();
+
+Search.test('filters exercises and restores the list when cleared', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const field = canvas.getByRole('searchbox', { name: 'Search exercises' });
+    await userEvent.type(field, 'graph');
+    await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(1));
+    await expect(canvas.getByText('Graph traversal')).toBeVisible();
+    await expect(canvas.getByRole('status')).toHaveTextContent('1 of 3 exercises');
+    await userEvent.keyboard('s');
+    await expect(await canvas.findByRole('heading', { name: 'No matching exercises' })).toBeVisible();
+    await expect(canvas.queryByRole('list')).not.toBeInTheDocument();
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'Clear search' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(field).toHaveFocus());
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument());
+    await expect(field).toHaveValue('');
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(3);
+    await expect(canvas.getByRole('status')).toHaveTextContent('3 of 3 exercises');
 });

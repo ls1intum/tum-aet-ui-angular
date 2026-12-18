@@ -1,6 +1,8 @@
+import { preserveFocusOnMove } from '../internal/preserve-focus-on-move';
+import { TumAetUiChartMarkDirective, TumAetUiChartNavigationDirective } from './tumaet-ui-chart-navigation.directive';
 import { TumAetUiChartClipPathComponent } from './tumaet-ui-chart-clip-path.component';
 import { TumAetUiChartCanvasDirective } from './tumaet-ui-chart-canvas.directive';
-import { chartDataRows, createChartVisibility, observeChartSize, visibleChartSeries } from './tumaet-ui-chart-state';
+import { chartDataRows, createSeriesState, observeChartSize } from './tumaet-ui-chart-state';
 import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { TumAetUiChartDatumContext, TumAetUiChartSelectEvent, TumAetUiChartSeries, TumAetUiLineChartConfig } from './tumaet-ui-chart.types';
 import { allIntegers, bandScale, finiteValues, linearScale, niceDomain } from './tumaet-ui-chart.scales';
@@ -35,7 +37,7 @@ interface LineView {
     paths: string[];
     color: string;
     dashed: boolean;
-    points: { key: string; x: number; y: number; context: TumAetUiChartDatumContext }[];
+    points: { key: string; x: number; y: number; visible: boolean; context: TumAetUiChartDatumContext }[];
 }
 
 let nextLineChartId = 0;
@@ -57,6 +59,8 @@ let nextLineChartId = 0;
     imports: [
         TumAetUiChartClipPathComponent,
         TumAetUiChartCanvasDirective,
+        TumAetUiChartNavigationDirective,
+        TumAetUiChartMarkDirective,
         TumAetUiChartAxesComponent,
         TumAetUiChartLegendComponent,
         TumAetUiChartTooltipComponent,
@@ -81,15 +85,18 @@ export class TumAetUiLineChartComponent {
      * `yAxis.min` to change that), segments are straight, every point has a marker and the legend is hidden.
      */
     readonly config = input<TumAetUiLineChartConfig>({});
-    /** Accessible name of the chart and caption of its hidden data table. Without it or `ariaLabelledBy`, the SVG is hidden from assistive technology. */
+    /** Accessible name of the chart and caption of its hidden data table. An unnamed, non-interactive SVG is decorative. */
     readonly ariaLabel = input<string>();
 
     /** Names the chart from a visible heading instead of a literal label. */
     readonly ariaLabelledBy = input<string>();
 
     /**
-     * Makes every point a focusable button named by its category and value, which Enter or Space selects, and shows a pointer cursor.
-     * Name the chart as well: an unnamed chart hides its points from assistive technology. Clicks emit `dataSelect` either way.
+     * Adds one Tab stop for all points. Left and Right move along a series, skipping gaps. Home and End go to its
+     * first and last values. Up and Down switch series at the same category, or the nearest available category.
+     * Left and Right reverse in right-to-left layouts.
+     * Enter or Space selects the focused point. Clicks emit `dataSelect` even when `interactive` is off.
+     * Use `ariaLabel` or `ariaLabelledBy` to name the chart and give each series a distinct label.
      */
     readonly interactive = input(false, { transform: booleanAttribute });
 
@@ -109,13 +116,9 @@ export class TumAetUiLineChartComponent {
 
     private readonly size = observeChartSize(this.canvas);
     protected readonly hovered = signal<{ index: number; x: number; y: number; hostWidth: number; hostHeight: number } | undefined>(undefined);
-    /** Series the reader switched off in the legend, by index. */
-    private readonly visibility = createChartVisibility();
-    private readonly hiddenSeries = this.visibility.hidden;
-    protected readonly onLegendToggle = this.visibility.toggle;
-
-    /** The series actually drawn, paired with their original index so meta and colors stay aligned. */
-    private readonly visibleSeries = visibleChartSeries(this.series, this.hiddenSeries);
+    private readonly seriesState = createSeriesState(this.labels, this.series);
+    protected readonly onLegendToggle = this.seriesState.toggle;
+    private readonly visibleSeries = this.seriesState.visible;
 
     /** Keep integer-valued series on whole-number ticks. */
     private readonly minTickStep = computed(() => (allIntegers(this.visibleSeries().flatMap(({ entry }) => [...entry.data])) ? 1 : 0));
@@ -188,7 +191,7 @@ export class TumAetUiLineChartComponent {
             const paths = segmentsOf(positioned, spanGaps).map(build);
             const color = entry.color ?? 'var(--tumaet-ui-primary-color)';
             return {
-                key: `${seriesIndex}`,
+                key: this.seriesState.key(seriesIndex),
                 paths,
                 color,
                 dashed: entry.referenceLine ?? false,
@@ -198,9 +201,10 @@ export class TumAetUiLineChartComponent {
                               point
                                   ? [
                                         {
-                                            key: `${seriesIndex}-${index}`,
+                                            key: this.seriesState.mark(seriesIndex, index),
                                             x: point.x,
                                             y: point.y,
+                                            visible: point.y >= 0 && point.y <= plot.height,
                                             context: {
                                                 seriesIndex,
                                                 index,
@@ -219,7 +223,11 @@ export class TumAetUiLineChartComponent {
     });
 
     /** Points are buttons only on an interactive chart that draws them; without points, or with reference lines alone, the chart stays an image. */
-    protected readonly hasPointButtons = computed(() => this.interactive() && this.lines().some((line) => line.points.length > 0));
+    protected readonly hasPointButtons = computed(() => this.interactive() && this.lines().some((line) => line.points.some((point) => point.visible)));
+
+    constructor() {
+        preserveFocusOnMove(() => this.hostElement, this.lines, 'delegate');
+    }
 
     protected readonly gridLines = computed<ChartGridLine[]>(() =>
         (this.config().yAxis?.display ?? true) ? gridLineViews(this.plot(), this.valueScale(), this.valueTickLabels(), false) : [],
@@ -247,7 +255,7 @@ export class TumAetUiLineChartComponent {
 
     protected readonly legendPosition = computed(() => legendPositionOf(this.config().legend));
 
-    protected readonly legendItems = computed(() => seriesLegendItems(this.series(), this.hiddenSeries(), 'exclude'));
+    protected readonly legendItems = computed(() => seriesLegendItems(this.series(), this.seriesState, 'exclude'));
 
     /** The x coordinate of the guide drawn through the hovered category. */
     protected readonly guideX = computed(() => {
@@ -321,10 +329,8 @@ export class TumAetUiLineChartComponent {
         this.hovered.set(undefined);
     }
 
-    /** Keyboard activation of a focused point. */
     protected onPointSelect(context: TumAetUiChartDatumContext): void {
-        const { seriesIndex, index, label, seriesLabel, value, meta } = context;
-        this.dataSelect.emit({ seriesIndex, index, label, seriesLabel, value, meta });
+        this.dataSelect.emit({ ...context });
     }
 
     protected onPlotClick(event: MouseEvent): void {
@@ -350,7 +356,6 @@ export class TumAetUiLineChartComponent {
         if (!nearest || shortest > SELECT_RADIUS) {
             return;
         }
-        const { seriesIndex, index, label, seriesLabel, value, meta } = nearest;
-        this.dataSelect.emit({ seriesIndex, index, label, seriesLabel, value, meta });
+        this.onPointSelect(nearest);
     }
 }

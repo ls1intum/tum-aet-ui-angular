@@ -1,19 +1,28 @@
-@if (request(); as req) {
-    <tumaet-ui-dialog [visible]="visible()" [closable]="true" [header]="req.header" [role]="'alertdialog'" [ariaDescribedBy]="messageId" (hidden)="onDialogHide()">
-        <div class="tumaet:flex tumaet:items-center tumaet:gap-4">
-            @if (req.icon) {
-                <fa-icon [icon]="req.icon" class="tumaet:size-8 tumaet:shrink-0 tumaet:text-2xl tumaet:text-muted" />
-            }
-            <span [id]="messageId" class="tumaet-ui-confirm-dialog-message tumaet:whitespace-pre-line">{{ req.message }}</span>
-        </div>
-        @if (req.details) {
-            <div class="tumaet-ui-confirm-dialog-details tumaet:mt-4">
-                <ng-container [ngTemplateOutlet]="req.details" />
+<ng-container uiAlertDialog [open]="!!request() && request() === displayed()" (beforeOpenChange)="decide($event)" (openChangeComplete)="!$event && displayed.set(request())">
+    <div *uiAlertDialogBackdrop></div>
+    <section *uiAlertDialogContent>
+        @if (displayed(); as req) {
+            <header>
+                <h2 uiAlertDialogTitle>{{ req.header }}</h2>
+                <button uiAlertDialogClose type="button" class="tumaet-ui-dialog-close" [attr.aria-label]="'tumAetUi.dialog.close' | tumAetUiTranslate">
+                    <tumaet-ui-icon [path]="closeIcon" />
+                </button>
+            </header>
+            <div class="tumaet:flex tumaet:items-center tumaet:gap-4">
+                @if (req.icon) {
+                    <span aria-hidden="true" class="tumaet:inline-flex tumaet:shrink-0 tumaet:text-2xl tumaet:text-muted">
+                        <ng-container [ngTemplateOutlet]="req.icon" />
+                    </span>
+                }
+                <p uiAlertDialogDescription class="tumaet:whitespace-pre-line">{{ req.message }}</p>
             </div>
+            @if (req.details) {
+                <ng-container [ngTemplateOutlet]="req.details" />
+            }
+            <footer>
+                <button uiAlertDialogClose type="button" tumAetUiButton data-autofocus [severity]="req.rejectSeverity ?? 'secondary'">{{ req.rejectLabel }}</button>
+                <button uiAlertDialogClose type="button" tumAetUiButton value="accept" [severity]="req.acceptSeverity ?? 'primary'">{{ req.acceptLabel }}</button>
+            </footer>
         }
-        <ng-template #footer>
-            <tumaet-ui-button [severity]="req.rejectSeverity ?? 'secondary'" (clicked)="reject()">{{ req.rejectLabel }}</tumaet-ui-button>
-            <tumaet-ui-button [severity]="req.acceptSeverity ?? 'primary'" (clicked)="accept()">{{ req.acceptLabel }}</tumaet-ui-button>
-        </ng-template>
-    </tumaet-ui-dialog>
-}
+    </section>
+</ng-container>

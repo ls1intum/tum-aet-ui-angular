@@ -1,7 +1,7 @@
 import { Component, ElementRef, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { chartDataRows, createChartVisibility, observeChartSize, visibleChartSeries } from './tumaet-ui-chart-state';
+import { chartDataRows, createSeriesState, observeChartSize } from './tumaet-ui-chart-state';
 import { TumAetUiChartSeries } from './tumaet-ui-chart.types';
 
 // The SVG template supplies the view query that the resize lifecycle observes after rendering.
@@ -21,18 +21,15 @@ describe('chart state', () => {
         const first = { label: 'First', data: [1, 2] };
         const second = { label: 'Second', data: [3] };
         const series = signal<readonly TumAetUiChartSeries[]>([first, second]);
-        const visibility = createChartVisibility();
-        const visible = visibleChartSeries(series, visibility.hidden);
-        const initialHidden = visibility.hidden();
-        visibility.toggle('0');
-        expect(initialHidden.size).toBe(0);
-        expect(visible()).toEqual([{ entry: second, index: 1 }]);
-        expect(visible()[0].entry).toBe(second);
+        const state = createSeriesState(signal(['A', 'B']), series);
+        state.toggle(state.key(0));
+        expect(state.visible()).toEqual([{ entry: second, index: 1 }]);
         series.set([second, first]);
-        expect(visible()).toEqual([{ entry: first, index: 1 }]);
-        visibility.toggle('0');
-        expect(visible().map(({ index }) => index)).toEqual([0, 1]);
-        expect(createChartVisibility().hidden().size).toBe(0);
+        expect(state.visible()).toEqual([{ entry: second, index: 0 }]);
+        series.set([second]);
+        expect(state.visible()).toHaveLength(1);
+        series.set([second, first]);
+        expect(state.visible().map(({ index }) => index)).toEqual([0, 1]);
     });
 
     it('preserves missing values and every series in the accessible table', () => {

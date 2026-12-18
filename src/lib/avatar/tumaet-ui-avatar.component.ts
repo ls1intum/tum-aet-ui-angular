@@ -1,15 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input } from '@angular/core';
+import { Avatar, AvatarFallback, AvatarImage } from '@ui-sdk/angular/avatar';
 import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
 
 /**
- * Identify a person with a round portrait. If `imageUrl` is missing or the image fails to load, the avatar shows initials
- * from `name`.
+ * Identify a person with a round portrait. [SDK Avatar](https://ui-sdk.dev/docs/angular/components/avatar)
+ * shows initials from `name` while the portrait loads, when it fails or when no URL is given.
  *
  * Screen readers announce the avatar as an image with the person's name. Set `decorative` when the name appears beside
  * the portrait to avoid announcing it twice.
  */
 @Component({
     selector: 'tumaet-ui-avatar',
+    hostDirectives: [Avatar],
+    imports: [AvatarImage, AvatarFallback],
     templateUrl: './tumaet-ui-avatar.component.html',
     styleUrl: './tumaet-ui-avatar.component.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,8 +35,7 @@ export class TumAetUiAvatarComponent {
     readonly imageUrl = input<string>();
     readonly size = input<'small' | 'default' | 'large'>('default');
     /** Hides the avatar from assistive technology, for an avatar beside the visible name of the same person. */
-    readonly decorative = input(false);
-    protected readonly failed = linkedSignal({ source: this.imageUrl, computation: () => false });
+    readonly decorative = input(false, { transform: booleanAttribute });
     protected readonly accessibleName = computed(() => {
         this.translator.translationChanges?.();
         return this.name().trim() || this.translator.translate('tumAetUi.avatar.unknown');

@@ -11,6 +11,16 @@ body {
     font-family: var(--tumaet-ui-font-family);
 }
 
+.tumaet-ui-story-palette {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: calc(3 * var(--tumaet-ui-spacing));
+    justify-items: center;
+    align-items: center;
+    font-size: var(--tumaet-ui-font-size-sm);
+    text-transform: capitalize;
+}
+
 .tumaet-ui-story-form {
     display: grid;
     width: min(20rem, calc(100vw - 2rem));
@@ -40,7 +50,8 @@ body {
     width: 100%;
 }
 
-.tumaet-ui-story-form fieldset {
+.tumaet-ui-story-form fieldset,
+fieldset.tumaet-ui-story-form {
     display: grid;
     gap: calc(var(--tumaet-ui-spacing) * 2);
     margin: 0;
@@ -54,10 +65,16 @@ body {
 
 .tumaet-ui-story-form fieldset label,
 .tumaet-ui-story-inline-control,
+fieldset.tumaet-ui-story-form > label,
 .tumaet-ui-story-inline-control > label {
     display: flex;
     align-items: center;
     gap: calc(var(--tumaet-ui-spacing) * 2);
+}
+
+fieldset.tumaet-ui-story-form > label:not(:first-of-type) {
+    padding-inline-start: calc(7 * var(--tumaet-ui-spacing));
+    font-weight: 400;
 }
 
 /* Keep the four examples in pairs while each control has room to fit. */

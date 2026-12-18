@@ -1,11 +1,7 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, signal } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, signal } from '@angular/core';
 import { TUM_AET_UI_FORM_FIELD, TumAetUiFormFieldContext } from './tumaet-ui-form-field.token';
 
 let nextFormFieldId = 0;
-
-/** Elements the browser focuses itself when their `<label for>` is clicked. */
-const LABELABLE_ELEMENTS = 'button, input, meter, output, progress, select, textarea';
 
 /**
  * Wrap one control to give it a label, a required marker, a hint and an error message. A `tumaet-ui-date-picker`
@@ -31,14 +27,12 @@ const LABELABLE_ELEMENTS = 'button, input, meter, output, progress, select, text
     styleUrl: './tumaet-ui-form-field.component.css',
     host: {
         class: 'tumaet-ui-form-field',
-        '(click)': 'onClick($event)',
+        '(click)': 'focusCustomControl($event)',
     },
     providers: [{ provide: TUM_AET_UI_FORM_FIELD, useExisting: TumAetUiFormFieldComponent }],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiFormFieldComponent implements TumAetUiFormFieldContext {
-    private readonly document = inject(DOCUMENT);
-
     /** Label text. Omit it when projecting a `[tumAetUiFormFieldLabel]` slot instead. */
     readonly label = input<string>('');
 
@@ -81,17 +75,11 @@ export class TumAetUiFormFieldComponent implements TumAetUiFormFieldContext {
         this.reportedControlId.set(id);
     }
 
-    /**
-     * A click on the label focuses the control it labels. The browser does this for a labelable element by itself;
-     * this covers the one that is not, such as a `div` with `role="combobox"`, which is focusable through `tabindex`.
-     */
-    protected onClick(event: MouseEvent): void {
-        if (!(event.target instanceof Element) || event.target.closest('.tumaet-ui-form-field-label') === null) {
-            return;
-        }
-        const target = this.document.getElementById(this.labelTargetId());
-        if (target && !target.matches(LABELABLE_ELEMENTS)) {
-            target.focus();
+    // A custom control using the public field token may be focusable without being labelable.
+    protected focusCustomControl(event: MouseEvent): void {
+        const label = event.target instanceof Element ? event.target.closest('label') : null;
+        if (!event.defaultPrevented && label?.id === this.labelId() && !label.control) {
+            label.ownerDocument.getElementById(label.htmlFor)?.focus();
         }
     }
 

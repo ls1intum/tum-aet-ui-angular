@@ -13,8 +13,7 @@ const createRule = ESLintUtils.RuleCreator(() => '');
  * Preferred, in this order:
  *   1. Declare the component in a template. When the set of components is closed and known, a `@switch` over the
  *      alternatives is type checked by the template compiler, including every input name and value.
- *   2. For a component that has to be created in code, use `setInputs` from `app/foundation/util/set-inputs.util`
- *      (inside `packages/tum-aet-ui` its internal counterpart), which checks the names and value types at compile time.
+ *   2. For a dynamically created component, use the typed `setInputs` helper in `src/lib/internal/set-inputs.ts`.
  *
  * Every access to a member named `setInput` is reported, not only direct calls, so that aliasing the method
  * (`const set = ref.setInput`), destructuring it (`const { setInput } = ref`) and calling it through `call`, `apply` or
@@ -30,8 +29,7 @@ export default createRule({
                 'Forbid using the `setInput` member of a component reference in client production code, because the input name and the value are not type checked. Allowed only in *.spec.ts test files.',
         },
         messages: {
-            noSetInput:
-                '`setInput` takes the input name as a plain string, so a misspelled input or a value of the wrong type is not caught by the compiler. Declare the component in a template (for a closed set of components use a `@switch`), or use `setInputs` from `app/foundation/util/set-inputs.util`.',
+            noSetInput: 'Declare the component in a template or use `setInputs` from `src/lib/internal/set-inputs.ts` so TypeScript checks input names and values.',
         },
         schema: [],
     },

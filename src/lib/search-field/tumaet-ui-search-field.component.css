@@ -20,7 +20,11 @@
     }
 
     .tumaet-ui-search-field-clear {
-        inset-inline-end: calc(var(--tumaet-ui-spacing) * 2.5);
+        inset-inline-end: calc(var(--tumaet-ui-spacing) * 1.5);
+        display: grid;
+        place-items: center;
+        min-inline-size: 24px;
+        min-block-size: 24px;
     }
 
     /* Both paddings are constant so the term does not shift when the clear control appears. */

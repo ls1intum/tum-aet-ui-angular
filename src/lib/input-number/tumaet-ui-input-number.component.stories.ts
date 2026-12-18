@@ -56,16 +56,13 @@ export class ExampleComponent {
     },
 });
 
-export const FormatsTypedValue = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ canvas, userEvent }) => {
-        const input = canvas.getByRole('spinbutton', { name: 'Capacity' });
-        await userEvent.type(input, '1234');
-        await expect(input).toHaveValue('1,234');
-        await userEvent.keyboard('{ArrowUp}');
-        await expect(input).toHaveValue('1,235');
-        await expect(input).toHaveAttribute('aria-valuenow', '1235');
-    },
+Default.test('formats the typed number before stepping', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole('spinbutton', { name: 'Capacity' });
+    await userEvent.type(input, '1234');
+    await expect(input).toHaveValue('1,234');
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(input).toHaveValue('1,235');
+    await expect(input).toHaveAttribute('aria-valuenow', '1235');
 });
 
 /** Use `prefix` and `suffix` to put the number in context. Only the number of weeks goes into the form value. */
@@ -77,6 +74,13 @@ export const WithAffixes = meta.story({
         prefix: 'every ',
         suffix: ' week(s)',
     },
+});
+
+WithAffixes.test('separates the displayed units from the numeric value', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const field = canvas.getByRole('spinbutton', { name: 'Repetition frequency' });
+    await userEvent.type(field, '12');
+    await expect(field).toHaveValue('every 12 week(s)');
+    await expect(field).toHaveAttribute('aria-valuenow', '12');
 });
 
 /** Place the unit in a group addon to keep it visible even when the number is empty. Connect the label to the inner input with `inputId`. */

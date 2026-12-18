@@ -3,101 +3,84 @@
         position: relative;
         display: inline-flex;
 
-        /*
-         * Same as tumaet-ui-checkbox: the token fallback keeps the height from falling back to auto, where a flex row's
-         * default `stretch` would grow the control to the height of a label that wraps onto several lines.
-         */
-        width: calc(var(--tumaet-ui-spacing, 0.25rem) * 5);
-        height: calc(var(--tumaet-ui-spacing, 0.25rem) * 5);
-
-        /* Neither grow nor shrink, so a tight row cannot squeeze the circle into an oval either. */
-        flex: 0 0 auto;
+        /* Stay square beside a wrapping label even outside a themed container. */
+        inline-size: calc(var(--tumaet-ui-spacing, 0.25rem) * 5);
+        block-size: calc(var(--tumaet-ui-spacing, 0.25rem) * 5);
+        flex: none;
         vertical-align: bottom;
-        user-select: none;
     }
 
-    .tumaet-ui-radio-button-input {
+    input {
         position: absolute;
         inset: 0;
-        width: 100%;
-        height: 100%;
+        inline-size: 100%;
+        block-size: 100%;
         margin: 0;
-        padding: 0;
-        z-index: 1;
         opacity: 0;
         cursor: pointer;
-        appearance: none;
-        border-radius: 50%;
     }
 
-    .tumaet-ui-radio-button-input:disabled {
+    input:disabled {
         cursor: default;
     }
 
     .tumaet-ui-radio-button-box {
-        /*
-         * width/height are 100% of the host and a border is added on top, so this must measure the border inside
-         * those 100%. The kit ships no global reset, and relying on the host application's would leave the box
-         * two pixels taller than it is wide wherever there is none.
-         */
+        display: grid;
+        place-items: center;
         box-sizing: border-box;
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 100%;
-        border-width: 1px;
-        border-style: solid;
-        border-radius: 50%;
-        box-shadow:
-            0 0 transparent,
-            0 0 transparent,
-            0 1px 2px 0 color-mix(in srgb, var(--tumaet-ui-text-color) 5%, transparent);
-        transition:
-            background-color 0.2s,
-            border-color 0.2s,
-            box-shadow 0.2s,
-            outline-color 0.2s;
-    }
-
-    .tumaet-ui-radio-button-box::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        background-color: transparent;
+        inline-size: 100%;
+        block-size: 100%;
         pointer-events: none;
-        transition: background-color 0.15s ease;
-    }
-
-    .tumaet-ui-radio-button-icon {
-        /*
-         * Same fallback as the host, and for a sharper reason: this element has no content, so an invalid calc leaves both
-         * dimensions at auto, which is zero. The ring would render while the dot inside it disappeared, and a selected
-         * radio would read as unselected.
-         */
-        width: calc(var(--tumaet-ui-spacing, 0.25rem) * 3);
-        height: calc(var(--tumaet-ui-spacing, 0.25rem) * 3);
+        background: var(--tumaet-ui-control-background);
+        border: 1px solid var(--tumaet-ui-control-border-color);
         border-radius: 50%;
-        visibility: hidden;
+        box-shadow: var(--tumaet-ui-shadow-xs);
+        color: var(--tumaet-ui-primary-contrast-color);
     }
 
-    :host:has(.tumaet-ui-radio-button-input:checked) .tumaet-ui-radio-button-icon {
-        visibility: visible;
+    input:hover:enabled + .tumaet-ui-radio-button-box {
+        border-color: var(--tumaet-ui-control-border-hover-color);
     }
 
-    :host:has(.tumaet-ui-radio-button-input:hover:not(:disabled)) .tumaet-ui-radio-button-box::after {
-        background-color: color-mix(in srgb, var(--tumaet-ui-text-color) 5%, transparent);
+    input:checked + .tumaet-ui-radio-button-box {
+        background: var(--tumaet-ui-primary-color);
+        border-color: var(--tumaet-ui-primary-color);
     }
 
-    :host:has(.tumaet-ui-radio-button-input:focus-visible) .tumaet-ui-radio-button-box {
+    input:disabled + .tumaet-ui-radio-button-box {
+        background: var(--tumaet-ui-disabled-background);
+        border-color: var(--tumaet-ui-control-border-color);
+        color: var(--tumaet-ui-disabled-color);
+    }
+
+    input:focus-visible + .tumaet-ui-radio-button-box {
         outline: 2px solid var(--tumaet-ui-focus-color);
         outline-offset: 2px;
     }
 
+    .tumaet-ui-radio-button-icon {
+        inline-size: calc(var(--tumaet-ui-spacing, 0.25rem) * 3);
+        block-size: calc(var(--tumaet-ui-spacing, 0.25rem) * 3);
+        border-radius: 50%;
+        background: currentcolor;
+        visibility: hidden;
+    }
+
+    input:checked + .tumaet-ui-radio-button-box .tumaet-ui-radio-button-icon {
+        visibility: visible;
+    }
+
+    /* A deferred ngModel write can arrive after layout. Animate changes on the focused control only. */
+    @media (prefers-reduced-motion: no-preference) {
+        input:focus + .tumaet-ui-radio-button-box {
+            transition:
+                background-color var(--tumaet-ui-state-duration) ease-out,
+                border-color var(--tumaet-ui-state-duration) ease-out;
+        }
+    }
+
     @media (forced-colors: active) {
-        .tumaet-ui-radio-button-input {
+        input {
             appearance: auto;
             opacity: 1;
         }

@@ -1,16 +1,37 @@
 <div class="tumaet-ui-chart-layout" [attr.data-legend]="legendPosition() ?? 'none'">
-    <svg #canvas tumAetUiChartCanvas [ariaLabel]="ariaLabel()" [ariaLabelledBy]="ariaLabelledBy()">
+    <svg
+        #canvas
+        tumAetUiChartCanvas
+        tumAetUiChartNavigation
+        [interactive]="hasSliceButtons()"
+        [attr.tabindex]="interactive() && !hasSliceButtons() && (ariaLabel() || ariaLabelledBy()) ? -1 : undefined"
+        (activateMark)="onSliceSelect($event)"
+        [ariaLabel]="ariaLabel()"
+        [ariaLabelledBy]="ariaLabelledBy()"
+    >
         @for (slice of slices(); track slice.key) {
-            <path
-                class="tumaet-ui-doughnut-chart-slice"
-                [class.tumaet-ui-doughnut-chart-slice-interactive]="interactive()"
-                [attr.d]="slice.path"
-                [attr.fill]="slice.color"
-                (mouseenter)="onSliceEnter(slice, $event)"
-                (mousemove)="onSliceEnter(slice, $event)"
-                (mouseleave)="onSliceLeave()"
-                (click)="onSliceSelect(slice)"
-            />
+            @if (interactive() && slice.path) {
+                <path
+                    class="tumaet-ui-doughnut-chart-slice"
+                    [tumAetUiChartMark]="slice"
+                    [attr.aria-label]="accessibleName(slice.context)"
+                    [attr.d]="slice.path"
+                    [attr.fill]="slice.color"
+                    (mouseenter)="onSliceEnter(slice, $event)"
+                    (mousemove)="onSliceEnter(slice, $event)"
+                    (mouseleave)="onSliceLeave()"
+                />
+            } @else {
+                <path
+                    class="tumaet-ui-doughnut-chart-slice"
+                    [attr.d]="slice.path"
+                    [attr.fill]="slice.color"
+                    (mouseenter)="onSliceEnter(slice, $event)"
+                    (mousemove)="onSliceEnter(slice, $event)"
+                    (mouseleave)="onSliceLeave()"
+                    (click)="onSliceSelect(slice.context)"
+                />
+            }
         }
     </svg>
 

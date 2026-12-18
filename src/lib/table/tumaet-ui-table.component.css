@@ -3,20 +3,12 @@
         display: contents;
     }
 
-    .cdk-table {
-        width: 100%;
-    }
-
-    .cdk-table td {
+    tr:not(:last-child) > td {
         border-bottom-width: 1px;
         border-bottom-style: solid;
     }
 
-    .cdk-table tr:last-child td {
-        border-bottom-width: 0;
-    }
-
-    .cdk-table tr.tumaet-ui-table-row-highlighted {
+    tbody > tr.tumaet-ui-table-row-highlighted {
         background-color: var(--tumaet-ui-highlight-background);
         color: var(--tumaet-ui-highlight-color);
 

@@ -1,6 +1,8 @@
+import { preserveFocusOnMove } from '../internal/preserve-focus-on-move';
+import { TumAetUiChartMarkDirective, TumAetUiChartNavigationDirective } from './tumaet-ui-chart-navigation.directive';
 import { TumAetUiChartClipPathComponent } from './tumaet-ui-chart-clip-path.component';
 import { TumAetUiChartCanvasDirective } from './tumaet-ui-chart-canvas.directive';
-import { chartDataRows, createChartVisibility, observeChartSize, visibleChartSeries } from './tumaet-ui-chart-state';
+import { chartDataRows, createSeriesState, observeChartSize } from './tumaet-ui-chart-state';
 import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { TumAetUiBarChartConfig, TumAetUiChartAxisConfig, TumAetUiChartDatumContext, TumAetUiChartSelectEvent, TumAetUiChartSeries } from './tumaet-ui-chart.types';
 import { allIntegers, bandScale, finiteValues, linearScale, niceDomain } from './tumaet-ui-chart.scales';
@@ -41,6 +43,7 @@ interface BarView {
     height: number;
     color: string;
     context: TumAetUiChartDatumContext;
+    visible: boolean;
     dataLabel?: { x: number; y: number; anchor: string; text: string };
 }
 
@@ -62,6 +65,8 @@ let nextBarChartId = 0;
     imports: [
         TumAetUiChartClipPathComponent,
         TumAetUiChartCanvasDirective,
+        TumAetUiChartNavigationDirective,
+        TumAetUiChartMarkDirective,
         TumAetUiChartAxesComponent,
         TumAetUiChartLegendComponent,
         TumAetUiChartTooltipComponent,
@@ -91,15 +96,18 @@ export class TumAetUiBarChartComponent {
      * value axis includes zero, the legend is hidden and hovering a bar shows its value.
      */
     readonly config = input<TumAetUiBarChartConfig>({});
-    /** Accessible name of the chart and caption of its hidden data table. Without it or `ariaLabelledBy`, the SVG is hidden from assistive technology. */
+    /** Accessible name of the chart and caption of its hidden data table. An unnamed, non-interactive SVG is decorative. */
     readonly ariaLabel = input<string>();
 
     /** Names the chart from a visible heading instead of a literal label. */
     readonly ariaLabelledBy = input<string>();
 
     /**
-     * Makes every bar a focusable button named by its category and value, which Enter or Space selects, and shows a pointer cursor.
-     * Name the chart as well: an unnamed chart hides its bars from assistive technology. Clicks emit `dataSelect` either way.
+     * Adds one Tab stop for all bars. Left and Right move along a series, skipping gaps. Home and End go to its
+     * first and last values. Up and Down switch series at the same category, or the nearest available category.
+     * Horizontal bars swap the arrow axes. Left and Right reverse in right-to-left layouts.
+     * Enter or Space selects the focused bar. Clicks emit `dataSelect` even when `interactive` is off.
+     * Use `ariaLabel` or `ariaLabelledBy` to name the chart and give each series a distinct label.
      */
     readonly interactive = input(false, { transform: booleanAttribute });
 
@@ -116,15 +124,11 @@ export class TumAetUiBarChartComponent {
 
     private readonly size = observeChartSize(this.canvas);
     protected readonly hovered = signal<{ index: number; seriesIndex: number; x: number; y: number; hostWidth: number; hostHeight: number } | undefined>(undefined);
-    /** Series the reader switched off in the legend, by index. */
-    private readonly visibility = createChartVisibility();
-    private readonly hiddenSeries = this.visibility.hidden;
-    protected readonly onLegendToggle = this.visibility.toggle;
+    private readonly seriesState = createSeriesState(this.labels, this.series);
+    protected readonly onLegendToggle = this.seriesState.toggle;
+    private readonly visibleSeries = this.seriesState.visible;
 
-    /** The series actually drawn, paired with their original index so meta and colors stay aligned. */
-    private readonly visibleSeries = visibleChartSeries(this.series, this.hiddenSeries);
-
-    private readonly horizontal = computed(() => this.config().horizontal ?? false);
+    protected readonly horizontal = computed(() => this.config().horizontal ?? false);
     private readonly stacked = computed(() => this.config().stacked ?? false);
 
     /** The axis carrying the numeric values: x for horizontal bars, y otherwise. */
@@ -252,9 +256,11 @@ export class TumAetUiBarChartComponent {
                 };
                 const color = entry.colors?.[index % entry.colors.length] ?? entry.color ?? 'var(--tumaet-ui-primary-color)';
 
+                const key = this.seriesState.mark(seriesIndex, index);
+                const visible = start === end ? start >= min && start <= max : Math.max(start, end) > min && Math.min(start, end) < max;
                 const bar: BarView = horizontal
-                    ? { key: `${seriesIndex}-${index}`, x: Math.min(from, to), y: crossStart, width: Math.abs(to - from), height: thickness, color, context }
-                    : { key: `${seriesIndex}-${index}`, x: crossStart, y: Math.min(from, to), width: thickness, height: Math.abs(to - from), color, context };
+                    ? { key, visible, x: Math.min(from, to), y: crossStart, width: Math.abs(to - from), height: thickness, color, context }
+                    : { key, visible, x: crossStart, y: Math.min(from, to), width: thickness, height: Math.abs(to - from), color, context };
 
                 if (dataLabels) {
                     const text = dataLabels.formatter(raw, context);
@@ -267,6 +273,12 @@ export class TumAetUiBarChartComponent {
         });
         return bars;
     });
+
+    protected readonly hasBarButtons = computed(() => this.interactive() && this.bars().some((bar) => bar.visible));
+
+    constructor() {
+        preserveFocusOnMove(() => this.hostElement, this.bars, 'delegate');
+    }
 
     protected readonly gridLines = computed<ChartGridLine[]>(() =>
         (this.valueAxis()?.display ?? true) ? gridLineViews(this.plot(), this.valueScale(), this.valueTickLabels(), this.horizontal()) : [],
@@ -295,7 +307,7 @@ export class TumAetUiBarChartComponent {
 
     protected readonly legendPosition = computed(() => legendPositionOf(this.config().legend));
 
-    protected readonly legendItems = computed(() => seriesLegendItems(this.series(), this.hiddenSeries()));
+    protected readonly legendItems = computed(() => seriesLegendItems(this.series(), this.seriesState));
 
     protected readonly tooltip = computed(() => {
         const hovered = this.hovered();
@@ -333,8 +345,7 @@ export class TumAetUiBarChartComponent {
         this.hovered.set(undefined);
     }
 
-    protected onBarSelect(bar: BarView): void {
-        const { seriesIndex, index, label, seriesLabel, value, meta } = bar.context;
-        this.dataSelect.emit({ seriesIndex, index, label, seriesLabel, value, meta });
+    protected onBarSelect(context: TumAetUiChartDatumContext): void {
+        this.dataSelect.emit({ ...context });
     }
 }

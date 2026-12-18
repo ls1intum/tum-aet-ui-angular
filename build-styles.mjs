@@ -1,5 +1,5 @@
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import chokidar from 'chokidar';
 import postcss from 'postcss';
@@ -93,12 +93,12 @@ if (watching) {
     chokidar
         .watch([componentSourcePath, sourcePath, themePath, referenceThemePath], {
             ignoreInitial: true,
-            ignored: (path, stats) =>
-                stats?.isFile() &&
-                path !== sourcePath &&
-                path !== themePath &&
-                path !== referenceThemePath &&
-                (path.endsWith('.spec.ts') || path.endsWith('.stories.ts') || (!path.endsWith('.html') && !path.endsWith('.ts'))),
+            ignored: (path, stats) => {
+                if (!stats?.isFile() || path === sourcePath || path === themePath || path === referenceThemePath) return false;
+                // Shared SDK styles are imported by Tailwind. Angular watches component styles separately.
+                if (basename(path) === 'sdk.css' || path.endsWith('.html')) return false;
+                return !path.endsWith('.ts') || path.endsWith('.spec.ts') || path.endsWith('.stories.ts');
+            },
         })
         .on('all', scheduleRebuild);
 }

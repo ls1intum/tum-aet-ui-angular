@@ -5,7 +5,7 @@ import { TumAetUiTableSortableColumnComponent } from './tumaet-ui-table-sortable
 
 @Component({
     template: `
-        <table tumAetUiTable [sortField]="sortField()" [sortOrder]="sortOrder()" (sortChange)="events.push($event)">
+        <table tumAetUiTable [sortField]="sortField()" [sortOrder]="sortOrder()" [defaultSortOrder]="defaultOrder()" (sortChange)="events.push($event)">
             <thead>
                 <tr>
                     <th tumAetUiSortableColumn="login">Login</th>
@@ -20,6 +20,7 @@ import { TumAetUiTableSortableColumnComponent } from './tumaet-ui-table-sortable
 class HostComponent {
     readonly sortField = signal<string | undefined>('login');
     readonly sortOrder = signal(1);
+    readonly defaultOrder = signal(1);
     events: TumAetUiTableSortEvent[] = [];
 }
 
@@ -63,7 +64,7 @@ describe('TumAetUiTableSortableColumnComponent', () => {
     it('renders a sort icon after the projected header text', () => {
         const login = th('Login');
         expect(login.textContent).toContain('Login');
-        expect(login.querySelector('fa-icon.tumaet-ui-sort-icon')).not.toBeNull();
+        expect(login.querySelector('tumaet-ui-icon.tumaet-ui-sort-icon')).not.toBeNull();
     });
 
     it('reflects the controlled sort state via aria-sort', () => {
@@ -73,6 +74,31 @@ describe('TumAetUiTableSortableColumnComponent', () => {
         host.sortOrder.set(-1);
         fixture.detectChanges();
         expect(th('Login').getAttribute('aria-sort')).toBe('descending');
+    });
+
+    it.each([1, -1])('starts an unsorted active column at %i and only reflects accepted requests', (initial) => {
+        host.defaultOrder.set(initial);
+        host.sortOrder.set(0);
+        fixture.detectChanges();
+        expect(th('Login').getAttribute('aria-sort')).toBe('none');
+
+        button('Login').click();
+        expect(host.events).toEqual([{ field: 'login', order: initial }]);
+        host.sortOrder.set(host.events[0].order);
+        fixture.detectChanges();
+        const accepted = initial === 1 ? 'ascending' : 'descending';
+        expect(th('Login').getAttribute('aria-sort')).toBe(accepted);
+
+        button('Login').click();
+        button('Email').click();
+        fixture.detectChanges();
+        expect(host.events).toEqual([
+            { field: 'login', order: initial },
+            { field: 'login', order: -initial },
+            { field: 'email', order: initial },
+        ]);
+        expect(th('Login').getAttribute('aria-sort')).toBe(accepted);
+        expect(th('Email').getAttribute('aria-sort')).toBe('none');
     });
 
     it('uses native buttons for activation and disables them natively', () => {

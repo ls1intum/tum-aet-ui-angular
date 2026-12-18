@@ -1,3 +1,4 @@
+import type { createChartVisibility } from './tumaet-ui-chart-state';
 import { TumAetUiChartAxisConfig, TumAetUiChartDatumContext, TumAetUiChartLegendConfig, TumAetUiChartLegendPosition, TumAetUiChartSeries } from './tumaet-ui-chart.types';
 import { BandScale, LinearScale, approximateTextWidth } from './tumaet-ui-chart.scales';
 
@@ -231,10 +232,14 @@ export function axisTitleViews(plot: ChartPlot, margin: ChartMargin, xTitle?: st
 }
 
 /** Hidden entries keep their original key; line-chart reference series stay out of its legend. */
-export function seriesLegendItems(series: readonly TumAetUiChartSeries[], hidden: ReadonlySet<string>, referenceLines: 'include' | 'exclude' = 'include'): ChartLegendItem[] {
+export function seriesLegendItems(
+    series: readonly TumAetUiChartSeries[],
+    visibility: ReturnType<typeof createChartVisibility>,
+    referenceLines: 'include' | 'exclude' = 'include',
+): ChartLegendItem[] {
     return series.flatMap((entry, index) =>
         entry.label && (referenceLines === 'include' || !entry.referenceLine)
-            ? [{ key: `${index}`, label: entry.label, color: entry.color ?? 'var(--tumaet-ui-primary-color)', hidden: hidden.has(`${index}`) }]
+            ? [{ key: visibility.key(index), label: entry.label, color: entry.color ?? 'var(--tumaet-ui-primary-color)', hidden: visibility.isHidden(index) }]
             : [],
     );
 }
@@ -273,6 +278,6 @@ export function placeTooltip(hovered: { x: number; y: number; hostWidth: number;
  * unable to tell which one they are about to select, so the series label leads in that case.
  */
 export function datumAccessibleName(context: TumAetUiChartDatumContext, multiSeries: boolean): string {
-    const series = multiSeries && context.seriesLabel ? `${context.seriesLabel}, ` : '';
-    return `${series}${context.label}: ${context.value}`;
+    const series = multiSeries ? `${context.seriesLabel?.trim() || `#${context.seriesIndex + 1}`}, ` : '';
+    return `${series}${context.label.trim() || `#${context.index + 1}`}: ${context.value}`;
 }

@@ -1,29 +1,15 @@
 @if (inline()) {
-    <!-- No field, no border box: the controls sit in place at their natural width, aligned to the start. A named
-         group so a screen reader announces the whole stepper set by the field's label, not the bare hour/minute. -->
+    @let inlineLabel = !hideLabelName() && labelName() ? (labelName()! | tumAetUiTranslate) : null;
     <div
-        class="tumaet:flex tumaet:flex-col tumaet:items-start tumaet:gap-1"
+        class="tumaet:flex tumaet:w-fit tumaet:max-w-full tumaet:flex-col tumaet:gap-1"
         role="group"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.aria-label]="ariaLabelledBy() ? null : ariaLabel()"
+        [attr.aria-label]="ariaLabelledBy() ? null : ariaLabel() || inlineLabel"
     >
-        @if (!hideLabelName() && labelName()) {
-            <label [attr.for]="inputId()" class="tumaet:font-semibold tumaet:text-text">{{ labelName()! | tumAetUiTranslate }}</label>
+        @if (inlineLabel) {
+            <span class="tumaet:font-semibold tumaet:text-text">{{ inlineLabel }}</span>
         }
-        @if (!timeOnly()) {
-            <tumaet-ui-calendar
-                [selected]="value()"
-                [min]="min()"
-                [max]="max()"
-                [activeMonth]="activeMonth()"
-                (daySelected)="onDaySelect($event)"
-                (monthChange)="activeMonth.set($event)"
-            />
-        }
-        @if (!dateOnly()) {
-            <ng-container [ngTemplateOutlet]="timeControls" />
-        }
-        <ng-container [ngTemplateOutlet]="nowAction" />
+        <ng-container [ngTemplateOutlet]="controls" />
         @if (!hideValidationMessage() && showErrorBorder()) {
             <span [id]="inputId() + '-error'" role="alert" class="tumaet:mt-1 tumaet:block tumaet:text-sm tumaet:text-state-danger">
                 {{ invalidMessageKey() | tumAetUiTranslate }}
@@ -35,26 +21,30 @@
         @if ((!hideLabelName() && labelName()) || shouldDisplayTimeZoneWarning()) {
             <div class="tumaet:flex tumaet:items-center tumaet:gap-1">
                 @if (!hideLabelName() && labelName()) {
-                    <label [attr.for]="inputId()" class="tumaet:font-semibold tumaet:text-text">{{ labelName()! | tumAetUiTranslate }}</label>
+                    <label [attr.for]="inputId()" class="tumaet:font-semibold tumaet:wrap-anywhere tumaet:text-text">{{ labelName()! | tumAetUiTranslate }}</label>
                     <ng-content select="[tumAetUiDatePickerLabelAddon]" />
                 }
                 @if (shouldDisplayTimeZoneWarning()) {
-                    <!-- Font Awesome sizes `.fa-stack` in a stylesheet outside the cascade layers, so the size has to be important. -->
-                    <fa-stack
-                        class="tumaet:h-4! tumaet:w-4!"
-                        tabindex="0"
-                        role="img"
-                        [attr.aria-label]="'tumAetUi.datePicker.timeZoneWarning' | tumAetUiTranslate: { timeZone: currentTimeZone }"
-                        [tumAetUiTooltip]="'tumAetUi.datePicker.timeZoneWarning' | tumAetUiTranslate: { timeZone: currentTimeZone }"
-                    >
-                        <fa-icon [icon]="faGlobe" stackItemSize="1x" class="tumaet:text-muted" />
-                        <fa-icon [icon]="faClock" stackItemSize="1x" transform="shrink-6 down-5 right-5" class="tumaet:text-muted" />
-                    </fa-stack>
+                    <ng-container uiTooltip type="label" toggleable>
+                        @let warning = 'tumAetUi.datePicker.timeZoneWarning' | tumAetUiTranslate: { timeZone: currentTimeZone };
+                        <button type="button" uiTooltipTrigger class="tumaet-ui-date-picker-icon tumaet:cursor-help">
+                            <tumaet-ui-icon [path]="timeZoneIcon" />
+                        </button>
+                        <div *uiTooltipContent="{ sideOffset: 10 }">{{ warning }}</div>
+                    </ng-container>
                 }
             </div>
         }
 
-        <div #triggerWrapper class="tumaet:relative tumaet:flex tumaet:items-center">
+        <div
+            uiPopover
+            presentation="auto"
+            [controller]="popup"
+            [modal]="true"
+            (openChange)="onOpenChange($event)"
+            #triggerWrapper
+            class="tumaet:relative tumaet:flex tumaet:items-center"
+        >
             <input
                 #dateInput
                 [id]="inputId()"
@@ -65,42 +55,55 @@
                 [placeholder]="placeholderKey() | tumAetUiTranslate"
                 aria-haspopup="dialog"
                 [attr.aria-expanded]="isOpen()"
-                [attr.aria-controls]="isOpen() ? panelId() : null"
+                [attr.aria-controls]="isOpen() ? panel()?.nativeElement?.id : null"
                 [attr.aria-invalid]="showErrorBorder()"
                 [attr.aria-required]="ariaRequired() ? 'true' : null"
                 [attr.aria-label]="ariaLabelledBy() ? null : ariaLabel()"
                 [attr.aria-labelledby]="ariaLabelledBy() || null"
                 [attr.aria-describedby]="describedBy()"
-                (input)="onInput(dateInput.value)"
+                (input)="onInput(dateInput.value, $event)"
+                (compositionend)="onInput(dateInput.value)"
                 (blur)="onBlur(dateInput.value)"
-                (click)="onFieldClick()"
+                (click)="openOnClick() && openFromInput($event)"
                 (keydown.arrowdown)="openFromInput($event)"
-                class="tumaet-ui-date-picker-input tumaet:box-border tumaet:w-full tumaet:rounded-md tumaet:border tumaet:bg-control-background tumaet:text-text tumaet:placeholder:text-muted tumaet:disabled:bg-disabled-background tumaet:disabled:text-disabled tumaet:disabled:opacity-100 tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus tumaet:focus-visible:outline-offset-2"
+                (keydown.alt.arrowdown)="openFromInput($event)"
+                class="tumaet-ui-date-picker-input tumaet:box-border tumaet:w-full tumaet:min-w-0 tumaet:rtl:text-end tumaet:rounded-md tumaet:border tumaet:bg-control-background tumaet:text-text tumaet:placeholder:text-muted tumaet:disabled:bg-disabled-background tumaet:disabled:text-disabled tumaet:disabled:opacity-100 tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus tumaet:focus-visible:outline-offset-2"
                 [class]="inputClasses()"
             />
             @if (showClear() && !disabled()) {
                 <button
                     type="button"
-                    class="tumaet:absolute tumaet:end-9 tumaet:flex tumaet:h-6 tumaet:w-6 tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-muted tumaet:hover:text-text-hover"
+                    class="tumaet-ui-date-picker-icon tumaet:absolute tumaet:end-9 tumaet:cursor-pointer"
                     (click)="clear()"
                     [attr.aria-label]="'tumAetUi.datePicker.clear' | tumAetUiTranslate"
                 >
-                    <fa-icon [icon]="faXmark" />
+                    <tumaet-ui-icon [path]="closeIcon" />
                 </button>
             }
             <button
                 type="button"
                 tabindex="-1"
-                class="tumaet:absolute tumaet:end-2 tumaet:flex tumaet:h-6 tumaet:w-6 tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-muted tumaet:hover:text-accent tumaet:disabled:cursor-not-allowed tumaet:disabled:text-disabled"
+                class="tumaet-ui-date-picker-icon tumaet:absolute tumaet:end-2 tumaet:cursor-pointer"
                 [disabled]="disabled()"
-                (click)="toggle()"
+                uiPopoverTrigger
                 [attr.aria-label]="openLabelKey() | tumAetUiTranslate"
-                aria-haspopup="dialog"
-                [attr.aria-expanded]="isOpen() ? 'true' : 'false'"
-                [attr.aria-controls]="isOpen() ? panelId() : null"
             >
-                <fa-icon [icon]="timeOnly() ? faClock : faCalendar" />
+                <tumaet-ui-icon [path]="timeOnly() ? clockIcon : calendarIcon" />
             </button>
+            <div
+                *uiPopoverContent="{ anchor: triggerWrapper, side: 'bottom', align: 'start', sideOffset: 4, initialFocus: initialFocus() }"
+                #panel
+                class="tumaet-ui-date-picker-panel"
+                (focusin)="revealFocus($event)"
+                [attr.aria-label]="dialogLabelKey() | tumAetUiTranslate"
+            >
+                <ng-container [ngTemplateOutlet]="controls" [ngTemplateOutletContext]="{ $implicit: done }" />
+                <ng-template #done>
+                    <button type="button" uiPopoverClose tumAetUiButton severity="secondary" variant="text" size="small">
+                        <span>{{ 'tumAetUi.datePicker.done' | tumAetUiTranslate }}</span>
+                    </button>
+                </ng-template>
+            </div>
         </div>
 
         @if (showValidationMessage()) {
@@ -111,121 +114,86 @@
     </div>
 }
 
-<ng-template #panel>
-    <div
-        [id]="panelId()"
-        class="tumaet:rounded-md tumaet:border tumaet:border-border tumaet:bg-overlay-background tumaet:p-3 tumaet:shadow-lg"
-        role="dialog"
-        aria-modal="true"
-        [attr.aria-label]="dialogLabelKey() | tumAetUiTranslate"
-        cdkTrapFocus
-    >
-        @if (!timeOnly()) {
-            <tumaet-ui-calendar
-                [selected]="value()"
-                [min]="min()"
-                [max]="max()"
-                [activeMonth]="activeMonth()"
-                [focusOnInit]="true"
-                (daySelected)="onDaySelect($event)"
-                (monthChange)="activeMonth.set($event)"
-            />
-        }
-        @if (!dateOnly()) {
-            <ng-container [ngTemplateOutlet]="timeControls" />
-        }
-        <div class="tumaet:mt-3 tumaet:flex tumaet:justify-end tumaet:gap-2">
-            <ng-container [ngTemplateOutlet]="nowAction" />
-            <tumaet-ui-button severity="secondary" variant="text" size="small" (clicked)="close()">
-                <span>{{ 'tumAetUi.datePicker.done' | tumAetUiTranslate }}</span>
-            </tumaet-ui-button>
+<ng-template #controls let-done>
+    @if (!timeOnly()) {
+        <tumaet-ui-calendar
+            [selected]="value()"
+            [disabled]="disabled()"
+            [min]="min()"
+            [max]="max()"
+            [activeMonth]="activeMonth()"
+            (daySelected)="onDaySelect($event)"
+            (monthChange)="activeMonth.set($event)"
+        />
+    }
+    @if (!dateOnly() || done) {
+        <div class="tumaet:flex tumaet:flex-wrap tumaet:items-center tumaet:gap-2" [class]="timeOnly() ? '' : 'tumaet:border-t tumaet:border-border tumaet:pt-2'">
+            @if (!dateOnly()) {
+                <ng-container [ngTemplateOutlet]="timeControls" />
+            }
+            @if (showNow() || done) {
+                <div class="tumaet:ms-auto tumaet:flex tumaet:items-center tumaet:gap-2">
+                    @if (showNow()) {
+                        <button type="button" tumAetUiButton variant="outlined" size="small" [disabled]="disabled() || !nowAllowed()" (click)="selectNow()">
+                            <span>{{ 'tumAetUi.datePicker.now' | tumAetUiTranslate }}</span>
+                        </button>
+                    }
+                    <ng-container [ngTemplateOutlet]="done" />
+                </div>
+            }
         </div>
-    </div>
-</ng-template>
-
-<ng-template #nowAction>
-    @if (showNow()) {
-        <tumaet-ui-button variant="outlined" size="small" [disabled]="disabled() || !nowAllowed()" (clicked)="selectNow()">
-            <span>{{ 'tumAetUi.datePicker.now' | tumAetUiTranslate }}</span>
-        </tumaet-ui-button>
     }
 </ng-template>
 
 <ng-template #timeControls>
-    <div
-        class="tumaet:flex tumaet:items-center tumaet:justify-center tumaet:gap-2"
-        [class]="timeOnly() ? '' : 'tumaet:mt-3'"
-        role="group"
-        [attr.aria-label]="'tumAetUi.datePicker.time' | tumAetUiTranslate"
-    >
-        <div class="tumaet:flex tumaet:flex-col tumaet:items-center">
-            <button
-                type="button"
-                class="tumaet:flex tumaet:h-6 tumaet:w-6 tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:border-0 tumaet:bg-transparent tumaet:p-1 tumaet:text-muted tumaet:hover:text-accent"
-                [disabled]="disabled()"
-                (click)="stepHour(1)"
-                [attr.aria-label]="'tumAetUi.datePicker.incrementHour' | tumAetUiTranslate"
-            >
-                <fa-icon [icon]="faChevronUp" />
-            </button>
-            <input
-                #hourInput
-                type="text"
-                inputmode="numeric"
-                maxlength="2"
-                placeholder="HH"
-                [value]="displayHour()"
-                [disabled]="disabled()"
-                (change)="onHourInput(hourInput)"
-                (keydown)="onTimeKeydown($event, hourInput, 'hour')"
-                class="tumaet:box-border tumaet:w-9 tumaet:appearance-none tumaet:rounded-md tumaet:border tumaet:border-control-border tumaet:bg-control-background tumaet:py-1 tumaet:text-center tumaet:text-text tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus tumaet:focus-visible:outline-offset-2"
-                [attr.aria-label]="'tumAetUi.datePicker.hour' | tumAetUiTranslate"
-                [attr.aria-required]="ariaRequired() ? 'true' : null"
-            />
-            <button
-                type="button"
-                class="tumaet:flex tumaet:h-6 tumaet:w-6 tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:border-0 tumaet:bg-transparent tumaet:p-1 tumaet:text-muted tumaet:hover:text-accent"
-                [disabled]="disabled()"
-                (click)="stepHour(-1)"
-                [attr.aria-label]="'tumAetUi.datePicker.decrementHour' | tumAetUiTranslate"
-            >
-                <fa-icon [icon]="faChevronDown" />
-            </button>
-        </div>
-        <span class="tumaet:pb-0.5 tumaet:font-semibold tumaet:text-text">:</span>
-        <div class="tumaet:flex tumaet:flex-col tumaet:items-center">
-            <button
-                type="button"
-                class="tumaet:flex tumaet:h-6 tumaet:w-6 tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:border-0 tumaet:bg-transparent tumaet:p-1 tumaet:text-muted tumaet:hover:text-accent"
-                [disabled]="disabled()"
-                (click)="stepMinute(1)"
-                [attr.aria-label]="'tumAetUi.datePicker.incrementMinute' | tumAetUiTranslate"
-            >
-                <fa-icon [icon]="faChevronUp" />
-            </button>
-            <input
-                #minuteInput
-                type="text"
-                inputmode="numeric"
-                maxlength="2"
-                placeholder="MM"
-                [value]="displayMinute()"
-                [disabled]="disabled()"
-                (change)="onMinuteInput(minuteInput)"
-                (keydown)="onTimeKeydown($event, minuteInput, 'minute')"
-                class="tumaet:box-border tumaet:w-9 tumaet:appearance-none tumaet:rounded-md tumaet:border tumaet:border-control-border tumaet:bg-control-background tumaet:py-1 tumaet:text-center tumaet:text-text tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus tumaet:focus-visible:outline-offset-2"
-                [attr.aria-label]="'tumAetUi.datePicker.minute' | tumAetUiTranslate"
-                [attr.aria-required]="ariaRequired() ? 'true' : null"
-            />
-            <button
-                type="button"
-                class="tumaet:flex tumaet:h-6 tumaet:w-6 tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:border-0 tumaet:bg-transparent tumaet:p-1 tumaet:text-muted tumaet:hover:text-accent"
-                [disabled]="disabled()"
-                (click)="stepMinute(-1)"
-                [attr.aria-label]="'tumAetUi.datePicker.decrementMinute' | tumAetUiTranslate"
-            >
-                <fa-icon [icon]="faChevronDown" />
-            </button>
-        </div>
+    <div dir="ltr" class="tumaet:flex tumaet:items-center tumaet:gap-2 tumaet:text-base" role="group" [attr.aria-label]="'tumAetUi.datePicker.time' | tumAetUiTranslate">
+        @for (part of timeParts; track part.unit) {
+            @if (!$first) {
+                <span aria-hidden="true" class="tumaet:font-semibold tumaet:text-muted">:</span>
+            }
+            <div class="tumaet:flex tumaet:flex-col tumaet:items-center tumaet:gap-1">
+                <!-- Keep a pending edit focused until its step is applied, so blur cannot commit an intermediate value. -->
+                <button
+                    type="button"
+                    tabindex="-1"
+                    class="tumaet-ui-date-picker-icon tumaet:w-full tumaet:cursor-pointer"
+                    [disabled]="disabled()"
+                    (mousedown)="field.matches(':focus') ? $event.preventDefault() : null"
+                    (click)="editTime(field, part, 1)"
+                    [attr.aria-label]="part.up | tumAetUiTranslate"
+                >
+                    <tumaet-ui-icon [path]="chevronUpIcon" />
+                </button>
+                <input
+                    #field
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    maxlength="2"
+                    aria-keyshortcuts="ArrowUp ArrowDown"
+                    [attr.data-time-part]="part.unit"
+                    [placeholder]="part.digits"
+                    [value]="time()[part.unit]"
+                    [disabled]="disabled()"
+                    (focus)="field.select()"
+                    (change)="editTime(field, part)"
+                    (keydown)="onTimeKeydown($event, field, part)"
+                    class="tumaet:box-border tumaet:w-11 tumaet:appearance-none tumaet:rounded-md tumaet:border tumaet:border-control-border tumaet:bg-control-background tumaet:px-0 tumaet:py-1 tumaet:text-center tumaet:text-text tumaet:tabular-nums tumaet:placeholder:text-muted tumaet:enabled:hover:border-control-border-hover tumaet:disabled:bg-disabled-background tumaet:disabled:text-disabled tumaet:disabled:opacity-100 tumaet:focus-visible:outline tumaet:focus-visible:outline-2 tumaet:focus-visible:outline-focus tumaet:focus-visible:outline-offset-2"
+                    [attr.aria-label]="part.label | tumAetUiTranslate"
+                    [attr.aria-required]="ariaRequired() ? 'true' : null"
+                />
+                <button
+                    type="button"
+                    tabindex="-1"
+                    class="tumaet-ui-date-picker-icon tumaet:w-full tumaet:cursor-pointer"
+                    [disabled]="disabled()"
+                    (mousedown)="field.matches(':focus') ? $event.preventDefault() : null"
+                    (click)="editTime(field, part, -1)"
+                    [attr.aria-label]="part.down | tumAetUiTranslate"
+                >
+                    <tumaet-ui-icon [path]="chevronDownIcon" />
+                </button>
+            </div>
+        }
     </div>
 </ng-template>

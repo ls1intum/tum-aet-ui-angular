@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, output } from '@angular/core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { isComposing, matchesShortcut } from '@ui-sdk/core';
+import { TumAetUiIconComponent, closeIcon } from '../internal/icon';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 
 export type TumAetUiChipSize = 'small';
@@ -16,7 +16,7 @@ export type TumAetUiChipSize = 'small';
     selector: 'tumaet-ui-chip',
     templateUrl: './tumaet-ui-chip.component.html',
     styleUrl: './tumaet-ui-chip.component.css',
-    imports: [FaIconComponent, TumAetUiTranslatePipe],
+    imports: [TumAetUiIconComponent, TumAetUiTranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiChipComponent {
@@ -31,12 +31,13 @@ export class TumAetUiChipComponent {
     readonly removeAriaLabel = input<string>();
 
     /**
-     * Emits the native event when the remove button is clicked, or when Backspace or Delete is pressed on it. The chip stays rendered: the
-     * consumer removes it from its data.
+     * Emits the native event when the remove button is clicked or receives an unmodified Backspace or Delete
+     * outside text composition. The consumer removes the chip from its data.
      */
     readonly removed = output<Event>();
 
-    protected readonly faXmark = faXmark;
+    protected readonly closeIcon = closeIcon;
+    protected readonly removeKeys = 'Backspace Delete';
 
     protected readonly chipClasses = computed(() => {
         const small = this.size() === 'small';
@@ -58,7 +59,7 @@ export class TumAetUiChipComponent {
         this.removed.emit(event);
     }
     protected onRemoveKeydown(event: KeyboardEvent): void {
-        if (event.key === 'Backspace' || event.key === 'Delete') {
+        if (!event.defaultPrevented && !isComposing(event) && matchesShortcut(event, this.removeKeys)) {
             event.preventDefault();
             this.remove(event);
         }

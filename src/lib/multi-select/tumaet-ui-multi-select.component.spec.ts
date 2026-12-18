@@ -2,8 +2,6 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { DOWN_ARROW, END, HOME, UP_ARROW } from '@angular/cdk/keycodes';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { vi } from 'vitest';
 import { TumAetUiMultiSelectComponent } from './tumaet-ui-multi-select.component';
 import { TumAetUiFormFieldComponent } from '../form-field/tumaet-ui-form-field.component';
@@ -24,9 +22,10 @@ describe('TumAetUiMultiSelectComponent', () => {
     let fixture: ComponentFixture<TumAetUiMultiSelectComponent>;
 
     beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [TumAetUiMultiSelectComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [TumAetUiMultiSelectComponent] }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiMultiSelectComponent);
         component = fixture.componentInstance;
+        fixture.componentRef.setInput('ariaLabel', 'Letters');
         fixture.componentRef.setInput('options', OPTIONS);
         fixture.componentRef.setInput('optionLabel', 'label');
         fixture.componentRef.setInput('optionValue', 'value');
@@ -51,12 +50,59 @@ describe('TumAetUiMultiSelectComponent', () => {
     function options(): HTMLElement[] {
         return Array.from(document.querySelectorAll('[role="option"]')) as HTMLElement[];
     }
-    const KEY_CODES: Record<string, number> = { ArrowDown: DOWN_ARROW, ArrowUp: UP_ARROW, Home: HOME, End: END };
     function press(key: string): void {
-        // The CDK key manager reads `keyCode`, as real browsers provide it.
-        trigger().dispatchEvent(new KeyboardEvent('keydown', { key, keyCode: KEY_CODES[key], bubbles: true, cancelable: true }));
+        trigger().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
         fixture.detectChanges();
     }
+
+    it('ignores Enter immediately after the highlighted option is removed', async () => {
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        trigger().focus();
+        press('ArrowDown');
+        await vi.waitFor(() => expect(trigger().getAttribute('aria-activedescendant')).toBe(options()[0].id));
+        fixture.componentRef.setInput('options', OPTIONS.slice(1));
+        fixture.detectChanges();
+        press('Enter');
+        expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('rejects duplicate optionValue keys before the SDK can select the wrong row', () => {
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        fixture.componentRef.setInput('options', [OPTIONS[0], { ...OPTIONS[1], value: OPTIONS[0].value }]);
+        expect(() => fixture.detectChanges()).toThrow(/must have unique keys/);
+        expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('rejects duplicate values from the form instead of toggling both at once', () => {
+        expect(() => component.writeValue(['a', 'a'])).toThrow(/must have unique keys/);
+    });
+
+    it('preserves the typed selection and keyboard highlight when options are refreshed', async () => {
+        const data = [
+            { label: 'Number', value: 1 },
+            { label: 'String', value: '1' },
+        ];
+        fixture.componentRef.setInput('options', data);
+        component.writeValue([1]);
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        fixture.detectChanges();
+        trigger().focus();
+        press('ArrowDown');
+        await vi.waitFor(() => expect(trigger().getAttribute('aria-activedescendant')).toBe(options()[0].id));
+        press('End');
+        const string = options()[1];
+        fixture.componentRef.setInput('options', [{ ...data[1] }, { ...data[0], label: 'Renamed' }]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(triggerText()).toBe('Renamed');
+        expect(options()[0]).toBe(string);
+        expect(trigger().getAttribute('aria-activedescendant')).toBe(string.id);
+        press('Enter');
+        expect(changed).toHaveBeenCalledExactlyOnceWith([1, '1']);
+    });
 
     it('renders the placeholder when nothing is chosen', () => {
         fixture.componentRef.setInput('placeholder', 'Pick some');
@@ -118,12 +164,14 @@ describe('TumAetUiMultiSelectComponent', () => {
         expect(onChange).toHaveBeenCalledWith([OPTIONS[1]]);
     });
 
-    it('opens with ArrowDown, toggles the active option with Enter and Space, and closes with Escape', () => {
+    it('opens with ArrowDown, toggles the active option with Enter and Space, and closes with Escape', async () => {
         const onChange = vi.fn();
         component.registerOnChange(onChange);
 
+        trigger().focus();
         press('ArrowDown');
         expect(trigger().getAttribute('aria-expanded')).toBe('true');
+        await vi.waitFor(() => expect(trigger().getAttribute('aria-activedescendant')).toBe(options()[0].id));
         press('ArrowDown');
         press('Enter');
         expect(onChange).toHaveBeenLastCalledWith(['b']);
@@ -132,6 +180,26 @@ describe('TumAetUiMultiSelectComponent', () => {
 
         press('Escape');
         expect(trigger().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('drops a removed highlight and preserves the form selection as options shrink', async () => {
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        component.writeValue(['b']);
+        fixture.detectChanges();
+        trigger().focus();
+        press('ArrowDown');
+        await vi.waitFor(() => expect(trigger().getAttribute('aria-activedescendant')).toBe(options()[1].id));
+        press('End');
+        expect(trigger().getAttribute('aria-activedescendant')).toBe(options()[3].id);
+        fixture.componentRef.setInput('options', OPTIONS.slice(0, 2));
+        fixture.detectChanges();
+        await vi.waitFor(() => expect([null, ...options().map((option) => option.id)]).toContain(trigger().getAttribute('aria-activedescendant')));
+        expect(changed).not.toHaveBeenCalled();
+        press('Home');
+        press('Enter');
+        expect(changed).toHaveBeenCalledExactlyOnceWith(['b', 'a']);
+        expect(triggerText()).toBe('Alpha, Bravo');
     });
 
     it('closes without choosing when Tab is pressed', () => {
@@ -143,47 +211,68 @@ describe('TumAetUiMultiSelectComponent', () => {
         expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('keeps focus on the trigger when an option is pressed, so the keyboard keeps working after a mouse selection', () => {
-        const onChange = vi.fn();
-        component.registerOnChange(onChange);
+    it('distinguishes numbers, strings and booleans when toggling and removes only the chosen value', () => {
+        fixture.componentRef.setInput(
+            'options',
+            [1, '1', false, 'false'].map((value) => ({ value, label: String(value) })),
+        );
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        component.writeValue([1, '1', false]);
+        fixture.detectChanges();
         openPanel();
-
-        const mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
-        options()[0].dispatchEvent(mousedown);
+        expect(options().map((option) => option.getAttribute('aria-selected'))).toEqual(['true', 'true', 'true', 'false']);
         options()[0].click();
         fixture.detectChanges();
-        expect(mousedown.defaultPrevented).toBe(true);
-
-        press('ArrowDown');
-        press(' ');
-        expect(onChange).toHaveBeenLastCalledWith(['a', 'b']);
-
-        press('Tab');
-        expect(trigger().getAttribute('aria-expanded')).toBe('false');
+        expect(changed).toHaveBeenLastCalledWith(['1', false]);
+        options()[3].click();
+        fixture.detectChanges();
+        expect(changed).toHaveBeenLastCalledWith(['1', false, 'false']);
+        component.writeValue(null);
+        fixture.detectChanges();
+        expect(options().every((option) => option.getAttribute('aria-selected') === 'false')).toBe(true);
+        expect(changed).toHaveBeenCalledTimes(2);
     });
 
     it('reports the control as touched when focus leaves it without the panel ever opening', () => {
         const onTouched = vi.fn();
         component.registerOnTouched(onTouched);
 
-        trigger().dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+        trigger().dispatchEvent(new FocusEvent('blur', { bubbles: true, relatedTarget: document.body }));
 
         expect(onTouched).toHaveBeenCalledOnce();
     });
 
-    it('does not report touched while the panel is open or when focus moves within the control', () => {
+    it('reports touched on close after choosing, allowing forms to update on blur', () => {
         const onTouched = vi.fn();
         component.registerOnTouched(onTouched);
 
-        trigger().dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: trigger() }));
-        expect(onTouched).not.toHaveBeenCalled();
-
         openPanel();
-        trigger().dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+        options()[0].click();
+        fixture.detectChanges();
         expect(onTouched).not.toHaveBeenCalled();
 
         press('Escape');
         expect(onTouched).toHaveBeenCalledOnce();
+    });
+
+    it('closes on a form disable without reporting a user edit or reopening on enable', async () => {
+        const touched = vi.fn();
+        const changed = vi.fn();
+        component.registerOnTouched(touched);
+        component.registerOnChange(changed);
+        openPanel();
+        component.setDisabledState(true);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(trigger().getAttribute('aria-expanded')).toBe('false');
+        expect(touched).not.toHaveBeenCalled();
+        expect(changed).not.toHaveBeenCalled();
+        component.setDisabledState(false);
+        fixture.detectChanges();
+        expect(trigger().getAttribute('aria-expanded')).toBe('false');
+        openPanel();
+        expect(trigger().getAttribute('aria-expanded')).toBe('true');
     });
 
     it('does not open when disabled', () => {
@@ -191,8 +280,7 @@ describe('TumAetUiMultiSelectComponent', () => {
         fixture.detectChanges();
         openPanel();
         expect(trigger().getAttribute('aria-expanded')).toBe('false');
-        expect(trigger().getAttribute('aria-disabled')).toBe('true');
-        expect(trigger().getAttribute('tabindex')).toBe('-1');
+        expect((trigger() as HTMLButtonElement).disabled).toBe(true);
     });
 
     it('shows the empty message when there are no options', () => {
@@ -200,16 +288,8 @@ describe('TumAetUiMultiSelectComponent', () => {
         fixture.componentRef.setInput('emptyMessage', 'Nothing here');
         fixture.detectChanges();
         openPanel();
-        expect(options().map((option) => option.textContent?.trim())).toEqual(['Nothing here']);
-    });
-
-    it('renders the outlined variant like an outlined primary button', () => {
-        expect(trigger().className).not.toContain('tumaet:bg-transparent');
-        fixture.componentRef.setInput('variant', 'outlined');
-        fixture.detectChanges();
-        expect(trigger().className).toContain('tumaet:bg-transparent');
-        expect(trigger().className).toContain('tumaet:border-primary');
-        expect(trigger().className).toContain('tumaet:text-accent');
+        expect(options()).toHaveLength(0);
+        expect(document.body.textContent).toContain('Nothing here');
     });
 
     it('tells assistive technology that the control is required', () => {
@@ -228,7 +308,6 @@ describe('TumAetUiMultiSelectComponent', () => {
             </ng-template>
             <ng-template #selectedItems let-chosen>
                 <span data-testid="custom-summary">{{ chosen.length }} chosen</span>
-                <button type="button" data-testid="custom-remove" (click)="remove($event)">x</button>
             </ng-template>
         </tumaet-ui-multi-select>
     `,
@@ -236,19 +315,13 @@ describe('TumAetUiMultiSelectComponent', () => {
 class TemplateHostComponent {
     readonly options = OPTIONS;
     readonly control = new FormControl<string[]>(['a', 'b']);
-    readonly removed = signal(0);
-
-    remove(event: Event): void {
-        event.stopPropagation();
-        this.removed.update((count) => count + 1);
-    }
 }
 
 describe('TumAetUiMultiSelectComponent templates and forms', () => {
     let fixture: ComponentFixture<TemplateHostComponent>;
 
     beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [TemplateHostComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [TemplateHostComponent] }).compileComponents();
         fixture = TestBed.createComponent(TemplateHostComponent);
         fixture.detectChanges();
     });
@@ -261,14 +334,6 @@ describe('TumAetUiMultiSelectComponent templates and forms', () => {
 
     it('renders the selectedItems template inside the trigger with the chosen options', () => {
         expect(trigger().querySelector('[data-testid="custom-summary"]')?.textContent?.trim()).toBe('2 chosen');
-    });
-
-    it('lets interactive content of the selectedItems template work without toggling the panel', () => {
-        const host = fixture.componentInstance;
-        (trigger().querySelector('[data-testid="custom-remove"]') as HTMLElement).click();
-        fixture.detectChanges();
-        expect(host.removed()).toBe(1);
-        expect(trigger().getAttribute('aria-expanded')).toBe('false');
     });
 
     it('renders the option template with the selected state', () => {
@@ -298,7 +363,7 @@ describe('TumAetUiMultiSelectComponent templates and forms', () => {
         trigger().click();
         fixture.detectChanges();
         expect(trigger().getAttribute('aria-expanded')).toBe('false');
-        expect(trigger().getAttribute('aria-disabled')).toBe('true');
+        expect((trigger() as HTMLButtonElement).disabled).toBe(true);
     });
 });
 
@@ -321,7 +386,7 @@ describe('TumAetUiMultiSelectComponent in a form field', () => {
     let fixture: ComponentFixture<FormFieldHostComponent>;
 
     beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [FormFieldHostComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [FormFieldHostComponent] }).compileComponents();
         fixture = TestBed.createComponent(FormFieldHostComponent);
         fixture.detectChanges();
     });
@@ -333,7 +398,7 @@ describe('TumAetUiMultiSelectComponent in a form field', () => {
 
     it('names the trigger by the label of the field', () => {
         expect(label().id).toBeTruthy();
-        expect(trigger().getAttribute('aria-labelledby')).toBe(label().id);
+        expect((trigger() as HTMLButtonElement).labels?.[0]).toBe(label());
         expect(label().getAttribute('for')).toBe(trigger().id);
     });
 
@@ -342,7 +407,7 @@ describe('TumAetUiMultiSelectComponent in a form field', () => {
         fixture.detectChanges();
         expect(trigger().id).toBe('my-letters');
         expect(label().getAttribute('for')).toBe('my-letters');
-        expect(trigger().getAttribute('aria-labelledby')).toBe(label().id);
+        expect((trigger() as HTMLButtonElement).labels?.[0]).toBe(label());
     });
 
     it('prefers an explicit aria label over the label of the field', () => {
@@ -352,8 +417,7 @@ describe('TumAetUiMultiSelectComponent in a form field', () => {
         expect(trigger().getAttribute('aria-label')).toBe('Letters');
     });
 
-    it('focuses the trigger when the label is clicked', () => {
-        label().click();
-        expect(document.activeElement).toBe(trigger());
+    it('uses the native button as the label target', () => {
+        expect(label().control).toBe(trigger());
     });
 });

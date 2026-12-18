@@ -55,27 +55,34 @@ export class ExampleComponent {
             },
         },
     },
-
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('img', { name: 'Active students' })).toBeVisible();
-    },
 });
 
-/** Set `interactive` to let readers tab between weekly counts. Enter or Space emits `dataSelect` with the week and its value. */
+Default.test('names the activity graphic', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('img', { name: 'Active students' })).toBeVisible();
+});
+
+/** Tab into the plot once. Left and Right move between weeks, Home and End reach the endpoints, and Enter or Space selects the focused week. */
 export const Interactive = meta.story({
     args: {
         dataSelect: fn(),
         interactive: true,
     },
-    play: async ({ args, canvas, userEvent }) => {
-        const firstPoint = await canvas.findByRole('button', { name: 'Week 1: 42' });
-        await expect(canvas.getByRole('group', { name: 'Active students' })).toBeVisible();
-        await userEvent.tab();
-        await expect(firstPoint).toHaveFocus();
+});
 
-        await userEvent.keyboard(' ');
-        await expect(args.dataSelect).toHaveBeenCalledWith(expect.objectContaining({ seriesIndex: 0, index: 0, label: 'Week 1', value: 42 }));
-    },
+Interactive.test('activates the focused point by keyboard and pointer', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    const firstPoint = await canvas.findByRole('button', { name: 'Week 1: 42' });
+    await expect(canvas.getByRole('group', { name: 'Active students' })).toBeVisible();
+    await userEvent.tab();
+    await expect(firstPoint).toHaveFocus();
+
+    await userEvent.keyboard('{End}{ArrowLeft}');
+    await expect(canvas.getByRole('button', { name: 'Week 5: 58' })).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await expect(args.dataSelect).toHaveBeenCalledTimes(1);
+    await expect(args.dataSelect).toHaveBeenCalledWith(expect.objectContaining({ seriesIndex: 0, index: 4, label: 'Week 5', value: 58 }));
+    await userEvent.keyboard('{Home}{Enter}');
+    await expect(args.dataSelect).toHaveBeenCalledTimes(2);
+    await expect(args.dataSelect).toHaveBeenLastCalledWith(expect.objectContaining({ index: 0, value: 42 }));
 });
 
 /** Mark the course average with `referenceLine` to draw a dashed benchmark that stays out of the legend and tooltips. */
@@ -95,13 +102,29 @@ export const MultipleSeriesWithReferenceLine = meta.story({
     },
 });
 
-/** Use `undefined` for weeks without measurements. The line breaks at each missing week so it cannot be mistaken for a zero count. */
+/** Use `undefined` for missing weeks. Left and Right skip gaps. Up and Down switch series at the nearest week with a measurement. */
 export const WithGaps = meta.story({
     args: {
         ariaLabel: 'Submissions with missing weeks',
-        series: [{ label: 'Submissions', data: [30, undefined, 55, 60, undefined, 72], color: 'var(--tumaet-ui-primary-color)' }],
-        config: { yAxis: { label: 'Submissions' } },
+        interactive: true,
+        series: [
+            { label: 'This term', data: [30, undefined, 55, 60, undefined, 72], color: 'var(--tumaet-ui-primary-color)' },
+            { label: 'Last term', data: [27, 35, undefined, undefined, 49, 64], color: 'var(--tumaet-ui-muted-color)' },
+        ],
+        config: { yAxis: { label: 'Submissions' }, legend: { position: 'bottom' } },
     },
+});
+
+WithGaps.test('skips missing points during navigation', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await canvas.findByRole('button', { name: 'This term, Week 1: 30' });
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(canvas.getByRole('button', { name: 'This term, Week 3: 55' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(canvas.getByRole('button', { name: 'Last term, Week 2: 35' })).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'This term' })).toHaveFocus();
+    await expect(canvas.getByRole('table', { name: 'Submissions with missing weeks' })).toBeInTheDocument();
 });
 
 /** Set `spanGaps` to connect known values across missing weeks. Only weeks with measurements get a point. */

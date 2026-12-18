@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { TumAetUiPaginatorComponent } from './tumaet-ui-paginator.component';
 
 describe('TumAetUiPaginatorComponent', () => {
@@ -10,7 +9,7 @@ describe('TumAetUiPaginatorComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [TumAetUiPaginatorComponent, FontAwesomeTestingModule],
+            imports: [TumAetUiPaginatorComponent],
         }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiPaginatorComponent);
         component = fixture.componentInstance;
@@ -61,9 +60,10 @@ describe('TumAetUiPaginatorComponent', () => {
         expect(spy).toHaveBeenLastCalledWith(0);
     });
 
-    it('emits pageSizeChange from the rows-per-page select', async () => {
+    it('requests a numeric page size once and leaves page selection to the consumer', async () => {
         const spy = vi.spyOn(component.pageSizeChange, 'emit');
-        setInputs(130, 0, 50);
+        const changePage = vi.spyOn(component.pageChange, 'emit');
+        setInputs(130, 1, 50);
         await fixture.whenStable();
         fixture.detectChanges();
         const select: HTMLSelectElement = fixture.debugElement.query(By.css('select')).nativeElement;
@@ -71,7 +71,11 @@ describe('TumAetUiPaginatorComponent', () => {
         expect(select.selectedOptions[0].textContent).toBe('50');
         select.value = Array.from(select.options).find((option) => option.textContent === '20')!.value;
         select.dispatchEvent(new Event('change'));
+        expect(spy).toHaveBeenCalledTimes(1);
         expect(spy).toHaveBeenCalledWith(20);
+        expect(changePage).not.toHaveBeenCalled();
+        expect(component.page()).toBe(1);
+        expect(component.pageSize()).toBe(50);
     });
 
     it('renders the current-page report element', () => {
@@ -91,11 +95,49 @@ describe('TumAetUiPaginatorComponent', () => {
         expect(current?.textContent?.trim()).toBe('5');
     });
 
-    it('emits pageChange when a page-number button is clicked', () => {
+    it('requests a different page once and waits for the controlled value before moving the window', () => {
         const spy = vi.spyOn(component.pageChange, 'emit');
-        setInputs(500, 4, 50);
+        setInputs(500, 4);
+        const [previous, current] = pageButtons();
+        current.click();
+        previous.click();
+        expect(spy.mock.calls).toEqual([[3]]);
+        expect(current.getAttribute('aria-current')).toBe('page');
+
+        setInputs(500, 3);
+        expect(pageButtons().map((button) => button.textContent.trim())).toEqual(['3', '4', '5']);
+        expect(pageButtons()[1]).toBe(previous);
+        expect(previous.getAttribute('aria-current')).toBe('page');
+        expect(spy.mock.calls).toEqual([[3]]);
+    });
+
+    it('clamps a stale page for the range and navigation without emitting on a data refresh', () => {
+        const spy = vi.spyOn(component.pageChange, 'emit');
+        setInputs(500, 9);
+        setInputs(130, 9);
+        expect(pageButtons().map((button) => button.textContent.trim())).toEqual(['1', '2', '3']);
+        expect((fixture.nativeElement as HTMLElement).querySelector('[aria-live="polite"]')?.textContent).toContain('101–130 of 130');
+        pageButtons()[2].click();
+        navButton('Previous').click();
+        expect(spy.mock.calls).toEqual([[1]]);
+    });
+
+    it('natively disables all buttons while a page is pending and enables them again', () => {
+        const spy = vi.spyOn(component.pageChange, 'emit');
+        fixture.componentRef.setInput('disabled', true);
+        setInputs(500, 4);
+        const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
+        for (const button of buttons) {
+            expect(button.disabled).toBe(true);
+            button.click();
+        }
+        expect(spy).not.toHaveBeenCalled();
+
+        fixture.componentRef.setInput('disabled', false);
+        fixture.detectChanges();
+        expect(buttons.every((button) => !button.disabled)).toBe(true);
         pageButtons()[0].click();
-        expect(spy).toHaveBeenCalledWith(3);
+        expect(spy.mock.calls).toEqual([[3]]);
     });
 
     it('clamps the display when the page input exceeds the last valid page', () => {
@@ -106,6 +148,7 @@ describe('TumAetUiPaginatorComponent', () => {
         expect(pages.length).toBe(1);
         expect(pages[0].getAttribute('aria-current')).toBe('page');
     });
+
     it('shows a compact "page / pages" indicator and the plain total for narrow containers', () => {
         setInputs(500, 4, 50);
         const host = fixture.nativeElement as HTMLElement;
@@ -113,11 +156,12 @@ describe('TumAetUiPaginatorComponent', () => {
         expect(host.querySelector('[data-testid="paginator-report"]')?.textContent).toContain('500');
     });
 
-    it('is a single 40px line that never wraps', () => {
-        setInputs(500, 4, 50);
-        const line = (fixture.nativeElement as HTMLElement).querySelector('nav > div') as HTMLElement;
-        expect(line.className).toContain('tumaet:h-10');
-        expect(line.className).toContain('tumaet:whitespace-nowrap');
-        expect(line.className).not.toContain('flex-wrap');
+    it('respects a hidden size selector even when compact sizing is requested', () => {
+        fixture.componentRef.setInput('compactPageSize', true);
+        fixture.componentRef.setInput('showRowsPerPage', false);
+        setInputs(500, 4);
+        expect(fixture.debugElement.query(By.css('select'))).toBeNull();
+        expect(navButton('First').disabled).toBe(false);
+        expect(navButton('Last').disabled).toBe(false);
     });
 });

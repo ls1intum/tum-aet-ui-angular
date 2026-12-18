@@ -14,7 +14,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing a component and [RELEASI
   `tumAetUi.*` keys with English defaults; theme properties use the `--tumaet-ui-*` prefix and the reference themes in `themes.css`.
 - Standalone components, signal APIs (`input`, `output`, `model`, `viewChild`), `ChangeDetectionStrategy.OnPush`, and no
   `ngOnChanges`. Consumers run zoneless: a field that a template reads and that changes must be a signal.
-- Build on native HTML, Angular Aria and stable Angular CDK primitives before writing keyboard, focus, overlay or selection handling.
+- Build on native HTML and UI SDK primitives before writing keyboard, focus, overlay or selection handling.
 - Template classes use the `tumaet:` Tailwind prefix and logical utilities (`ms-2`, not `ml-2`); colours come from tokens.
 - Every public entry point is a component directory listed in the `exports` of `package.json`, with explicit exports in its
   `index.ts`, repeated in `src/public-api.ts`. `pnpm test:rules` checks this.
@@ -37,7 +37,7 @@ The latter prepares styles before running both browser themes. For entries with 
 
 Run one unit test file with `pnpm exec ng test tum-aet-ui --no-watch --include '**/<file>.spec.ts'`; plain `vitest run` does not
 compile Angular components. In story `play` functions, wrap DOM assertions after `fireEvent` in `waitFor` (the stories run
-zoneless), and pass `keyCode` with `fireEvent.keyDown` for CDK list navigation. `pnpm validate` runs everything CI runs.
+zoneless). Prefer `userEvent.keyboard` for navigation. `pnpm validate` runs everything CI runs.
 
 ## Commits and pull requests
 

@@ -1,4 +1,4 @@
-import { DestroyRef, ElementRef, Signal, afterNextRender, computed, inject, signal } from '@angular/core';
+import { DestroyRef, ElementRef, Signal, afterNextRender, computed, inject, linkedSignal, signal } from '@angular/core';
 import { TumAetUiChartSeries } from './tumaet-ui-chart.types';
 import { TumAetUiChartDataTableRow } from './tumaet-ui-chart-data-table.component';
 
@@ -26,29 +26,52 @@ export function observeChartSize(canvas: Signal<ElementRef<SVGSVGElement>>): Sig
     return size.asReadonly();
 }
 
-/** Legend keys remain stable when entries are hidden, so colors and selection metadata retain their original index. */
-export function createChartVisibility() {
-    const hidden = signal<ReadonlySet<string>>(new Set());
+/**
+ * Keep a mark's element when an earlier category or series is removed. Count repeated and empty
+ * labels before filtering hidden series and gaps, so toggling visibility cannot renumber them.
+ */
+function labelKeys(labels: readonly string[]): string[] {
+    const seen = new Map<string, number>();
+    return labels.map((label) => {
+        const occurrence = seen.get(label) ?? 0;
+        seen.set(label, occurrence + 1);
+        return `${occurrence}-${label}`;
+    });
+}
+
+/** Tie visibility to the same identity as the SVG elements. Forget choices when their labels disappear. */
+export function createChartVisibility(labels: Signal<readonly string[]>) {
+    const keys = computed(() => labelKeys(labels()));
+    const key = (index: number) => keys()[index] ?? `missing-${index}`;
+    const hidden = linkedSignal<string[], ReadonlySet<string>>({
+        source: keys,
+        computation: (next, previous) => new Set(next.filter((id) => previous?.value.has(id))),
+    });
     return {
-        hidden: hidden.asReadonly(),
-        toggle(key: string): void {
+        key,
+        isHidden: (index: number) => hidden().has(key(index)),
+        toggle(id: string): void {
             hidden.update((current) => {
                 const next = new Set(current);
-                if (!next.delete(key)) {
-                    next.add(key);
-                }
+                if (!next.delete(id)) next.add(id);
                 return next;
             });
         },
     };
 }
 
-export function visibleChartSeries(series: Signal<readonly TumAetUiChartSeries[]>, hidden: Signal<ReadonlySet<string>>) {
-    return computed(() =>
-        series()
-            .map((entry, index) => ({ entry, index }))
-            .filter(({ index }) => !hidden().has(`${index}`)),
-    );
+export function createSeriesState(labels: Signal<readonly string[]>, series: Signal<readonly TumAetUiChartSeries[]>) {
+    const categories = computed(() => labelKeys(labels()));
+    const visibility = createChartVisibility(computed(() => series().map((entry) => entry.label ?? '')));
+    return {
+        ...visibility,
+        mark: (seriesIndex: number, index: number) => JSON.stringify([visibility.key(seriesIndex), categories()[index] ?? index]),
+        visible: computed(() =>
+            series()
+                .map((entry, index) => ({ entry, index }))
+                .filter(({ index }) => !visibility.isHidden(index)),
+        ),
+    };
 }
 
 /** The accessible table reports all supplied values, including series hidden through the visual legend. */

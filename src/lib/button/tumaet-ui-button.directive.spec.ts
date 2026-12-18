@@ -3,6 +3,18 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TumAetUiButtonDirective } from './tumaet-ui-button.directive';
 
 @Component({
+    selector: 'button[saveAction]',
+    template: '<ng-content /> changes',
+})
+class SaveActionComponent {}
+
+@Component({
+    imports: [SaveActionComponent, TumAetUiButtonDirective],
+    template: '<button saveAction tumAetUiButton type="submit">Save</button>',
+})
+class ComposedButtonHost {}
+
+@Component({
     imports: [TumAetUiButtonDirective],
     template: `
         <button type="button" tumAetUiButton size="small" variant="text" [rounded]="rounded()" aria-label="Open session actions">⋮</button>
@@ -14,6 +26,15 @@ class RoundedHostComponent {
 }
 
 describe('TumAetUiButtonDirective', () => {
+    it('can style a button whose content belongs to another component', () => {
+        const composed = TestBed.createComponent(ComposedButtonHost);
+        composed.detectChanges();
+        const button = (composed.nativeElement as HTMLElement).querySelector('button')!;
+        expect(button.type).toBe('submit');
+        expect(button.textContent).toBe('Save changes');
+        expect(button.classList).toContain('tumaet-ui-btn');
+    });
+
     let fixture: ComponentFixture<RoundedHostComponent>;
 
     beforeEach(async () => {

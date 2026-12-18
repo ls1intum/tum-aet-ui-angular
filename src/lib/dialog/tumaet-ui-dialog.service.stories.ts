@@ -107,19 +107,21 @@ export class ExampleComponent {
             },
         },
     },
-    play: async ({ canvas, userEvent }) => {
-        const opener = canvas.getByRole('button', { name: 'Open dialog' });
-        await userEvent.click(opener);
-        const dialog = await screen.findByRole('dialog', { name: 'Confirm selection' });
-        await expect(within(dialog).getByText('Use this selection for the next step?')).toBeVisible();
-        await userEvent.click(within(dialog).getByRole('button', { name: /^Confirm$/ }));
-        await expect(canvas.getByRole('status')).toHaveTextContent('Confirmed');
-        await waitFor(() => expect(opener).toHaveFocus());
-        await userEvent.keyboard('{Enter}');
-        const reopened = await screen.findByRole('dialog', { name: 'Confirm selection' });
-        await userEvent.keyboard('{Escape}');
-        await waitFor(() => expect(reopened).not.toBeInTheDocument());
-        await expect(canvas.getByRole('status')).toHaveTextContent('Cancelled');
-        await expect(opener).toHaveFocus();
-    },
+});
+
+Default.test('opens again after confirming', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const opener = canvas.getByRole('button', { name: 'Open dialog' });
+    await userEvent.click(opener);
+    const dialog = await screen.findByRole('dialog', { name: 'Confirm selection' });
+    await waitFor(() => expect(within(dialog).getByText('Use this selection for the next step?')).toBeVisible());
+    await expect(dialog).toHaveFocus();
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Confirm$/ }));
+    await expect(canvas.getByRole('status')).toHaveTextContent('Confirmed');
+    await waitFor(() => expect(opener).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    const reopened = await screen.findByRole('dialog', { name: 'Confirm selection' });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(reopened).not.toBeInTheDocument());
+    await expect(canvas.getByRole('status')).toHaveTextContent('Cancelled');
+    await expect(opener).toHaveFocus();
 });

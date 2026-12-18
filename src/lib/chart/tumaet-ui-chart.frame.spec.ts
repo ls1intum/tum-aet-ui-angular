@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { createChartVisibility } from './tumaet-ui-chart-state';
 import { AXIS_TITLE_FONT_SIZE, TICK_GAP, axisTitleViews, cartesianFrame, seriesLegendItems } from './tumaet-ui-chart.frame';
 
 describe('cartesianFrame category label budget', () => {
@@ -52,11 +54,11 @@ describe('cartesian chart labels', () => {
 
     it('keeps legend keys stable when unnamed and reference series are omitted', () => {
         const series = [{ data: [1] }, { label: 'Measured', data: [2], color: 'var(--series)' }, { label: 'Reference', data: [3], referenceLine: true }, { label: '', data: [4] }];
-        const measured = { key: '1', label: 'Measured', color: 'var(--series)', hidden: true };
-        const reference = { key: '2', label: 'Reference', color: 'var(--tumaet-ui-primary-color)', hidden: false };
-        const hidden = new Set(['1']);
-        expect(seriesLegendItems(series, hidden)).toEqual([measured, reference]);
-        expect(seriesLegendItems(series, hidden, 'exclude')).toEqual([measured]);
-        expect(hidden).toEqual(new Set(['1']));
+        const visibility = createChartVisibility(signal(series.map((item) => item.label ?? '')));
+        visibility.toggle(visibility.key(1));
+        const measured = { key: visibility.key(1), label: 'Measured', color: 'var(--series)', hidden: true };
+        const reference = { key: visibility.key(2), label: 'Reference', color: 'var(--tumaet-ui-primary-color)', hidden: false };
+        expect(seriesLegendItems(series, visibility)).toEqual([measured, reference]);
+        expect(seriesLegendItems(series, visibility, 'exclude')).toEqual([measured]);
     });
 });

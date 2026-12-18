@@ -36,12 +36,19 @@ focus can move to **Grading** while **Settings** stays selected.
 ## Give the main action the most emphasis
 
 Use `solid` for **Submit solution**, `outlined` for **Save draft** and `text` for a quieter action such as **Cancel**.
-The rows below show those three variants across the same seven button colors.
+Compare the three variants in each row. Hover over a button, hold the pointer down, then use Tab to check keyboard focus.
 
 <Canvas of={Buttons.Palette} meta={Buttons} sourceState="none" />
 
 Solid primary buttons have their own fill and label colors. Changing `--tumaet-ui-primary-color` alone leaves them unchanged.
 For outlined and text variants, the primary label uses `--tumaet-ui-button-primary-foreground`.
+
+## Use motion to show what changed
+
+The [Tabs indicator](./?path=/docs/navigation-tabs--docs) moves to the selected tab. The [Accordion](./?path=/docs/data-display-accordion--docs)
+expands to the height of its content. Both use `--tumaet-ui-panel-enter-duration` (180ms).
+Hover colors and fades use `--tumaet-ui-state-duration` (120ms). Keyboard focus appears immediately.
+With reduced motion enabled, the underline, selected fill and focus ring still identify the current state.
 
 ## Make a list easy to scan
 
@@ -71,8 +78,8 @@ In your global stylesheet, map the primary button colors to a pair of applicatio
 ```
 
 If buttons lose their spacing after [installation](./?path=/docs/introduction--install), look for a global reset such as `button { padding: 0 }`.
-An unlayered rule overrides the library’s layered styles. Put resets in the `reset` layer and declare this order before the package stylesheet loads.
+For normal declarations, unlayered rules override the library’s layered styles. Put resets in the `reset` layer and declare this order before the package stylesheet loads.
 
 ```css
-@layer reset, tumaet-ui-theme, tumaet-ui-cdk, tumaet-ui, utilities;
+@layer ui-sdk, reset, tumaet-ui-theme, tumaet-ui, utilities;
 ```

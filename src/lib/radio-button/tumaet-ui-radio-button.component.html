@@ -3,12 +3,14 @@
     class="tumaet-ui-radio-button-input"
     [attr.id]="inputId()"
     [attr.name]="name()"
+    [attr.value]="nativeValue()"
     [checked]="isChecked()"
     [disabled]="isDisabled()"
     [attr.aria-label]="ariaLabel()"
     (click)="onInputClick($event)"
+    (change)="onInputChange($event)"
     (blur)="onBlur()"
 />
-<div class="tumaet-ui-radio-button-box" [class]="boxClasses()" aria-hidden="true">
-    <span class="tumaet-ui-radio-button-icon" [class]="iconClasses()"></span>
-</div>
+<span class="tumaet-ui-radio-button-box" aria-hidden="true">
+    <span class="tumaet-ui-radio-button-icon"></span>
+</span>

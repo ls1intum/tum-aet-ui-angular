@@ -1,8 +1,6 @@
-@if (icon(); as emptyIcon) {
-    <div class="tumaet-ui-empty-state-icon tumaet:flex tumaet:shrink-0 tumaet:items-center tumaet:justify-center" aria-hidden="true">
-        <fa-icon [icon]="emptyIcon" />
-    </div>
-}
+<div class="tumaet-ui-empty-state-icon tumaet:shrink-0 tumaet:items-center tumaet:justify-center" aria-hidden="true">
+    <ng-content select="[tumAetUiIcon]" />
+</div>
 
 @if (title() || description()) {
     <div class="tumaet-ui-empty-state-content tumaet:flex tumaet:flex-col tumaet:gap-2">

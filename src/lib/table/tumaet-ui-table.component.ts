@@ -1,9 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { CdkTable, CdkTableModule } from '@angular/cdk/table';
 import {
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
+    ElementRef,
     TemplateRef,
     TrackByFunction,
     afterNextRender,
@@ -18,20 +18,17 @@ import {
     untracked,
     viewChild,
 } from '@angular/core';
-import { get } from 'lodash-es';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
-import { faCircleQuestion, faMagnifyingGlass, faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, helpIcon, searchIcon, sortDownIcon, sortIcon, sortUpIcon } from '../internal/icon';
 import { TumAetUiPaginatorComponent } from '../paginator/tumaet-ui-paginator.component';
-import { CellRendererParams, ColumnDef, TumAetUiSortDirection, TumAetUiSortState, TumAetUiTableQueryEvent } from './tumaet-ui-table.types';
+import { TumAetUiSortDirection, TumAetUiSortState, TumAetUiTableCellContext, TumAetUiTableColumn, TumAetUiTableQueryEvent } from './tumaet-ui-table.types';
+import { preserveFocusOnMove } from '../internal/preserve-focus-on-move';
 import { TumAetUiTableLayoutComponent } from '../table-layout/tumaet-ui-table-layout.component';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
-import { TumAetUiTooltipDirective } from '../tooltip/tumaet-ui-tooltip.directive';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/angular/tooltip';
 
-const ACTIONS_COLUMN = '__tum_ui_actions__';
 const SEARCH_DEBOUNCE_MS = 300;
 
-const HIDE_BELOW_CLASSES: Record<NonNullable<ColumnDef<unknown>['hideBelow']>, string> = {
+const HIDE_BELOW_CLASSES: Record<NonNullable<TumAetUiTableColumn<unknown>['hideBelow']>, string> = {
     sm: 'tumaet:hidden tumaet:sm:table-cell',
     md: 'tumaet:hidden tumaet:md:table-cell',
     lg: 'tumaet:hidden tumaet:lg:table-cell',
@@ -46,19 +43,26 @@ const HIDE_BELOW_CLASSES: Record<NonNullable<ColumnDef<unknown>['hideBelow']>, s
  * Respond to `dataRequest` with the requested page of `rows` and the matching `totalRecords` count. The table never sorts,
  * filters or pages `rows` itself.
  *
+ * A column with `field: 'name'` reads `row.name`. Use `accessor: row => row.owner?.name` for nested data.
+ * Add `field: 'owner.name', sort: true` to that accessor to request sorting by the server key `owner.name`.
+ * Use `templateRef` for custom cell markup. Its implicit context includes `data` (the row) and `value` (the resolved cell).
+ *
+ * Set `trackBy` to a stable key to keep focus on a row action when records refresh or change order. When that action
+ * disappears, focus returns to the table.
+ *
  * Project extra controls beside the search field with `[tumAetUiTableToolbar]`.
  */
 @Component({
     selector: 'tumaet-ui-table',
     templateUrl: './tumaet-ui-table.component.html',
     styleUrl: './tumaet-ui-table.component.css',
-    imports: [CdkTableModule, NgTemplateOutlet, FaIconComponent, TumAetUiTranslatePipe, TumAetUiPaginatorComponent, TumAetUiTableLayoutComponent, TumAetUiTooltipDirective],
+    imports: [NgTemplateOutlet, TumAetUiIconComponent, TumAetUiTranslatePipe, TumAetUiPaginatorComponent, TumAetUiTableLayoutComponent, Tooltip, TooltipContent, TooltipTrigger],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiTableComponent<T> {
     private readonly destroyRef = inject(DestroyRef);
-    /** Columns displayed in declaration order. Nested field paths use lodash path syntax. */
-    readonly columns = input.required<ColumnDef<T>[]>();
+    /** Columns in display order. Use a literal row key in `field` or supply an `accessor` for the cell value. */
+    readonly columns = input.required<TumAetUiTableColumn<T>[]>();
     /** Rows for the current page. Sorting and filtering are not applied locally. */
     readonly rows = input.required<T[]>();
     /** Number of records matching the query on the server. When it shrinks below the current page, the table requests the last page. */
@@ -70,7 +74,7 @@ export class TumAetUiTableComponent<T> {
     /** Predicate identifying rows to highlight. */
     readonly rowHighlighted = input<((row: T) => boolean) | undefined>(undefined);
 
-    /** Identity function forwarded to the CDK table. */
+    /** Identifies each row by a stable, unique key across page refreshes. Defaults to the row itself. */
     readonly trackBy = input<TrackByFunction<T> | undefined>(undefined);
     readonly striped = input(false, { transform: booleanAttribute });
     /** Takes the height of a flex-column parent instead of sizing to its rows; see `tumaet-ui-table-layout`. */
@@ -97,15 +101,10 @@ export class TumAetUiTableComponent<T> {
      */
     readonly dataRequest = output<TumAetUiTableQueryEvent>();
 
-    protected readonly ACTIONS_COLUMN = ACTIONS_COLUMN;
-    protected readonly faCircleQuestion = faCircleQuestion;
-    protected readonly faMagnifyingGlass = faMagnifyingGlass;
-    protected readonly faSort = faSort;
-    protected readonly faSortDown = faSortDown;
-    protected readonly faSortUp = faSortUp;
+    protected readonly helpIcon = helpIcon;
+    protected readonly searchIcon = searchIcon;
 
-    private readonly cdkTable = viewChild(CdkTable);
-
+    private readonly table = viewChild<ElementRef<HTMLTableElement>>('table');
     private readonly page = signal(0);
     private readonly pageSizeState = signal<number | undefined>(undefined);
     private readonly sortState = signal<TumAetUiSortState | undefined>(undefined);
@@ -115,11 +114,6 @@ export class TumAetUiTableComponent<T> {
     protected readonly effectivePageSize = computed(() => this.pageSizeState() ?? this.pageSize());
     protected readonly currentPage = computed(() => this.page());
     protected readonly effectiveTrackBy = computed<TrackByFunction<T>>(() => this.trackBy() ?? ((_, item) => item));
-
-    protected readonly displayedColumns = computed(() => {
-        const names = this.columns().map((col, index) => this.columnName(col, index));
-        return this.rowActions() ? [...names, ACTIONS_COLUMN] : names;
-    });
 
     protected readonly tableClasses = computed(() => {
         const base = 'tumaet:w-full tumaet:border-separate tumaet:border-spacing-0 tumaet:text-sm';
@@ -134,10 +128,15 @@ export class TumAetUiTableComponent<T> {
             }
             this.emitDataRequest();
         });
-        effect(() => {
-            this.displayedColumns();
-            this.cdkTable()?.renderRows();
-        });
+        preserveFocusOnMove(
+            this.table,
+            () => {
+                this.rows();
+                this.columns();
+                this.rowActions();
+            },
+            'container',
+        );
         effect(() => {
             const total = this.totalRecords();
             const rows = this.effectivePageSize();
@@ -161,28 +160,31 @@ export class TumAetUiTableComponent<T> {
         this.emitDataRequest();
     }
 
-    protected columnName(col: ColumnDef<T>, index: number): string {
+    protected columnName(col: TumAetUiTableColumn<T>, index: number): string {
         return col.field ?? col.headerKey ?? col.header ?? `col-${index}`;
     }
 
-    protected resolveValue(row: T, col: ColumnDef<T>): unknown {
-        return col.field ? get(row, col.field) : undefined;
+    protected resolveValue(row: T, col: TumAetUiTableColumn<T>): unknown {
+        if (col.accessor) {
+            return col.accessor(row);
+        }
+        return col.field === undefined ? undefined : row[col.field];
     }
 
-    protected cellParams(row: T, col: ColumnDef<T>, rowIndex: number): CellRendererParams<T> {
+    protected cellParams(row: T, col: TumAetUiTableColumn<T>, rowIndex: number): TumAetUiTableCellContext<T> {
         return { data: row, col, value: this.resolveValue(row, col), rowIndex };
     }
 
-    protected columnVisibilityClasses(col: ColumnDef<T>): string {
+    protected columnVisibilityClasses(col: TumAetUiTableColumn<T>): string {
         return col.hideBelow ? HIDE_BELOW_CLASSES[col.hideBelow] : '';
     }
 
     /** Headers are 30px high, so they never wrap: a long heading widens its column instead. */
-    protected headerCellClasses(col: ColumnDef<T>): string {
+    protected headerCellClasses(col: TumAetUiTableColumn<T>): string {
         return `${this.columnVisibilityClasses(col)} tumaet:whitespace-nowrap`.trim();
     }
 
-    protected ariaSortFor(col: ColumnDef<T>): 'ascending' | 'descending' | 'none' | undefined {
+    protected ariaSortFor(col: TumAetUiTableColumn<T>): 'ascending' | 'descending' | 'none' | undefined {
         if (!col.sort || !col.field) {
             return undefined;
         }
@@ -192,26 +194,19 @@ export class TumAetUiTableComponent<T> {
         }
         return sort.direction === 'asc' ? 'ascending' : 'descending';
     }
-    protected sortDirection(col: ColumnDef<T>): 'none' | TumAetUiSortDirection {
-        const sort = this.sortState();
-        if (!sort || sort.field !== col.field) {
-            return 'none';
-        }
-        return sort.direction;
-    }
 
-    protected sortIcon(col: ColumnDef<T>): IconDefinition {
-        switch (this.sortDirection(col)) {
-            case 'asc':
-                return this.faSortUp;
-            case 'desc':
-                return this.faSortDown;
+    protected sortIconFor(col: TumAetUiTableColumn<T>): string {
+        switch (this.ariaSortFor(col)) {
+            case 'ascending':
+                return sortUpIcon;
+            case 'descending':
+                return sortDownIcon;
             default:
-                return this.faSort;
+                return sortIcon;
         }
     }
 
-    protected onSortClick(col: ColumnDef<T>): void {
+    protected onSortClick(col: TumAetUiTableColumn<T>): void {
         if (!col.sort || !col.field) {
             return;
         }

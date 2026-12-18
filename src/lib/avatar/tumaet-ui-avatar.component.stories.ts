@@ -41,15 +41,24 @@ export const Portrait = meta.story({
     },
 });
 
+Portrait.test('shows the loaded portrait alone', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    const avatar = canvas.getByRole('img', { name: 'Ada Lovelace' });
+    await waitFor(async () => {
+        await expect(avatar.querySelector('img')).toBeVisible();
+        await expect(avatar).toHaveTextContent(/^$/);
+    });
+});
+
 /** If the portrait fails to load, the initials return. Changing `imageUrl` lets the avatar try again. */
 export const ImageError = meta.story({
     args: { imageUrl: '/missing-portrait.png' },
-    play: async ({ canvas }) => {
-        // The initials replace a portrait that the browser fails to load.
-        await waitFor(async () => {
-            await expect(canvas.getByRole('img', { name: 'Ada Lovelace' })).toHaveTextContent('AL');
-        });
-    },
+});
+
+ImageError.test('keeps initials when the portrait fails', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    const avatar = canvas.getByRole('img', { name: 'Ada Lovelace' });
+    await waitFor(() => expect(avatar).toHaveAttribute('data-loading-status', 'error'));
+    await expect(avatar.querySelector('img')).not.toBeVisible();
+    await expect(avatar).toHaveTextContent('AL');
 });
 
 /** The initials retain accents, so Änne Öztürk appears as ÄÖ even at the small size. */

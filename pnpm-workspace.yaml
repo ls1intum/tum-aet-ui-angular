@@ -55,3 +55,6 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@storybook/addon-a11y@11.0.5'
+  # Remove these two version-specific exceptions after 2026-12-19 at 01:55 UTC.
+  - '@ui-sdk/angular@0.1.0-beta.26'
+  - '@ui-sdk/core@0.1.0-beta.26'

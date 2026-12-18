@@ -7,6 +7,11 @@
         min-width: calc(var(--tumaet-ui-spacing) * 10);
         white-space: nowrap;
         border-color: var(--_tumaet-ui-input-group-border-color, var(--tumaet-ui-control-border-color));
-        transition: border-color 200ms;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :host {
+            transition: border-color var(--tumaet-ui-state-duration) ease-out;
+        }
     }
 }

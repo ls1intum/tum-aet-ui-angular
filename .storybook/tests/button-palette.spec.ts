@@ -13,6 +13,8 @@ function luminance(color: number[]): number {
 
 for (const theme of ['light', 'dark']) {
     test(`keeps every button family readable in the ${theme} theme`, async ({ page }) => {
+        // Measure the settled colors, including the pressed state before pointer release.
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.goto(`./iframe.html?id=actions-button--palette&viewMode=story&globals=theme:${theme}`);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         const first = page.getByRole('button', { name: 'primary solid', exact: true });
@@ -30,6 +32,7 @@ for (const theme of ['light', 'dark']) {
             for (const severity of severities) {
                 const button = page.getByRole('button', { name: `${severity} ${variant}`, exact: true });
                 await expect(button).toBeVisible();
+                const fills = new Set<string>();
                 for (const state of ['idle', 'hover', 'active']) {
                     if (state === 'idle') {
                         await page.mouse.move(0, 0);
@@ -69,9 +72,11 @@ for (const theme of ['light', 'dark']) {
                     if (state === 'active') {
                         await page.mouse.up();
                     }
+                    fills.add(colors.background.map(Math.round).join(','));
                     const values = [luminance(colors.foreground), luminance(colors.background)].sort((a, b) => b - a);
                     expect((values[0] + 0.05) / (values[1] + 0.05), `${severity} ${variant} ${state} text contrast`).toBeGreaterThanOrEqual(4.5);
                 }
+                expect(fills.size, `${severity} ${variant} idle, hover and pressed fills`).toBe(3);
             }
         }
     });

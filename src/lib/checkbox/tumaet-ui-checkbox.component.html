@@ -1,7 +1,7 @@
 <input
     type="checkbox"
     class="tumaet-ui-checkbox-input"
-    [id]="inputId()"
+    [attr.id]="inputId()"
     [attr.name]="name()"
     [checked]="checked()"
     [indeterminate]="indeterminate()"
@@ -11,10 +11,10 @@
     (change)="onInputChange($event)"
     (blur)="onBlur()"
 />
-<div class="tumaet-ui-checkbox-box" [class]="boxClasses()" aria-hidden="true">
-    @if (showDash()) {
-        <fa-icon [icon]="faMinus" class="tumaet-ui-checkbox-icon" [class]="iconClasses()" />
-    } @else if (showTick()) {
-        <fa-icon [icon]="faCheck" class="tumaet-ui-checkbox-icon" [class]="iconClasses()" />
+<span class="tumaet-ui-checkbox-box" aria-hidden="true">
+    @if (indeterminate()) {
+        <tumaet-ui-icon [path]="minusIcon" class="tumaet-ui-checkbox-icon" />
+    } @else if (checked()) {
+        <tumaet-ui-icon [path]="checkIcon" class="tumaet-ui-checkbox-icon" />
     }
-</div>
+</span>

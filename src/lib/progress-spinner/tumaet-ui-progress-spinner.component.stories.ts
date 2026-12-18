@@ -14,9 +14,6 @@ const meta = preview.meta({
 
 /** When the total work is unknown, name the task in `ariaLabel` so screen readers can identify what is loading. */
 export const Default = meta.story({
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('status', { name: 'Loading course data' })).toHaveAttribute('aria-busy', 'true');
-    },
     parameters: {
         docs: {
             canvas: { sourceState: 'hidden' },
@@ -33,4 +30,8 @@ export class ExampleComponent {}`,
             },
         },
     },
+});
+
+Default.test('announces loading as a named status', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('status', { name: 'Loading course data' })).toHaveAttribute('aria-busy', 'true');
 });

@@ -1,0 +1,110 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as Introduction from '../introduction.stories';
+import * as Tabs from '../lib/tabs/tumaet-ui-tabs.parts.stories';
+import * as Menu from '../lib/menu/tumaet-ui-menu.parts.stories';
+
+<Meta of={Introduction} name="Composition" />
+
+# Compose a course view
+
+Use tabs to switch between sections of a course. Use a menu for actions on the current course.
+Both examples use [UI SDK directives](https://ui-sdk.dev/docs/angular/parts-and-composition) on ordinary HTML elements.
+The [package stylesheet](./?path=/docs/introduction--install) supplies the AET theme inside `data-tumaet`.
+
+## Choose a control
+
+- Use a native button for a form action. Add `tumAetUiButton` for the theme. Keep `type="submit"` on the button that submits the form.
+- Add an SDK directive when a button opens a menu or dialog. [Week navigation](./?path=/story/actions-button-group--week-navigation) combines a menu trigger with two ordinary actions.
+- Use [Select](./?path=/docs/forms-select--docs) for a typed Angular form value. Use its SDK parts when you need to arrange the trigger, options and popup yourself.
+
+## Read a template
+
+In `<button uiDialogTrigger tumAetUiButton>`, two directives share one button.
+`uiDialogTrigger` opens the dialog. `tumAetUiButton` styles the button.
+Import `TumAetUiDialogParts` and `TumAetUiButtonDirective` to use them together.
+
+Each `Parts` import groups the SDK declarations used in our examples. They keep their original `ui` names.
+For a ready-made dialog, import `TumAetUiDialogComponent` and bind `[(visible)]` on `<tumaet-ui-dialog>`.
+For a circular close button, add `class="tumaet-ui-dialog-close"` to the button with `uiDialogClose`.
+Give it an accessible name such as `aria-label="Close"`. A text button such as Cancel needs only its visible label.
+Compare both examples on the [Dialog page](./?path=/docs/overlays-dialog--docs).
+
+The [grading rubric](./?path=/story/overlays-dialog--scrolling-rubric) gives the button a tooltip and a keyboard shortcut.
+Opening the dialog by shortcut bypasses the button press. Close the tooltip on `openChange` so it cannot cover the dialog.
+Use `uiDialogViewport` for long content and focus the dialog itself so readers start at the heading.
+When focus wraps to a button below the fold, `scrollIntoView({ block: 'nearest' })` keeps the action visible.
+
+## Keep an edit while switching tabs
+
+Change the course title, open **Exercises**, then return to **Overview**. Your edit stays in the field.
+
+<Canvas of={Tabs.Default} meta={Tabs} sourceState="hidden" />
+
+Import `TumAetUiTabsParts` from `@tumaet/ui-angular/tabs` and add it to the component's `imports`.
+It groups the [Tabs directives](https://ui-sdk.dev/docs/angular/components/tabs). You supply the buttons, labels and panel content.
+
+- Use the same string key on a tab and its panel. Keep keys stable when translating labels.
+- Place `uiTabsPanel` on an element to keep its content mounted. Use `*uiTabsPanel` for a view you want to create only while selected.
+- Bind `[(value)]` when the application needs to read and change the selection. Use `defaultValue` for an initial view.
+
+The [Tabs examples](./?path=/docs/navigation-tabs--docs) cover vertical lists and manual activation.
+
+## Keep or discard hidden content
+
+Use [Panel](./?path=/docs/data-display-panel--docs) for a single section. Set `collapsed` before the first render
+to start closed. The content stays mounted, so reopening the panel preserves edits.
+
+Use [Accordion](./?path=/docs/data-display-accordion--docs) for several questions. Put `uiAccordionPanel` on an
+element to preserve its contents. Choose `*uiAccordionPanel` for expensive content that can start fresh on each visit.
+Save any edits outside that view before closing it.
+
+## Let the menu choose a side
+
+Open **Course actions** and choose a role with the keyboard. The menu closes after selection and the example reports the role.
+
+<Canvas of={Menu.Default} meta={Menu} sourceState="hidden" />
+
+Put `uiMenuTrigger` on the button itself. Give each command a value and handle `(action)` on the menu.
+For navigation, put `uiMenuItem` on a link with an `href`.
+
+Use [checkbox and radio items](./?path=/story/navigation-menu--view-options) for settings people can change together.
+For [row actions](./?path=/story/navigation-menu--context-menu), connect the row and a visible **Actions** button to the same menu.
+The button gives keyboard and touch users a way to open it without a right-click.
+
+For [keyboard shortcuts](./?path=/story/navigation-menu--command-shortcuts), pass commands through `[items]` and render them with `uiMenuItems`.
+The SDK registers these shortcuts while the menu is closed. Register each command once per screen.
+On a hand-written `uiMenuItem`, `shortcut` only describes the keys. The application handles the press.
+
+When migrating a menu from CDK positions, start with the preferred side and alignment on `*uiMenuContent`.
+For a menu below the end of its trigger, use `{ side: 'bottom', align: 'end' }`.
+The [positioning behavior](https://ui-sdk.dev/docs/angular/popups) can move the menu near a viewport edge.
+Check the result in narrow layouts and in the opposite text direction.
+
+## Style a state
+
+The SDK updates keyboard focus, ARIA relationships and state attributes. Use those attributes for styling.
+For example, to emphasize the selected tab in one course view, put a class on that view and target the selected part in its stylesheet.
+
+```css
+.course-editor [data-slot='tabs-tab'][data-selected] {
+    font-weight: 700;
+}
+```
+
+Use [theme tokens](./?path=/docs/foundations--color-and-type) for changes across the application.
+Leave generated IDs, roles and `data-slot` to the SDK.
+
+## Migrate a view from 0.4.1
+
+Keep the same package entry points. Replace each group of component imports with one `Parts` entry in `imports`.
+Start with the standalone example on the linked page and move your content into its parts.
+
+- [Tabs](./?path=/docs/navigation-tabs--docs) · Use `TumAetUiTabsParts`. Map numeric IDs to stable strings. Test deep links and the selected view after reordering.
+- [Accordion](./?path=/docs/data-display-accordion--docs) · Use `TumAetUiAccordionParts`. Bind the open keys on the group. Use a heading level that fits the surrounding page.
+- [Menu](./?path=/docs/navigation-menu--docs) · Use `TumAetUiMenuParts`. Handle commands with `(action)` and keep navigation on links. Test focus when a command removes the trigger.
+- [Popover](./?path=/docs/overlays-popover--docs) · Use `TumAetUiPopoverParts`. Give the popup a title and set `modal` when people must finish the task before leaving.
+- [Tooltip](./?path=/docs/overlays-tooltip--docs) · Use `TumAetUiTooltipParts`. Name the trigger first. Remove hints that repeat its name. Put interactive help in a popover.
+- [Splitter](./?path=/docs/layout-splitter--docs) · Use `TumAetUiSplitterParts`. Label each handle and choose a new storage key. The SDK saves a layout keyed by panel ID.
+
+Keep the Angular [Select](./?path=/docs/forms-select--docs) component for a form control. Choose `TumAetUiSelectParts` when you own the selection and markup.
+Keep the [Dialog service](./?path=/docs/overlays-programmatic-dialog--docs) for dynamic Angular content. Choose `TumAetUiDialogParts` to compose a dialog around its trigger.

@@ -10,7 +10,7 @@ const UNSET = Symbol('tumaet-ui-radio-unset');
 
 /**
  * Keep mutually exclusive choices visible so users can compare them. Render one styled native radio per option
- * with a shared `name`. The component renders no label. Point a `<label for>` at each option's `inputId` or set `ariaLabel`.
+ * with a shared `name`. Wrap each radio in a label, point a `<label for>` at its `inputId`, or set `ariaLabel`.
  *
  * Bind every option to the same property with `[(ngModel)]`. The option whose `value` equals that property is checked.
  * Do not share a single `FormControl` across options. Selecting one will not update the others.
@@ -19,7 +19,7 @@ const UNSET = Symbol('tumaet-ui-radio-unset');
  * and removing one removes the control from the form.
  *
  * To disable or remove individual options, set `[ngModelOptions]="{ standalone: true }"` on each option.
- * This leaves the value out of the form.
+ * The option stays in native form submissions and is omitted from the Angular form model.
  */
 @Component({
     selector: 'tumaet-ui-radio-button',
@@ -30,7 +30,7 @@ const UNSET = Symbol('tumaet-ui-radio-unset');
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiRadioButtonComponent implements ControlValueAccessor {
-    /** Value written to the containing form when this option is selected. */
+    /** Angular forms receive the original value. For native form submission use a string, number, boolean or bigint. */
     readonly value = input<unknown>();
     /** Checked state for a parent that manages the group without Angular forms. When set, it takes precedence over the form value. */
     readonly checked = input<boolean>();
@@ -45,8 +45,16 @@ export class TumAetUiRadioButtonComponent implements ControlValueAccessor {
     /** Accessible name used when no associated label is rendered. */
     readonly ariaLabel = input<string>();
 
-    /** Emits the originating click and this option's `value` when the user selects it, even if it was selected already. A value written by the form does not emit. */
+    /**
+     * Emits every click, including on an already selected option. Read `$event.value` here.
+     * The form updates on the subsequent native change event. Use `ngModelChange` for committed changes.
+     */
     readonly selected = output<TumAetUiRadioButtonSelectEvent>();
+
+    protected readonly nativeValue = computed(() => {
+        const value = this.value();
+        return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint' ? String(value) : null;
+    });
 
     private readonly cvaValue = signal<unknown>(UNSET);
     protected readonly isChecked = computed(() => this.checked() ?? (this.cvaValue() !== UNSET && this.cvaValue() === this.value()));
@@ -54,29 +62,23 @@ export class TumAetUiRadioButtonComponent implements ControlValueAccessor {
     private readonly cvaDisabled = signal(false);
     protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
 
-    protected readonly boxClasses = computed(() => {
-        if (this.isDisabled()) {
-            return 'tumaet:bg-disabled-background tumaet:border-control-border';
-        }
-        if (this.isChecked()) {
-            return 'tumaet:bg-primary tumaet:border-primary';
-        }
-        return 'tumaet:bg-control-background tumaet:border-control-border';
-    });
-
-    protected readonly iconClasses = computed(() => (this.isDisabled() ? 'tumaet:bg-disabled' : 'tumaet:bg-primary-contrast'));
-
     private onModelChange: (value: unknown) => void = () => {};
     private onModelTouched: () => void = () => {};
 
     protected onInputClick(event: MouseEvent): void {
-        if (this.isDisabled()) {
+        if ((event.currentTarget as HTMLInputElement).matches(':disabled')) {
+            return;
+        }
+        this.selected.emit({ originalEvent: event, value: this.value() });
+    }
+
+    protected onInputChange(event: Event): void {
+        const radio = event.currentTarget as HTMLInputElement;
+        if (!radio.checked || radio.matches(':disabled')) {
             return;
         }
         this.cvaValue.set(this.value());
         this.onModelChange(this.value());
-        this.onModelTouched();
-        this.selected.emit({ originalEvent: event, value: this.value() });
     }
 
     protected onBlur(): void {

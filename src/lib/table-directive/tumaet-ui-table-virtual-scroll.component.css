@@ -11,6 +11,9 @@
     }
 
     .tumaet-ui-vs-viewport {
+        overflow: hidden auto;
+        overflow-anchor: none;
+        contain: strict;
         width: 100%;
     }
 }

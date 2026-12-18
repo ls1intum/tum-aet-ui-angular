@@ -20,19 +20,17 @@ export class TumAetUiDialogService implements OnDestroy {
         }
         let content: ComponentRef<T> | undefined;
         let host: ComponentRef<TumAetUiDynamicDialogHostComponent> | undefined;
+        let mounting = true;
+        const dispose = () => {
+            host?.destroy();
+            host?.location.nativeElement.remove();
+            content?.destroy();
+            dialogInjector.destroy();
+        };
         const ref = new TumAetUiDialogRef<R, T>(
             () => {
                 this.openDialogs.delete(ref);
-                if (host) {
-                    this.applicationRef.detachView(host.hostView);
-                    host.destroy();
-                    host.location.nativeElement.remove();
-                }
-                if (content) {
-                    this.applicationRef.detachView(content.hostView);
-                    content.destroy();
-                }
-                dialogInjector.destroy();
+                if (!mounting) dispose();
             },
             (values) => {
                 if (content) this.applyInputs(content, values);
@@ -45,12 +43,14 @@ export class TumAetUiDialogService implements OnDestroy {
                 { provide: TumAetUiDialogConfig, useValue: new TumAetUiDialogConfig(options) },
             ],
         });
+        this.openDialogs.add(ref);
         try {
             content = createComponent(component, { environmentInjector: this.environmentInjector, elementInjector: dialogInjector });
+            ref.componentInstance = content.instance;
+            if (!this.openDialogs.has(ref)) return ref;
             if (options.inputValues) {
                 this.applyInputs(content, options.inputValues);
             }
-            ref.componentInstance = content.instance;
             host = createComponent(TumAetUiDynamicDialogHostComponent, {
                 environmentInjector: this.environmentInjector,
                 elementInjector: dialogInjector,
@@ -59,13 +59,16 @@ export class TumAetUiDialogService implements OnDestroy {
             this.document.body.appendChild(host.location.nativeElement);
             this.applicationRef.attachView(content.hostView);
             this.applicationRef.attachView(host.hostView);
-            this.openDialogs.add(ref);
             content.changeDetectorRef.detectChanges();
-            host.changeDetectorRef.detectChanges();
+            if (this.openDialogs.has(ref)) host.changeDetectorRef.detectChanges();
             return ref;
         } catch (error) {
             ref.dismiss(error);
             throw error;
+        } finally {
+            // Content can close from its constructor or a first-render hook. Let Angular finish creating the views before destroying them.
+            mounting = false;
+            if (!this.openDialogs.has(ref)) dispose();
         }
     }
 

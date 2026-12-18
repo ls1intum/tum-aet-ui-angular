@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { Component, signal } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
+import { checkIcon, minusIcon } from '../internal/icon';
 import { TumAetUiCheckboxChangeEvent, TumAetUiCheckboxComponent } from './tumaet-ui-checkbox.component';
 
 describe('TumAetUiCheckboxComponent', () => {
@@ -12,7 +12,7 @@ describe('TumAetUiCheckboxComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [TumAetUiCheckboxComponent, FontAwesomeTestingModule],
+            imports: [TumAetUiCheckboxComponent],
         }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiCheckboxComponent);
         component = fixture.componentInstance;
@@ -42,7 +42,7 @@ describe('TumAetUiCheckboxComponent', () => {
         fixture.componentRef.setInput('checked', true);
         fixture.detectChanges();
         expect(input().checked).toBe(true);
-        expect(tick()).not.toBeUndefined();
+        expect(glyphs()).toEqual([checkIcon]);
     });
 
     it('emits changed with the new checked value and toggles the model', () => {
@@ -69,6 +69,15 @@ describe('TumAetUiCheckboxComponent', () => {
         expect(input().getAttribute('aria-label')).toBe('Accept terms');
     });
 
+    it('restores the native value when the form rejects a change synchronously', () => {
+        component.registerOnChange(() => component.writeValue(false));
+        input().click();
+        fixture.detectChanges();
+        expect(component.checked()).toBe(false);
+        expect(input().checked).toBe(false);
+        expect(tick()).toBeUndefined();
+    });
+
     it('references the describing element with aria-describedby, also while disabled', () => {
         expect(input().hasAttribute('aria-describedby')).toBe(false);
 
@@ -90,12 +99,13 @@ describe('TumAetUiCheckboxComponent', () => {
         expect(input().disabled).toBe(true);
 
         input().click();
+        input().dispatchEvent(new Event('change'));
         fixture.detectChanges();
         expect(onChangeSpy).not.toHaveBeenCalled();
     });
 
-    function glyph(name: 'check' | 'minus'): Element | null {
-        return fixture.nativeElement.querySelector(`svg[data-icon="${name}"]`);
+    function glyphs() {
+        return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('svg path'), (path) => path.getAttribute('d'));
     }
 
     it('renders the dash on a filled box and sets the native indeterminate property when indeterminate', () => {
@@ -104,8 +114,7 @@ describe('TumAetUiCheckboxComponent', () => {
 
         // indeterminate has no HTML attribute — only the DOM property carries the mixed state to assistive tech.
         expect(input().indeterminate).toBe(true);
-        expect(glyph('minus')).not.toBeNull();
-        expect(glyph('check')).toBeNull();
+        expect(glyphs()).toEqual([minusIcon]);
     });
 
     it('lets the dash win over the tick when both checked and indeterminate are set', () => {
@@ -113,8 +122,7 @@ describe('TumAetUiCheckboxComponent', () => {
         fixture.componentRef.setInput('indeterminate', true);
         fixture.detectChanges();
 
-        expect(glyph('minus')).not.toBeNull();
-        expect(glyph('check')).toBeNull();
+        expect(glyphs()).toEqual([minusIcon]);
     });
 
     it('keeps indeterminate presentation-only: a user toggle still emits a plain boolean', () => {
@@ -132,6 +140,11 @@ describe('TumAetUiCheckboxComponent', () => {
         expect(events[0].checked).toBe(true);
         expect(component.checked()).toBe(true);
         expect(component.indeterminate()).toBe(true);
+        expect(input().indeterminate).toBe(true);
+        fixture.componentRef.setInput('indeterminate', false);
+        fixture.detectChanges();
+        expect(input().indeterminate).toBe(false);
+        expect(input().checked).toBe(true);
     });
 });
 
@@ -147,7 +160,7 @@ class TwoWayNgModelHostComponent {
 describe('TumAetUiCheckboxComponent (two-way ngModel via CVA)', () => {
     it('writes into and reads back from a two-way [(ngModel)] binding', async () => {
         await TestBed.configureTestingModule({
-            imports: [TwoWayNgModelHostComponent, FontAwesomeTestingModule],
+            imports: [TwoWayNgModelHostComponent],
         }).compileComponents();
         const fixture = TestBed.createComponent(TwoWayNgModelHostComponent);
         const host = fixture.componentInstance;
@@ -180,7 +193,7 @@ class ControlledOneWayHostComponent {
 describe('TumAetUiCheckboxComponent controlled pattern', () => {
     it('runs the handler and reflects the controlled value flowing back through writeValue', async () => {
         await TestBed.configureTestingModule({
-            imports: [ControlledOneWayHostComponent, FontAwesomeTestingModule],
+            imports: [ControlledOneWayHostComponent],
         }).compileComponents();
         const fixture = TestBed.createComponent(ControlledOneWayHostComponent);
         const host = fixture.componentInstance;
@@ -200,7 +213,9 @@ describe('TumAetUiCheckboxComponent controlled pattern', () => {
 });
 
 @Component({
-    template: `<tumaet-ui-checkbox [formControl]="control" />`,
+    template: `<form>
+        <label><tumaet-ui-checkbox name="terms" [formControl]="control" /> Accept terms</label>
+    </form>`,
     imports: [TumAetUiCheckboxComponent, ReactiveFormsModule],
 })
 class ReactiveHostComponent {
@@ -210,7 +225,7 @@ class ReactiveHostComponent {
 describe('TumAetUiCheckboxComponent (reactive formControl via CVA)', () => {
     it('syncs with the FormControl value and honors a disabled control', async () => {
         await TestBed.configureTestingModule({
-            imports: [ReactiveHostComponent, FontAwesomeTestingModule],
+            imports: [ReactiveHostComponent],
         }).compileComponents();
         const fixture = TestBed.createComponent(ReactiveHostComponent);
         const host = fixture.componentInstance;
@@ -219,12 +234,23 @@ describe('TumAetUiCheckboxComponent (reactive formControl via CVA)', () => {
 
         const input = fixture.debugElement.query(By.css('input[type="checkbox"]')).nativeElement as HTMLInputElement;
 
-        input.click();
+        const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+        expect(new FormData(form).has('terms')).toBe(false);
+        input.focus();
+        form.querySelector('label')!.click();
         fixture.detectChanges();
         expect(host.control.value).toBe(true);
+        expect(new FormData(form).getAll('terms')).toEqual(['on']);
+        expect(host.control.untouched).toBe(true);
+        input.blur();
+        expect(host.control.touched).toBe(true);
 
         host.control.disable();
         fixture.detectChanges();
         expect(input.disabled).toBe(true);
+        expect(new FormData(form).has('terms')).toBe(false);
+        host.control.reset();
+        fixture.detectChanges();
+        expect(input.checked).toBe(false);
     });
 });

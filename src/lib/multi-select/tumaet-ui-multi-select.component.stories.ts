@@ -1,6 +1,6 @@
 import { FormsModule } from '@angular/forms';
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import { expect, fireEvent, fn, screen, waitFor, waitForElementToBeRemoved, within } from 'storybook/test';
+import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { formStoryDecorator } from '../../../.storybook/story-decorators';
 import { TumAetUiFormFieldComponent } from '../form-field/tumaet-ui-form-field.component';
@@ -55,6 +55,7 @@ import { TumAetUiMultiSelectComponent } from '@tumaet/ui-angular/multi-select';
 @Component({
     selector: 'app-example',
     standalone: true,
+    host: { 'data-tumaet': '' },
     imports: [FormsModule, TumAetUiMultiSelectComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template:
@@ -82,21 +83,25 @@ export const WithFormField = meta.story({
         props: args,
         template: `
             <tumaet-ui-form-field [label]="ariaLabel">
-                <tumaet-ui-multi-select ${argsToTemplate(args)} />
+                <tumaet-ui-multi-select ${argsToTemplate(args, { exclude: ['ariaLabel'] })} />
             </tumaet-ui-form-field>
         `,
     }),
-    play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByText('Event types'));
-        const trigger = canvas.getByRole('combobox', { name: 'Event types' });
-        await expect(trigger).toHaveFocus();
-        await userEvent.keyboard('{Enter}');
-        const listbox = await screen.findByRole('listbox', { name: 'Event types' });
-        const removed = waitForElementToBeRemoved(listbox);
-        await userEvent.keyboard('{Escape}');
-        await removed;
-        await expect(trigger).toHaveFocus();
-    },
+});
+
+WithFormField.test('connects the field label to the trigger', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('Event types'));
+    const trigger = canvas.getByRole('combobox', { name: 'Event types' });
+    await expect(trigger).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    const list = await screen.findByRole('listbox', { name: 'Event types' });
+    const panel = list.closest('[data-slot="select-content"]')!.getBoundingClientRect();
+    const first = within(list).getByRole('option', { name: 'Lectures' }).getBoundingClientRect();
+    const last = within(list).getByRole('option', { name: 'Exams' }).getBoundingClientRect();
+    await expect(first.top - panel.top).toBeCloseTo(panel.bottom - last.bottom, 0);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+    await expect(trigger).toHaveFocus();
 });
 
 /** Bind an array of saved codes to `ngModel`. The list stays open as each choice updates the array. */
@@ -105,64 +110,63 @@ export const ChoosesSeveralOptions = meta.story({
         props: { ...args, selected: ['lectures', 'exams'] },
         template: `<tumaet-ui-multi-select ${argsToTemplate(args)} [(ngModel)]="selected" />`,
     }),
-    play: async ({ args, canvas, userEvent }) => {
-        const trigger = canvas.getByRole('combobox', { name: 'Event types' });
-        await userEvent.click(trigger);
-        const lectures = await screen.findByRole('option', { name: 'Lectures' });
-        const exams = await screen.findByRole('option', { name: 'Exams' });
-        await expect(lectures).toHaveAttribute('aria-selected', 'true');
-        await expect(exams).toHaveAttribute('aria-selected', 'true');
-        await userEvent.click(lectures);
-        await userEvent.click(exams);
-        await expect(args.selectionChange).toHaveBeenLastCalledWith([]);
-        await userEvent.click(lectures);
-        await userEvent.click(await screen.findByRole('option', { name: 'Exams' }));
+});
 
-        await expect(trigger).toHaveTextContent('Lectures, Exams');
-        await expect(args.selectionChange).toHaveBeenLastCalledWith(['lectures', 'exams']);
-        await expect(await screen.findByRole('listbox', { name: 'Event types' })).toHaveAttribute('aria-multiselectable', 'true');
-    },
+ChoosesSeveralOptions.test('keeps earlier choices when selecting another option', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    const trigger = canvas.getByRole('combobox', { name: 'Event types' });
+    await userEvent.click(trigger);
+    const lectures = await screen.findByRole('option', { name: 'Lectures' });
+    const exams = await screen.findByRole('option', { name: 'Exams' });
+    await expect(lectures).toHaveAttribute('aria-selected', 'true');
+    await expect(exams).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(lectures);
+    await userEvent.click(exams);
+    await expect(args.selectionChange).toHaveBeenLastCalledWith([]);
+    await userEvent.click(lectures);
+    await userEvent.click(await screen.findByRole('option', { name: 'Exams' }));
+
+    await expect(trigger).toHaveTextContent('Lectures, Exams');
+    await expect(args.selectionChange).toHaveBeenLastCalledWith(['lectures', 'exams']);
+    await expect(await screen.findByRole('listbox', { name: 'Event types' })).toHaveAttribute('aria-multiselectable', 'true');
 });
 
 /** With `maxSelectedLabels` set to 1, selecting a second event type replaces the labels with “2 selected”. Users can keep adding choices. */
 export const CountsBeyondTheLabelLimit = meta.story({
     args: { maxSelectedLabels: 1 },
-    play: async ({ canvas, userEvent }) => {
-        const trigger = canvas.getByRole('combobox', { name: 'Event types' });
-        await userEvent.click(trigger);
-        await userEvent.click(await screen.findByRole('option', { name: 'Lectures' }));
-        await userEvent.click(await screen.findByRole('option', { name: 'Exercises' }));
-
-        await expect(trigger).toHaveTextContent('2 selected');
-    },
 });
 
-export const KeyboardInteraction = meta.story({
-    tags: ['!dev', '!autodocs'],
-    play: async ({ args, canvas, userEvent }) => {
-        const trigger = canvas.getByRole('combobox', { name: 'Event types' });
-        await userEvent.tab();
-        await expect(trigger).toHaveFocus();
+CountsBeyondTheLabelLimit.test('summarizes choices beyond the label limit', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('combobox', { name: 'Event types' });
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole('option', { name: 'Lectures' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Exercises' }));
 
-        // ArrowDown opens the panel on the first option, and focus stays on the trigger while the arrows move through the options.
-        await userEvent.keyboard('{ArrowDown}');
-        const listbox = await screen.findByRole('listbox', { name: 'Event types' });
-        // The list key manager reads keyCode, which the simulated key press leaves unset.
-        await fireEvent.keyDown(trigger, { key: 'ArrowDown', keyCode: 40 });
-        const exercises = within(listbox).getByRole('option', { name: 'Exercises' });
-        await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', exercises.id));
-        await userEvent.keyboard(' ');
-        await expect(args.selectionChange).toHaveBeenLastCalledWith(['exercises']);
-        // The panel stays open for further choices once it has faded in.
-        await waitFor(() => expect(listbox).toBeVisible());
+    await expect(trigger).toHaveTextContent('2 selected');
+});
 
-        const listboxRemoved = waitForElementToBeRemoved(listbox);
-        await userEvent.keyboard('{Escape}');
-        await listboxRemoved;
-        await expect(trigger).toHaveFocus();
-        await expect(trigger).toHaveTextContent('Exercises');
-        await expect(trigger).not.toHaveAttribute('aria-activedescendant');
-    },
+Default.test('selects multiple options from the keyboard', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    const trigger = canvas.getByRole('combobox', { name: 'Event types' });
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+
+    // ArrowDown opens the panel on the first option, and focus stays on the trigger while the arrows move through the options.
+    await userEvent.keyboard('{ArrowDown}');
+    const listbox = await screen.findByRole('listbox', { name: 'Event types' });
+    const lectures = within(listbox).getByRole('option', { name: 'Lectures' });
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', lectures.id));
+    await userEvent.keyboard('{ArrowDown}');
+    const exercises = within(listbox).getByRole('option', { name: 'Exercises' });
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-activedescendant', exercises.id));
+    await userEvent.keyboard(' ');
+    await expect(args.selectionChange).toHaveBeenLastCalledWith(['exercises']);
+    // The panel stays open for further choices once it has faded in.
+    await waitFor(() => expect(listbox).toBeVisible());
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+    await expect(trigger).toHaveFocus();
+    await expect(trigger).toHaveTextContent('Exercises');
+    await expect(trigger).not.toHaveAttribute('aria-activedescendant');
 });
 
 /** Use `variant="outlined"` alongside toolbar buttons. A `#selectedItems` template receives the chosen options and displays a chip for each one. */

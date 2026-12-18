@@ -1,5 +1,5 @@
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import { expect } from 'storybook/test';
+import { expect, screen, waitFor } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { formStoryDecorator } from '../../../.storybook/story-decorators';
 import { TumAetUiFormFieldComponent } from './tumaet-ui-form-field.component';
@@ -70,35 +70,45 @@ export const Required = meta.story({
 /** Use `hint` for guidance that should stay visible as the user types. The hint also describes the input to screen readers. */
 export const WithHint = meta.story({
     args: { hint: 'Your TUM identifier, for example ab12cde.' },
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('textbox', { name: 'Login' })).toHaveAccessibleDescription('Your TUM identifier, for example ab12cde.');
-    },
+});
+
+WithHint.test('links the hint to the input', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('textbox', { name: 'Login' })).toHaveAccessibleDescription('Your TUM identifier, for example ab12cde.');
 });
 
 /** When `invalid` is true, the field marks the input invalid and replaces the hint with the error message. */
 export const Invalid = meta.story({
     args: { invalid: true, required: true },
-    play: async ({ canvas }) => {
-        const input = canvas.getByRole('textbox', { name: 'Login' });
-        await expect(input).toBeRequired();
-        await expect(input).toHaveAttribute('aria-invalid', 'true');
-        await expect(input).toHaveAccessibleDescription('Enter a login');
-    },
 });
 
-/** Clicking the label focuses the select. Pass the same text to `ariaLabel` to name the list of options. */
+Invalid.test('associates the validation error with the field', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    const input = canvas.getByRole('textbox', { name: 'Login' });
+    await expect(input).toBeRequired();
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toHaveAccessibleDescription('Enter a login');
+});
+
+/** The visible label names the select and its popup. Click the label to choose a language. */
 export const WrappingASelect = meta.story({
     args: { label: 'Language', error: 'Pick a language' },
-    play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByText('Language'));
-        await expect(canvas.getByRole('combobox', { name: 'Language' })).toHaveFocus();
-    },
+
     render: (args) => ({
         props: args,
         template: `
             <tumaet-ui-form-field ${argsToTemplate(args)} style="width: min(24rem, 100%);">
-                <tumaet-ui-select [ariaLabel]="label" [options]="['English', 'German']" placeholder="Select a language" [required]="required" />
+                <tumaet-ui-select [options]="['English', 'German']" placeholder="Select a language" [required]="required" />
             </tumaet-ui-form-field>
         `,
     }),
+});
+
+WrappingASelect.test('connects the field label to the select trigger', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('Language'));
+    const trigger = canvas.getByRole('combobox', { name: 'Language' });
+    await expect(trigger).toHaveFocus();
+    const list = await screen.findByRole('listbox', { name: 'Language' });
+    await waitFor(() => expect(list).toBeVisible());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+    await expect(trigger).toHaveFocus();
 });

@@ -72,7 +72,7 @@ export class TumAetUiTableDirective {
     /** Direction of `sortField`: 1 ascending, -1 descending, 0 unsorted. */
     readonly sortOrder = input(1, { transform: numberAttribute });
 
-    /** Order requested when the reader sorts by a column other than `sortField`. Sorting by `sortField` again inverts `sortOrder`. */
+    /** First order requested for a new column or when `sortOrder` is 0. Sorting an already sorted column inverts its order. */
     readonly defaultSortOrder = input(1, { transform: numberAttribute });
 
     /**
@@ -99,7 +99,7 @@ export class TumAetUiTableDirective {
     });
 
     requestSort(field: string): void {
-        const order = this.sortField() === field ? this.sortOrder() * -1 : this.defaultSortOrder();
+        const order = this.sortField() === field && this.sortOrder() !== 0 ? -this.sortOrder() : this.defaultSortOrder();
         this.sortChange.emit({ field, order });
     }
 }

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, numberAttribute } from '@angular/core';
+import { Progress, ProgressIndicator, ProgressTrack, ProgressValue } from '@ui-sdk/angular/progress';
 
 export type TumAetUiProgressBarSeverity = 'primary' | 'success' | 'warn' | 'danger' | 'info';
 export type TumAetUiProgressBarSize = 'small' | 'default';
@@ -7,44 +8,46 @@ export type TumAetUiProgressBarSize = 'small' | 'default';
  * Show how much of a task is complete when you know the percentage. For an indeterminate wait, choose
  * `tumaet-ui-progress-spinner`.
  *
- * Name the `progressbar` with `ariaLabel`. Assistive technology reads progress on a scale of 0 to 100. Projected
- * content replaces the value label inside the filled part without changing that scale.
+ * Name the task with `ariaLabel`. [SDK Progress](https://ui-sdk.dev/docs/angular/components/progress) exposes
+ * the percentage on a scale of 0 to 100. Projected text replaces the visible percentage beside the track
+ * without changing the value announced by assistive technology.
  */
 @Component({
     selector: 'tumaet-ui-progress-bar',
     templateUrl: './tumaet-ui-progress-bar.component.html',
-    styleUrl: './tumaet-ui-progress-bar.component.css',
+    styleUrls: ['./tumaet-ui-progress-bar.component.css', './parts.css'],
+    imports: [Progress, ProgressTrack, ProgressIndicator, ProgressValue],
     host: {
-        class: 'tumaet-ui-progress-bar tumaet:bg-border',
-        role: 'progressbar',
+        class: 'tumaet-ui-progress-bar',
         '[attr.data-size]': 'size()',
-        '[attr.aria-valuemin]': '0',
-        '[attr.aria-valuemax]': '100',
-        '[attr.aria-valuenow]': 'normalizedValue()',
-        '[attr.aria-label]': 'ariaLabel()',
+        '[attr.data-severity]': 'severity()',
     },
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiProgressBarComponent {
-    /** Progress in percent. Values outside 0 to 100 are clamped, and a value that is not a finite number, including `Infinity`, counts as 0. */
+    /** Progress in percent. Values outside 0 to 100 are clamped. Nonfinite values count as 0. */
     readonly value = input(0, { transform: numberAttribute });
 
-    readonly ariaLabel = input<string>();
+    /** Accessible name of the task, such as "Grading submissions". */
+    readonly ariaLabel = input.required<string>();
 
-    /** Shows the value and `unit` inside the filled part. It is never shown at 0 or in the `small` size, which has no room for it. */
+    /** Shows the default label beside the track, except at 0 and in the small size. */
     readonly showValue = input(true, { transform: booleanAttribute });
 
-    /** Track height. `small` is a slim rail for dense contexts such as table cells and has no room for the inline label. */
+    /** Use `small` for a slim rail without a visible value. */
     readonly size = input<TumAetUiProgressBarSize>('default');
 
     /** Semantic color of the filled track. */
     readonly severity = input<TumAetUiProgressBarSeverity>('primary');
 
-    /** Text after the value in the label. It changes the label only: the bar and `aria-valuenow` stay on a scale of 0 to 100. */
-    readonly unit = input<string>('%');
+    /** Suffix for the visible number. The accessible value remains a percentage. */
+    readonly unit = input('%');
 
     protected readonly normalizedValue = computed(() => {
         const value = this.value();
         return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
     });
+
+    // Keep fractional percentages intact in both the visible and announced value.
+    protected readonly formatPercent = (value: number) => `${value}%`;
 }

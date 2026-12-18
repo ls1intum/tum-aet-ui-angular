@@ -69,7 +69,8 @@ export function ComponentDocs() {
                     </>
                 ))}
             <Stories title="Variants" includePrimary={false} />
-            <Bindings key={story.id} id={story.id.split('--')[0]} />
+            {/* Composition demos have local inputs for Controls. Their public API belongs to the linked SDK directives. */}
+            {!story.tags.includes('sdk-parts') && <Bindings key={story.id} id={story.id.split('--')[0]} />}
         </>
     );
 }

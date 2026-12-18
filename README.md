@@ -10,17 +10,24 @@ It follows development on `main`. Check the [release notes](https://github.com/l
 
 ## Getting started
 
-Install in an Angular application whose dependencies satisfy the package's `peerDependencies`:
+Install the package in your Angular application.
 
 ```sh
 npm install @tumaet/ui-angular
 ```
 
+Run `npm ls @tumaet/ui-angular @ui-sdk/angular @ui-sdk/core` to check the installed versions.
+For releases that use UI SDK, keep one copy each of `@ui-sdk/angular` and `@ui-sdk/core` at the versions the package specifies.
+Components share these packages to coordinate focus and popup dismissal.
+
+Upgrading from 0.4.x? The [changelog](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CHANGELOG.md)
+lists the imports and templates that change when you move to SDK parts.
+
 Use the Angular CLI or another build that runs Angular's linker. Zone.js is not required.
 Server-side rendering is not supported.
 
-In `angular.json`, add the stylesheet to `projects.<app>.architect.build.options.styles`, after
-existing global styles. Keep your application's current stylesheet path:
+In `angular.json`, append the package stylesheet to `projects.<app>.architect.build.options.styles`.
+Keep your application's existing styles.
 
 ```json
 {
@@ -28,8 +35,12 @@ existing global styles. Keep your application's current stylesheet path:
 }
 ```
 
-The package includes precompiled styles and overlay styles. No Tailwind setup or icon registration
-is required for built-in controls.
+Set `<body data-tumaet>` in `src/index.html` to apply the AET theme to SDK parts, including dialogs.
+The stylesheet includes the SDK structural layer. Built-in controls need no Tailwind setup or icon registration.
+
+Put global transitions in the `base` layer. An unlayered rule such as `* { transition: background 0.2s }` overrides
+the opening and closing motion of SDK parts. If your application needs that rule, exclude
+`:where([data-tumaet] [data-slot])` from its selector.
 
 For a minimal standalone application, use this `src/main.ts` with `<app-root></app-root>` in
 `src/index.html`:
@@ -65,23 +76,53 @@ that a route uses. The package root `@tumaet/ui-angular` exports every component
 do not split their code. Paths below an entry point are not supported. See the
 [component reference](https://ls1intum.github.io/tum-aet-ui-angular/) for forms, tables, charts, and keyboard interactions.
 
+## Choose an import
+
+| What you need                   | Angular import            | Template                                              |
+| ------------------------------- | ------------------------- | ----------------------------------------------------- |
+| A ready-made control            | `TumAetUiSelectComponent` | `<tumaet-ui-select>`                                  |
+| A directive on your own element | `TumAetUiButtonDirective` | `<button tumAetUiButton>`                             |
+| Control over the markup         | `TumAetUiSelectParts`     | `<ng-container uiSelect>`, `<button uiSelectTrigger>` |
+
+Import each symbol from its component entry point, such as `@tumaet/ui-angular/select`.
+Each `Parts` export groups the SDK declarations used by the examples. They keep the
+[UI SDK selectors and bindings](https://ui-sdk.dev/docs/angular/parts-and-composition).
+Use the [composition guide](https://ls1intum.github.io/tum-aet-ui-angular/?path=/docs/introduction--composition) to choose between the two Select APIs.
+
+### Compose a splitter
+
+Add `TumAetUiSplitterParts` from `@tumaet/ui-angular/splitter` to your component's `imports`.
+Give the handle a name that identifies the panes it resizes.
+
+```html
+<div uiResizable [step]="2" (layoutCommit)="saveSizes($event.value)">
+    <section uiResizablePanel [defaultSize]="65" [minSize]="20">Document</section>
+    <div uiResizableHandle aria-label="Resize document and notes"></div>
+    <section uiResizablePanel [minSize]="15">Notes</section>
+</div>
+```
+
+Use `orientation="vertical"` to stack the panes. For live updates, bind `[(layout)]`.
+For automatic persistence, set `autoSaveId` and give each panel a stable ID. Use a fresh storage key when migrating from `stateKey`.
+Set `collapsible` and `collapsedSize` on a panel, and `--tumaet-ui-splitter-divider-size` on the group to change the handle width.
+
 ## Cascade layers
 
 All styles of the package are in cascade layers, also the styles of the components:
 
 | Layer             | Content                                                |
 | ----------------- | ------------------------------------------------------ |
+| `ui-sdk`          | Structural styles for SDK parts                        |
 | `tumaet-ui-theme` | Default values of the semantic custom properties       |
-| `tumaet-ui-cdk`   | Overlay styles of Angular CDK                          |
 | `tumaet-ui`       | Components, their utility classes and the shared rules |
 
-A declaration outside a layer overrides every layered one, whatever the specificity of its selector. Global styles
+A normal declaration outside a layer overrides every normal layered one, whatever the specificity of its selector. Global styles
 of the host that are not in a layer therefore override the components. That is intended for deliberate overrides,
 but an element reset such as `button { padding: 0 }` or `* { margin: 0 }` would strip the components. Put resets
 and element defaults into a layer and declare it before the layers of the package:
 
 ```css
-@layer reset, tumaet-ui-theme, tumaet-ui-cdk, tumaet-ui, utilities;
+@layer ui-sdk, reset, tumaet-ui-theme, tumaet-ui, utilities;
 
 @layer reset {
     button {
@@ -117,6 +158,8 @@ Foundations:
 - elevation: `--tumaet-ui-shadow-{xs,sm,md,lg,xl}`;
 - focus: `--tumaet-ui-focus-color`;
 - resizable panel divider: `--tumaet-ui-splitter-divider-size` (defaults to `6px`);
+- color and opacity changes use `--tumaet-ui-state-duration` (120ms). Panels and indicators use
+  `--tumaet-ui-panel-enter-duration` (180ms). Both respect reduced motion;
 - progress bar: `--tumaet-ui-progress-bar-transition-duration` (defaults to `1s`);
 - accordion panel: `--tumaet-ui-accordion-header-padding`, `--tumaet-ui-accordion-content-padding`,
   `--tumaet-ui-accordion-icon-size`, and `--tumaet-ui-accordion-icon-color`;
@@ -139,9 +182,10 @@ Colors:
   `--tumaet-ui-state-*-contrast` and `--tumaet-ui-state-*-foreground`;
 - button-only palette: `--tumaet-ui-button-{primary,secondary,success,info,warn,danger,contrast}-background`,
   `-contrast`, and `-foreground`, plus `--tumaet-ui-button-secondary-border`,
-  `--tumaet-ui-button-focus-color`, `--tumaet-ui-button-hover-overlay`, and
-  `--tumaet-ui-button-active-overlay`; most default to semantic aliases and can be overridden
-  independently of status messages/tags;
+  `--tumaet-ui-button-focus-color`, `--tumaet-ui-button-hover-overlay` and
+  `--tumaet-ui-button-active-overlay`. Solid buttons except secondary use
+  `--tumaet-ui-button-filled-hover-overlay` and `--tumaet-ui-button-filled-active-overlay`.
+  These tokens can be overridden independently of status messages and tags;
 - specialized roles: `--tumaet-ui-contrast-background`, `--tumaet-ui-contrast-color`,
   `--tumaet-ui-table-striped-background`, `--tumaet-ui-table-header-background`,
   `--tumaet-ui-table-header-hover-background`, `--tumaet-ui-tooltip-background`,
@@ -171,14 +215,35 @@ classes style the host element. Use component inputs and theme tokens to customi
 
 ## Icons
 
-Built-in controls import individual solid icons through the official Font Awesome Angular
-component. Applications do not need to register these icons or load an icon font.
+Built-in marks use inline SVG and inherit the control's color. No icon library is required.
+Project your own SVG or icon component into a button. Give an icon-only button an accessible name with `ariaLabel`.
+Mark a leading icon with `tumAetUiIcon` to replace it with a spinner while the label stays visible.
 
-For an `icon` input, prefer an explicit icon definition such as `faDownload` from
-`@fortawesome/free-solid-svg-icons`, passed through `[icon]`. Declare any icon pack your own
-application imports as its dependency. Explicit references support tree shaking and avoid
-string-name lookup; see
-[Font Awesome's explicit-reference guide](https://github.com/FortAwesome/angular-fontawesome/blob/main/docs/usage/explicit-reference.md).
+```html
+<tumaet-ui-button>
+    <svg tumAetUiIcon aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 3v18M3 12h18" />
+    </svg>
+    Add exercise
+</tumaet-ui-button>
+```
+
+In Message, Empty State and Icon Field, place `tumAetUiIcon` on the projected element to put it in the decorative slot.
+Select accepts an `optionIcon` template whose implicit context is the original option. The confirmation service
+accepts an `icon` template on the request. Keep labels and interactive controls outside these decorative slots.
+
+## Tables
+
+Use `field` for a literal property name. Read nested values with an accessor, for example
+`{ field: 'owner.name', accessor: row => row.owner?.name, sort: true }`. The table sends the field unchanged to the sort handler.
+
+Use Virtual Scroll Table for long lists with a fixed row height. Set `itemSize` in pixels, including borders and padding.
+Use a regular table with pagination for wrapping content or when every row needs to be searchable with the browser's Find command.
+
+Give `trackBy` a stable, unique key when refreshing data so focus follows the same record.
+For rows made of bound values and actions, add `recycleRows` to reuse offscreen views while scrolling.
+Leave it off for uncontrolled fields or child components that store local edits. In either mode, store drafts by record
+key outside the row if they must survive scrolling out of view.
 
 ## Translations
 
@@ -209,32 +274,3 @@ releases.
 ## License
 
 [MIT](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/LICENSE).
-
-### Splitter
-
-`TumAetUiSplitterComponent` arranges two persistent template panels. Import it from
-`@tumaet/ui-angular/splitter` and mark each panel template with `#panel`:
-
-```html
-<tumaet-ui-splitter [panelSizes]="[65, 35]" [minSizes]="[20, 15]" ariaLabel="Resize document and notes" (resizeEnd)="saveSizes($event)">
-    <ng-template #panel>Document</ng-template>
-    <ng-template #panel>Notes</ng-template>
-</tumaet-ui-splitter>
-```
-
-The separator supports pointer dragging over embedded frames, axis arrow keys (two
-percentage points, or ten with Shift), Home, and End. `layout="vertical"` stacks the
-panels. Sizes and minimums are percentages of the available space excluding the
-gutter. `gutterSize` overrides its pixel width; otherwise
-`--tumaet-ui-splitter-divider-size` applies, defaulting to `6px`.
-
-`sizesChange` emits percentage pairs during dragging; `resizeEnd` commits keyboard
-or pointer changes. Cancellation restores the previous sizes without committing.
-An optional `stateKey` persists the first percentage in local storage under
-`${stateKey}-${layout}`, retaining an independent split for each orientation.
-Consumers can instead persist `resizeEnd` values themselves. When `ariaLabel` is
-omitted, the separator uses the translated `tumAetUi.splitter.resize` label.
-
-Consumers must hide or make their own content inert when using
-`collapsedSecondSize` to replace the second panel with a fixed-size collapsed rail.
-Panel templates stay mounted during resizing and collapse.

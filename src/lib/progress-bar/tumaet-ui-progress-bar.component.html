@@ -1,8 +1,15 @@
-<div class="tumaet-ui-progress-bar-value" [attr.data-severity]="severity()" [style.width.%]="normalizedValue()">
-    <span class="tumaet-ui-progress-bar-label">
+<div uiProgress [attr.data-size]="size()" [attr.data-severity]="severity()" [value]="normalizedValue()" [attr.aria-label]="ariaLabel()" [format]="formatPercent">
+    <div uiProgressTrack>
+        <div uiProgressIndicator></div>
+    </div>
+    <span class="tumaet-ui-progress-bar-label" aria-hidden="true">
         <ng-content>
             @if (showValue() && normalizedValue() !== 0) {
-                {{ normalizedValue() }}{{ unit() }}
+                @if (unit() === '%') {
+                    <span uiProgressValue></span>
+                } @else {
+                    {{ normalizedValue() }}{{ unit() }}
+                }
             }
         </ng-content>
     </span>

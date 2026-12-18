@@ -9,7 +9,7 @@ export default defineMain({
                 'Guides',
                 [
                     'Get started',
-                    ['Docs', 'Install'],
+                    ['Docs', 'Install', 'Composition'],
                     'Foundations',
                     ['Color and type', 'Choosing controls', 'Accessible interaction', 'Words and translation', '*'],
                     'Find an exercise',

@@ -1,9 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { Component } from '@angular/core';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
-import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
+import { Component, signal } from '@angular/core';
 import { TumAetUiMessageComponent } from './tumaet-ui-message.component';
 
 describe('TumAetUiMessageComponent', () => {
@@ -12,7 +10,7 @@ describe('TumAetUiMessageComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [TumAetUiMessageComponent, FontAwesomeTestingModule],
+            imports: [TumAetUiMessageComponent],
         }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiMessageComponent);
         host = fixture.nativeElement as HTMLElement;
@@ -47,12 +45,6 @@ describe('TumAetUiMessageComponent', () => {
         fixture.detectChanges();
         expect(text().textContent?.trim()).toBe('Something went wrong');
     });
-    it('renders a leading icon only when one is provided', () => {
-        expect(fixture.debugElement.query(By.css('.tumaet-ui-message-icon'))).toBeNull();
-        fixture.componentRef.setInput('icon', faCircleInfo);
-        fixture.detectChanges();
-        expect(fixture.debugElement.query(By.css('.tumaet-ui-message-icon'))).not.toBeNull();
-    });
 
     it('offers no dismiss button unless it is dismissible', () => {
         expect(fixture.debugElement.query(By.css('.tumaet-ui-message-dismiss'))).toBeNull();
@@ -67,6 +59,7 @@ describe('TumAetUiMessageComponent', () => {
         const button: HTMLButtonElement = fixture.debugElement.query(By.css('.tumaet-ui-message-dismiss')).nativeElement;
         expect(button.type).toBe('button');
         expect(button.getAttribute('aria-label')).toBe('Dismiss');
+        expect(button.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
         button.click();
 
         expect(dismissed).toHaveBeenCalledOnce();
@@ -81,20 +74,32 @@ describe('TumAetUiMessageComponent', () => {
 });
 
 @Component({
-    template: `<tumaet-ui-message><span class="projected">Docs link</span></tumaet-ui-message>`,
+    template: `
+        <tumaet-ui-message [text]="text()">
+            <a href="#docs">Docs link</a>
+            <svg tumAetUiIcon viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></svg>
+        </tumaet-ui-message>
+    `,
     imports: [TumAetUiMessageComponent],
 })
-class MessageHostComponent {}
+class MessageHostComponent {
+    readonly text = signal('');
+}
 
 describe('TumAetUiMessageComponent (content projection)', () => {
-    it('projects content when no text input is set', async () => {
-        await TestBed.configureTestingModule({
-            imports: [MessageHostComponent, FontAwesomeTestingModule],
-        }).compileComponents();
+    it('keeps the decorative icon separate from projected content and plain text', () => {
         const fixture = TestBed.createComponent(MessageHostComponent);
         fixture.detectChanges();
-        const projected = fixture.debugElement.query(By.css('.projected'));
-        expect(projected).not.toBeNull();
-        expect(projected.nativeElement.textContent.trim()).toBe('Docs link');
+        const host: HTMLElement = fixture.nativeElement;
+        const icon = host.querySelector('[aria-hidden="true"] svg');
+        expect(icon).not.toBeNull();
+        expect(host.querySelector('a')?.textContent).toBe('Docs link');
+        expect(host.querySelector('[aria-hidden="true"] a')).toBeNull();
+
+        fixture.componentInstance.text.set('Saved');
+        fixture.detectChanges();
+        expect(host.querySelector('[aria-hidden="true"] svg')).toBe(icon);
+        expect(host.querySelector('a')).toBeNull();
+        expect(host.textContent?.trim()).toBe('Saved');
     });
 });

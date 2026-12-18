@@ -63,14 +63,7 @@ export class ExampleComponent {}`,
 /** Put `tumAetUiListItemAction` on a link to make the whole row clickable. Setting `active` marks the current page with `aria-current`. */
 export const Navigation = meta.story({
     args: { ariaLabel: 'User settings' },
-    play: async ({ canvas, userEvent }) => {
-        const current = canvas.getByRole('link', { name: 'Account information' });
-        await expect(current).toHaveAttribute('aria-current', 'page');
-        await userEvent.tab();
-        await expect(current).toHaveFocus();
-        await userEvent.tab();
-        await expect(canvas.getByRole('link', { name: 'SSH keys' })).toHaveFocus();
-    },
+
     render: (args) => ({
         props: args,
         template: `
@@ -81,6 +74,15 @@ export const Navigation = meta.story({
             </tumaet-ui-list>
         `,
     }),
+});
+
+Navigation.test('keeps the current page in the link tab order', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const current = canvas.getByRole('link', { name: 'Account information' });
+    await expect(current).toHaveAttribute('aria-current', 'page');
+    await userEvent.tab();
+    await expect(current).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole('link', { name: 'SSH keys' })).toHaveFocus();
 });
 
 /** Set `inline` to place a switch beside its label. Give the switch the same accessible name as the visible text. */

@@ -6,6 +6,8 @@
 
     .tumaet-ui-input-icon {
         position: absolute;
+        display: flex;
+        pointer-events: none;
         top: 50%;
         transform: translateY(-50%);
         line-height: 1;

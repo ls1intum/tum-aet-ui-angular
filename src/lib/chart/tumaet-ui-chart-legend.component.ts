@@ -44,8 +44,10 @@ import { TumAetUiChartLegendPosition } from './tumaet-ui-chart.types';
                 cursor: pointer;
             }
             .tumaet-ui-chart-legend-item[aria-pressed='false'] {
-                opacity: 0.45;
                 text-decoration: line-through;
+            }
+            .tumaet-ui-chart-legend-item[aria-pressed='false'] .tumaet-ui-chart-legend-swatch {
+                opacity: 0.45;
             }
             .tumaet-ui-chart-legend-swatch {
                 width: 10px;

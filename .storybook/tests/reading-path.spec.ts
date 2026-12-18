@@ -7,15 +7,15 @@ test.use({ colorScheme: 'light' });
 test('the welcome examples work independently and keep the selected theme on navigation', async ({ page }) => {
     await page.goto('./?path=/docs/introduction--docs&globals=theme:dark');
     const docs = page.frameLocator('#storybook-preview-iframe');
-    const week = docs.getByRole('button', { name: 'Week', exact: true });
+    const week = docs.getByRole('radio', { name: 'Week', exact: true });
     await week.click();
-    await expect(week).toHaveAttribute('aria-pressed', 'true');
+    await expect(week).toHaveAttribute('aria-checked', 'true');
     const trigger = docs.getByRole('button', { name: 'Open confirmation' });
     await trigger.click();
     await expect(docs.getByRole('dialog', { name: 'Confirm enrollment' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
-    await expect(week).toHaveAttribute('aria-pressed', 'true');
+    await expect(week).toHaveAttribute('aria-checked', 'true');
     const link = docs.getByRole('link', { name: 'Find an exercise' });
     await link.focus();
     await page.keyboard.press('Enter');
@@ -36,7 +36,7 @@ test('the welcome examples fit a narrow screen and lead to the matching Angular 
     await notifications.focus();
     await page.keyboard.press('Space');
     await expect(notifications).toBeChecked();
-    await expect(docs.getByRole('button', { name: 'Month', exact: true })).toBeVisible();
+    await expect(docs.getByRole('radio', { name: 'Month', exact: true })).toBeVisible();
     await expect(docs.getByRole('button', { name: 'Open confirmation' })).toBeVisible();
     expect(await docs.locator('html').evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1);
     await docs.getByRole('link', { name: 'Toggle Switch', exact: true }).click();
@@ -120,22 +120,75 @@ test('Controls include renamed arguments and optional settings with no initial v
     ).toBeVisible();
 });
 
-test('the Menu reference documents each binding on the directive that owns it', async ({ page }) => {
-    await page.goto('./iframe.html?id=navigation-menu--docs&viewMode=docs');
-    const trigger = page.getByRole('region', { name: 'TumAetUiMenuTriggerDirective' });
-    const item = page.getByRole('region', { name: 'TumAetUiMenuItemDirective' });
-    await expect(trigger.getByRole('cell', { name: 'menuOpened', exact: true })).toBeVisible();
-    await expect(item.getByRole('cell', { name: 'triggered', exact: true })).toBeVisible();
-    await expect(trigger.getByRole('cell', { name: 'triggered', exact: true })).toHaveCount(0);
+test('the composition guide keeps the draft intact while changing views and choosing a command', async ({ page }) => {
+    await page.goto('./iframe.html?id=introduction--composition&viewMode=docs');
+    const title = page.getByRole('textbox', { name: 'Course title' });
+    await title.fill('Advanced algorithms');
+    await page.getByRole('tab', { name: 'Exercises' }).click();
+    await expect(title).toBeHidden();
+    const actions = page.getByRole('button', { name: 'Course actions' });
+    await actions.press('Enter');
+    await page.getByRole('menuitem', { name: 'Add students' }).press('ArrowDown');
+    await expect(page.getByRole('menuitem', { name: 'Add tutors' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Adding tutors', { exact: true })).toBeVisible();
+    await page.getByRole('tab', { name: 'Overview' }).click();
+    await expect(title).toHaveValue('Advanced algorithms');
 });
 
 // Exercise the same public asset and copy action a reader gets on every generated component page.
 const { entries } = JSON.parse(readFileSync('build/storybook/index.json', 'utf8')) as {
     entries: Record<string, { type: string; id: string; importPath: string; tags: string[] }>;
 };
+
+test('opening an example never runs its interaction test', () => {
+    const publicTests = Object.values(entries).filter(
+        ({ tags }) => (tags.includes('play-fn') || tags.includes('test-fn')) && (tags.includes('dev') || tags.includes('autodocs') || tags.includes('manifest')),
+    );
+    expect(
+        publicTests.map(({ id }) => id),
+        "Attach interactions with Story.test() and tags ['!dev', '!manifest']",
+    ).toEqual([]);
+});
+
+for (const [story, expanded] of [
+    ['toggleable', true],
+    ['collapsed', false],
+] as const) {
+    test(`Panel starts ${expanded ? 'expanded' : 'collapsed'} without toggling on load or refresh`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.addInitScript(() => {
+            // Observe from the first paint. Checking only the final state misses a close/reopen cycle.
+            window.addEventListener('transitionrun', (event) => {
+                if (event.target instanceof Element && event.target.matches('[data-slot="collapsible-panel"]')) {
+                    document.documentElement.dataset.panelTransition = event.propertyName;
+                }
+            });
+        });
+        await page.goto(`./?path=/story/data-display-panel--${story}`);
+        const preview = page.frameLocator('#storybook-preview-iframe');
+        const toggle = preview.getByRole('button', { name: 'Submission checklist' });
+        const panel = preview.locator('[data-slot="collapsible-panel"]');
+        for (const refresh of [false, true]) {
+            if (refresh) await page.reload();
+            await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
+            await expect(panel).toBeVisible({ visible: expanded });
+            await expect(panel).toHaveJSProperty('hidden', !expanded);
+            await panel.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+            await expect(preview.locator('html')).not.toHaveAttribute('data-panel-transition');
+            await expect(toggle).not.toBeFocused();
+        }
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', String(!expanded));
+        await expect(panel).toBeVisible({ visible: !expanded });
+        await expect(panel).toHaveJSProperty('hidden', expanded);
+        await expect(preview.locator('html')).toHaveAttribute('data-panel-transition', /^(height|block-size)$/);
+    });
+}
+
 for (const entry of Object.values(entries)) {
     if (entry.type !== 'docs' || !entry.tags.includes('autodocs') || !entry.importPath.startsWith('./src/lib/')) continue;
-    test(`${entry.id} documents Angular bindings and copies the packed consumer example`, async ({ page, context }) => {
+    test(`${entry.id} documents its API and copies the packed consumer example`, async ({ page, context }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         const id = entry.id.split('--')[0];
         const primary = Object.values(entries).find((story) => story.type === 'story' && story.importPath === entry.importPath);
@@ -143,17 +196,29 @@ for (const entry of Object.values(entries)) {
         const response = await page.request.get(`./services/core/story-docs/${id}.json`);
         await expect(response).toBeOK();
         const { components } = await response.json();
-        const { snippet } = components[id].stories[primary.id];
-        expect(snippet).toBeTruthy();
+        const stories: Record<string, { snippet: string }> = components[id].stories;
+        expect(stories[primary.id].snippet).toBeTruthy();
+        const examples = Object.values(stories)
+            .map(({ snippet }) => snippet)
+            .filter(Boolean);
         await page.goto(`./iframe.html?id=${entry.id}&viewMode=docs`);
-        await checkBindings(page, id);
+        if (primary.tags.includes('sdk-parts')) {
+            await expect(page.locator('a[href^="https://ui-sdk.dev/docs/angular/components/"]').first()).toBeVisible();
+            await expect(page.getByRole('region', { name: 'Angular bindings' })).toHaveCount(0);
+        } else {
+            await checkBindings(page, id);
+        }
         const showCode = page.getByRole('switch', { name: 'Show code' });
-        await expect(showCode).toHaveCount(1);
-        await expect(showCode).not.toBeChecked();
-        await showCode.click();
-        await expect(page.getByRole('switch', { name: 'Hide code' }).first()).toBeChecked();
-        await page.getByRole('button', { name: 'Copy code' }).first().click();
-        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(snippet);
+        await expect(showCode).toHaveCount(examples.length);
+        for (const [index, snippet] of examples.entries()) {
+            await showCode.nth(index).click();
+            const hideCode = page.getByRole('switch', { name: 'Hide code' });
+            await expect(hideCode).toBeChecked();
+            await page.getByRole('button', { name: 'Copy code' }).nth(index).click();
+            await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(snippet);
+            await hideCode.click();
+            await expect(showCode).toHaveCount(examples.length);
+        }
         await page.setViewportSize({ width: 360, height: 800 });
         await expect.poll(() => page.locator('html').evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1);
     });

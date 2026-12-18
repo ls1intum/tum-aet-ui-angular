@@ -14,7 +14,7 @@
     }
 
     /* A focusable point has to accept focus, and its ring has to be visible against the plot. */
-    .tumaet-ui-line-chart-point-interactive {
+    .tumaet-ui-line-chart-point[role='button'] {
         pointer-events: all;
         cursor: pointer;
     }

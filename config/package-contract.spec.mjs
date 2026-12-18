@@ -186,6 +186,22 @@ describe('@tumaet/ui-angular package contract', () => {
             expect(new Set(subpathEntries.map(([subpath]) => subpath)).size).toBe(subpathEntries.length);
         });
 
+        it('names public UI exports consistently and identifies SDK parts by family', () => {
+            const names = exportedNames(publicApi, 'public-api.ts', () => true);
+            // These type aliases keep 0.4.1 table imports working. setInputs works with any Angular component.
+            const exceptions = new Set(['type ColumnDef', 'type CellRendererParams', 'type CellTemplateRef', 'setInputs']);
+            for (const name of names) {
+                if (!exceptions.has(name)) expect(name).toMatch(/^(?:type TumAetUi[A-Z]|TumAetUi[A-Z]|tumAetUi[A-Z]|provideTumAetUi[A-Z]|TUM_AET_UI_)/);
+            }
+            for (const directory of componentDirectories) {
+                const file = `src/lib/${directory}/index.ts`;
+                const parts = exportedNames(read(file), file, (specifier) => specifier.endsWith('.parts'));
+                if (parts.length === 0) continue;
+                const family = directory.replace(/(^|-)([a-z])/g, (_, separator, letter) => letter.toUpperCase());
+                expect(parts, file).toEqual([`TumAetUi${family}Parts`]);
+            }
+        });
+
         it.each(componentDirectories)('lists the exports of %s explicitly, with paths inside the directory', (directory) => {
             const source = readFileSync(resolve(libraryRoot, directory, 'index.ts'), 'utf8');
 
@@ -211,7 +227,13 @@ describe('@tumaet/ui-angular package contract', () => {
         expect(packageTailwind).toContain('prefix(tumaet)');
         expect(packageTailwind).toContain('source(none)');
         expect(packageTailwind).toContain("@import './themes.css' layer(tumaet-ui-theme)");
-        expect(packageTailwind).toContain("@import '@angular/cdk/overlay-prebuilt.css' layer(tumaet-ui-cdk)");
+        expect(packageTailwind).toContain("@import '@ui-sdk/core/layer.css'");
+        expect(packageTailwind).not.toContain('@ui-sdk/core/web.css');
+        expect(packageTailwind).toContain("@import './src/sdk.css' layer(tumaet-ui)");
+        const sdk = read('src/sdk.css');
+        for (const { file } of packageRuntimeFiles.filter(({ file }) => file.startsWith('src/lib/') && file.endsWith('/sdk.css'))) {
+            expect(sdk).toContain(`@import '.${file.slice(3)}'`);
+        }
         expect(packageTailwind).toContain("@source './src'");
         expect(packageTailwind).toContain("@source not './src/**/*.mdx'");
         expect(packageTailwind).toContain("@source not './src/**/*.spec.ts'");
@@ -244,7 +266,8 @@ describe('@tumaet/ui-angular package contract', () => {
             (node) => node.type === 'rule' && node.nodes.some((child) => child.type === 'decl' && child.prop === 'font' && child.value === 'inherit'),
         );
 
-        expect(ruleElementSelectors(typographyRule)).toEqual(packageElementSelectors);
+        // The decorative SVG uses em units and must inherit the size of its enclosing control.
+        expect(ruleElementSelectors(typographyRule)).toEqual(packageElementSelectors.filter((selector) => selector !== 'tumaet-ui-icon'));
         expect(ruleElementSelectors(nativeControlRule)).toEqual(expect.arrayContaining(packageElementsWithNativeControls));
     });
 

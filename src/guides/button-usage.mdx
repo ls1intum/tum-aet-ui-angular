@@ -29,7 +29,7 @@ For a destructive action, say what will disappear. Pair **Delete exercise** with
 
 ## Show when an action is in progress
 
-Set `loading` while a request is pending. The button keeps its label, shows a spinner, sets `aria-busy` and disables itself.
+Set `loading` while a request is pending. The button keeps its accessible name and size, shows a spinner, sets `aria-busy` and disables itself.
 While `loading` or `disabled` is true, the button suppresses the `clicked` event.
 
 <Canvas of={Buttons.Default} />
@@ -38,6 +38,11 @@ While `loading` or `disabled` is true, the button suppresses the `clicked` event
 
 The `label` control changes the preview. In Angular, put the words between the button tags.
 **Show code** includes the original **Continue** example and a status message. For a submission, show **Submitted** once the server accepts the solution.
+
+To keep the label visible during a download, mark the leading SVG or icon component with `tumAetUiIcon`.
+The spinner replaces just that icon. Without a marked icon the spinner takes the place of the whole button content.
+
+<Canvas of={Buttons.Loading} sourceState="none" />
 
 ## Name an icon-only button
 

@@ -1,44 +1,15 @@
-import {
-    ChangeDetectionStrategy,
-    Component,
-    DestroyRef,
-    ElementRef,
-    TemplateRef,
-    ViewContainerRef,
-    afterRenderEffect,
-    booleanAttribute,
-    computed,
-    effect,
-    inject,
-    input,
-    linkedSignal,
-    model,
-    output,
-    signal,
-    viewChild,
-} from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { OverlayRef } from '@angular/cdk/overlay';
-import { TemplatePortal } from '@angular/cdk/portal';
+import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, computed, effect, input, linkedSignal, model, output, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger, createPopoverController } from '@ui-sdk/angular/popover';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/angular/tooltip';
+import { isComposing, matchesShortcut } from '@ui-sdk/core';
+import { wrap } from '@ui-sdk/core/number';
 import type { FormValueControl } from '@angular/forms/signals';
 import dayjs from 'dayjs/esm';
-import { FaIconComponent, FaStackComponent, FaStackItemSizeDirective } from '@fortawesome/angular-fontawesome';
-import { faCalendar, faChevronDown, faChevronUp, faClock, faGlobe, faXmark } from '@fortawesome/free-solid-svg-icons';
-import { TumAetUiButtonComponent } from '../button/tumaet-ui-button.component';
-import { TumAetUiOverlayService } from '../overlay/tumaet-ui-overlay.service';
-import { TumAetUiTooltipDirective } from '../tooltip/tumaet-ui-tooltip.directive';
+import { TumAetUiIconComponent, calendarIcon, chevronDownIcon, chevronUpIcon, clockIcon, closeIcon, timeZoneIcon } from '../internal/icon';
+import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiCalendarComponent } from './tumaet-ui-calendar.component';
-import {
-    TIME_REGEX,
-    combineDateAndTime,
-    formatDisplay,
-    isDayOutsideRange,
-    matchesDisplayFormat,
-    normalizeDisplayText,
-    parseDisplay,
-    valuesEqual,
-} from './tumaet-ui-date-picker.util';
+import { combineDateAndTime, formatDisplay, isDayOutsideRange, matchesDisplayFormat, normalizeDisplayText, parseDisplay, valuesEqual } from './tumaet-ui-date-picker.util';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 import type { TumAetUiInputSize } from '../input/tumaet-ui-input.variants';
 
@@ -52,11 +23,25 @@ const INPUT_SIZE: Record<TumAetUiInputSize, string> = {
     small: 'tumaet:text-sm tumaet:py-1.5 tumaet:ps-2.5 tumaet:pe-16',
     large: 'tumaet:text-lg tumaet:py-2.5 tumaet:ps-3.5 tumaet:pe-17',
 };
-const INPUT_SIZE_NORMAL = 'tumaet:py-2 tumaet:ps-3 tumaet:pe-17';
+const INPUT_SIZE_NORMAL = 'tumaet:text-base tumaet:py-2 tumaet:ps-3 tumaet:pe-17';
+
+const TIME_PARTS = [
+    { unit: 'hour', digits: 'HH', limit: 24, label: 'tumAetUi.datePicker.hour', up: 'tumAetUi.datePicker.incrementHour', down: 'tumAetUi.datePicker.decrementHour' },
+    { unit: 'minute', digits: 'mm', limit: 60, label: 'tumAetUi.datePicker.minute', up: 'tumAetUi.datePicker.incrementMinute', down: 'tumAetUi.datePicker.decrementMinute' },
+] as const;
+type TimePart = (typeof TIME_PARTS)[number];
 
 /**
  * Let users type a date and time or pick them in an accessible calendar dialog. Set `dateOnly` or `timeOnly`
  * when you need just one part.
+ *
+ * The [SDK Calendar](https://ui-sdk.dev/docs/angular/components/calendar) handles grid focus and selection.
+ * A modal [SDK Popover](https://ui-sdk.dev/docs/angular/components/popover) keeps the calendar open for time edits.
+ * On small touch screens it opens as a sheet.
+ * The field uses fixed date and time formats and keeps Dayjs values. Calendar labels follow the translator locale.
+ *
+ * In the time controls, type a replacement hour or minute and press Tab or Enter to apply it.
+ * Up and Down step the focused part, wrapping within the same day.
  *
  * Bind `[(value)]` directly or use `[formField]` with signal forms. The picker has no `ControlValueAccessor`,
  * so it does not support `ngModel` or reactive form directives.
@@ -75,26 +60,25 @@ const INPUT_SIZE_NORMAL = 'tumaet:py-2 tumaet:ps-3 tumaet:pe-17';
         '[class.tumaet-ui-date-picker--time-only]': 'timeOnly()',
         '[class.tumaet-ui-date-picker--inline]': 'inline()',
         '[class.tumaet-ui-date-picker--small]': "size() === 'small'",
+        '[class.tumaet-ui-date-picker--large]': "size() === 'large'",
     },
     imports: [
-        A11yModule,
-        FaIconComponent,
-        FaStackComponent,
-        FaStackItemSizeDirective,
+        Popover,
+        PopoverClose,
+        PopoverContent,
+        PopoverTrigger,
+        Tooltip,
+        TooltipContent,
+        TooltipTrigger,
+        TumAetUiIconComponent,
         NgTemplateOutlet,
-        TumAetUiButtonComponent,
+        TumAetUiButtonDirective,
         TumAetUiCalendarComponent,
-        TumAetUiTooltipDirective,
         TumAetUiTranslatePipe,
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs | undefined> {
-    private readonly overlayService = inject(TumAetUiOverlayService);
-    private readonly viewContainerRef = inject(ViewContainerRef);
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly document = inject(DOCUMENT);
-
     /**
      * Last committed date. Invalid text remains visible without updating it.
      * Observe `inputValidityChange` when validity must react to uncommitted text.
@@ -106,6 +90,7 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
      * message is about text that is not a date, so the consumer explains an external error, such as an end before the start.
      */
     readonly invalid = input(false, { transform: booleanAttribute });
+    /** Prevents editing and selection, including in an inline calendar. Closes an open dialog. */
     readonly disabled = input(false, { transform: booleanAttribute });
     /** Hides the visible label and the label addon. The label then no longer names the input, so set `ariaLabel` or `ariaLabelledBy`. */
     readonly hideLabelName = input(false, { transform: booleanAttribute });
@@ -146,14 +131,14 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
     readonly startAt = input<dayjs.Dayjs>();
 
     /**
-     * Days before this day are shown but cannot be selected in the calendar. Only the calendar is limited: text typed into the field
-     * is not checked against it, so the consumer validates the value and explains an error, as for any external error.
+     * Days before this day remain reachable with arrow keys so assistive technology can announce them as unavailable.
+     * The limit applies to calendar selection and the Now shortcut. Validate typed dates separately.
      */
     readonly min = input<dayjs.Dayjs>();
     /** The calendar shows dates after `max` but prevents selection. Set `min` for the earliest selectable date. */
     readonly max = input<dayjs.Dayjs>();
 
-    /** ID used to associate the input, label, validation message, and dialog. */
+    /** ID used to associate the input, label and validation message. The SDK generates the dialog ID. */
     readonly inputId = input(`tumaet-ui-date-picker-${nextDatePickerId++}`);
     /** Visible label text. It goes through the kit's translator, which `provideTumAetUiTranslator` replaces, so it may also be a translation key. */
     readonly labelName = input<string>();
@@ -170,12 +155,12 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
     /** Emits when the text input loses focus. */
     readonly touch = output<void>();
 
-    protected readonly faCalendar = faCalendar;
-    protected readonly faXmark = faXmark;
-    protected readonly faGlobe = faGlobe;
-    protected readonly faClock = faClock;
-    protected readonly faChevronUp = faChevronUp;
-    protected readonly faChevronDown = faChevronDown;
+    protected readonly calendarIcon = calendarIcon;
+    protected readonly closeIcon = closeIcon;
+    protected readonly timeZoneIcon = timeZoneIcon;
+    protected readonly clockIcon = clockIcon;
+    protected readonly chevronUpIcon = chevronUpIcon;
+    protected readonly chevronDownIcon = chevronDownIcon;
     protected get currentTimeZone(): string {
         return Intl.DateTimeFormat().resolvedOptions().timeZone;
     }
@@ -189,22 +174,17 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         this.valueKey();
         return true;
     });
-    protected readonly isOpen = signal(false);
+    protected readonly popup = createPopoverController();
+    private readonly trigger = viewChild(PopoverTrigger);
+    protected readonly isOpen = computed(() => this.trigger()?.state().open ?? false);
+    protected readonly initialFocus = computed(() => (this.timeOnly() ? '[data-time-part="hour"]' : '[role="gridcell"][tabindex="0"]'));
     protected readonly showNow = computed(() => !this.hideNow() && !this.dateOnly() && !this.timeOnly());
     protected readonly nowAllowed = signal(true);
-    protected readonly panelId = computed(() => `${this.inputId()}-dialog`);
-    protected readonly activeMonth = signal(dayjs().startOf('month'));
-    // Kept in step with the value so the inline steppers show it without a dialog ever opening.
-    protected readonly timeText = linkedSignal(() => this.value()?.format('HH:mm') ?? '');
+    protected readonly activeMonth = linkedSignal(() => this.openingMonth());
     protected readonly inputText = linkedSignal(() => this.valueKey());
 
-    private readonly panel = viewChild.required('panel', { read: TemplateRef });
+    protected readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
     private readonly dateInput = viewChild<ElementRef<HTMLInputElement>>('dateInput');
-    private readonly triggerWrapper = viewChild<ElementRef<HTMLElement>>('triggerWrapper');
-    private readonly hourField = viewChild<ElementRef<HTMLInputElement>>('hourInput');
-    private overlayRef?: OverlayRef;
-    private restoreFocusElement?: HTMLElement;
-    private pendingHourFocus = false;
 
     private readonly isEditingText = signal(false);
     private readonly showTextError = computed(() => !this.isInputValid() && (!this.validateOnBlur() || !this.isEditingText()));
@@ -233,17 +213,18 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         this.dateOnly() ? 'tumAetUi.datePicker.open' : this.timeOnly() ? 'tumAetUi.datePicker.openTime' : 'tumAetUi.datePicker.open',
     );
     protected readonly showClear = computed(() => !!this.inputText());
-    // Empty, not '00', until a real time is committed - otherwise an unset required field reads as midnight, and
-    // a user who wants midnight cannot commit it without first changing the shown value and changing it back.
-    protected readonly displayHour = computed(() => (TIME_REGEX.test(this.timeText()) ? this.timeText().split(':')[0] : ''));
-    protected readonly displayMinute = computed(() => (TIME_REGEX.test(this.timeText()) ? this.timeText().split(':')[1] : ''));
+    protected readonly timeParts = TIME_PARTS;
+    // Keep an unset time distinct from midnight, including when a user types just one part.
+    protected readonly time = computed(() => {
+        const value = this.value();
+        return value?.isValid() ? { hour: value.format('HH'), minute: value.format('mm') } : { hour: '', minute: '' };
+    });
 
     constructor() {
-        this.destroyRef.onDestroy(() => this.overlayRef?.dispose());
         effect(() => this.inputValidityChange.emit(this.isInputValid()));
         effect(() => {
-            if (this.disabled()) {
-                this.close();
+            if (this.disabled() && this.isOpen()) {
+                this.popup.close();
             }
         });
         effect((onCleanup) => {
@@ -269,19 +250,14 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
             refresh();
             onCleanup(() => clearTimeout(timeout));
         });
-        // Time-only mode has no calendar, so focus the hour field when the dialog opens.
-        afterRenderEffect(() => {
-            const field = this.hourField()?.nativeElement;
-            if (field && this.pendingHourFocus) {
-                this.pendingHourFocus = false;
-                field.focus();
-            }
-        });
     }
     /** Whether the entered text parses successfully and the external `invalid` state is clear. */
     readonly isValid = computed(() => !this.invalid() && this.isInputValid());
 
-    protected onInput(raw: string): void {
+    protected onInput(raw: string, event?: Event): void {
+        if (event instanceof InputEvent && isComposing(event)) {
+            return;
+        }
         this.isEditingText.set(true);
         this.inputText.set(raw);
         const parsed = parseDisplay(raw, this.timeOnly(), this.value(), this.dateOnly());
@@ -313,83 +289,43 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         }
         this.touch.emit();
     }
-    protected stepHour(delta: number): void {
-        const { hour, minute } = this.currentTimeParts();
-        this.commitTime((hour + delta + 24) % 24, minute);
-    }
 
-    protected stepMinute(delta: number): void {
-        const { hour, minute } = this.currentTimeParts();
-        this.commitTime(hour, (minute + delta + 60) % 60);
-    }
-
-    protected onHourInput(input: HTMLInputElement): void {
-        const parsed = this.parseTimePart(input.value, 23);
-        if (parsed === undefined) {
-            input.value = this.displayHour();
-            return;
-        }
-        this.commitTime(parsed, this.currentTimeParts().minute);
-        input.value = this.displayHour();
-    }
-
-    protected onMinuteInput(input: HTMLInputElement): void {
-        const parsed = this.parseTimePart(input.value, 59);
-        if (parsed === undefined) {
-            input.value = this.displayMinute();
-            return;
-        }
-        this.commitTime(this.currentTimeParts().hour, parsed);
-        input.value = this.displayMinute();
-    }
-
-    protected onTimeKeydown(event: KeyboardEvent, input: HTMLInputElement, field: 'hour' | 'minute'): void {
-        const delta = event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0;
-        if (delta === 0) {
+    protected onTimeKeydown(event: KeyboardEvent, field: HTMLInputElement, part: TimePart): void {
+        if (event.defaultPrevented || isComposing(event) || !matchesShortcut(event, 'ArrowUp ArrowDown Enter')) {
             return;
         }
         event.preventDefault();
-        const { hour, minute } = this.currentTimeParts();
-        if (field === 'hour') {
-            const base = this.parseTimePart(input.value, 23) ?? hour;
-            this.commitTime((base + delta + 24) % 24, minute);
-            input.value = this.displayHour();
-        } else {
-            const base = this.parseTimePart(input.value, 59) ?? minute;
-            this.commitTime(hour, (base + delta + 60) % 60);
-            input.value = this.displayMinute();
-        }
+        this.editTime(field, part, event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0);
     }
 
-    private currentTimeParts(): { hour: number; minute: number } {
-        const text = this.timeText();
-        if (!TIME_REGEX.test(text)) {
-            return { hour: 0, minute: 0 };
+    protected editTime(field: HTMLInputElement, part: TimePart, step = 0): void {
+        const raw = field.value.trim();
+        const parsed = /^\d{1,2}$/.test(raw) ? Number(raw) : NaN;
+        const valid = parsed < part.limit;
+        if (!this.disabled() && (valid || step !== 0)) {
+            const base = this.value() ?? dayjs().startOf('day');
+            const start = valid ? parsed : base.get(part.unit);
+            const next = wrap(start + step, 0, part.limit);
+            this.commit(base.set(part.unit, next).startOf('minute'));
         }
-        const [hour, minute] = text.split(':').map(Number);
-        return { hour, minute };
-    }
-
-    private parseTimePart(raw: string, max: number): number | undefined {
-        const trimmed = raw.trim();
-        if (!/^\d{1,2}$/.test(trimmed)) {
-            return undefined;
+        // Angular won't rewrite an unchanged binding after an invalid edit or a single digit like "8" for "08".
+        field.value = this.time()[part.unit];
+        if (field.matches(':focus')) {
+            field.select();
         }
-        const value = Number(trimmed);
-        return value <= max ? value : undefined;
-    }
-    private commitTime(hour: number, minute: number): void {
-        this.timeText.set(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
-        const base = this.value() ?? dayjs().startOf('day');
-        this.commit(base.hour(hour).minute(minute).second(0).millisecond(0));
     }
 
     protected onDaySelect(day: dayjs.Dayjs): void {
+        const current = this.value();
+        if (current?.isSame(day, 'day')) {
+            this.commit(current);
+            return;
+        }
         if (this.dateOnly()) {
             this.commit(day.startOf('day'));
             return;
         }
-        const time = this.value() ?? dayjs().startOf('day');
+        const time = current ?? dayjs().startOf('day');
         this.commit(combineDateAndTime(day, time));
     }
 
@@ -397,7 +333,9 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         const now = dayjs();
         if (!isDayOutsideRange(now, this.min(), this.max())) {
             this.replaceValue(now);
-            this.close();
+            if (this.isOpen()) {
+                this.popup.close();
+            }
         }
     }
 
@@ -410,62 +348,31 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
         this.dateInput()?.nativeElement.focus();
     }
 
-    protected toggle(): void {
-        if (this.isOpen()) {
-            this.close();
-        } else {
-            this.open();
-        }
-    }
-
     protected openFromInput(event: Event): void {
+        if (event instanceof KeyboardEvent && isComposing(event)) {
+            return;
+        }
         event.preventDefault();
-        this.open();
-    }
-
-    protected onFieldClick(): void {
-        if (this.openOnClick()) {
-            this.open();
+        if (!this.disabled()) {
+            this.popup.setOpen(true);
         }
     }
 
-    protected open(): void {
-        if (this.isOpen() || this.disabled()) {
-            return;
+    // The SDK wraps Tab with preventScroll. Reveal the focused control in a short, scrollable popover.
+    protected revealFocus({ currentTarget, target }: FocusEvent): void {
+        if (currentTarget instanceof HTMLElement && currentTarget.scrollHeight > currentTarget.clientHeight && target instanceof HTMLElement) {
+            target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
-        const trigger = this.triggerWrapper();
-        if (!trigger) {
-            return;
-        }
-        const anchor = this.value() ?? this.startAt() ?? this.nearestAllowedDay(dayjs());
-        this.activeMonth.set(anchor.startOf('month'));
-        const activeElement = this.document.activeElement;
-        this.restoreFocusElement = activeElement && typeof (activeElement as HTMLElement).focus === 'function' ? (activeElement as HTMLElement) : undefined;
-        this.overlayRef = this.overlayService.createConnectedOverlay(trigger, 'bottom', { hasBackdrop: true });
-        this.overlayRef.attach(new TemplatePortal(this.panel(), this.viewContainerRef));
-        this.overlayRef.backdropClick().subscribe(() => this.close());
-        this.overlayRef.keydownEvents().subscribe((event) => {
-            if (event.key === 'Escape') {
-                // The Escape that closes the calendar must not also reach a dialog the field sits in.
-                event.stopPropagation();
-                this.close();
-            }
-        });
-        this.pendingHourFocus = this.timeOnly();
-        this.isOpen.set(true);
     }
 
-    protected close(): void {
-        if (!this.isOpen()) {
-            return;
+    protected onOpenChange(open: boolean): void {
+        if (open) {
+            this.activeMonth.set(this.openingMonth());
         }
-        this.overlayRef?.dispose();
-        this.overlayRef = undefined;
-        this.isOpen.set(false);
-        if (!this.disabled() && this.restoreFocusElement?.isConnected) {
-            this.restoreFocusElement.focus();
-        }
-        this.restoreFocusElement = undefined;
+    }
+
+    private openingMonth(): dayjs.Dayjs {
+        return (this.value() ?? this.startAt() ?? this.nearestAllowedDay(dayjs())).startOf('month');
     }
 
     private nearestAllowedDay(day: dayjs.Dayjs): dayjs.Dayjs {
@@ -494,10 +401,6 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
     replaceValue(next: dayjs.Dayjs | undefined): void {
         this.isInputValid.set(true);
         this.inputText.set(next ? formatDisplay(next, this.timeOnly(), this.dateOnly()) : '');
-        this.timeText.set(next?.format('HH:mm') ?? '');
-        if (next) {
-            this.activeMonth.set(next.startOf('month'));
-        }
         this.value.set(next);
     }
 
@@ -507,8 +410,6 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
             this.inputText.set(formatDisplay(next, this.timeOnly(), this.dateOnly()));
             return;
         }
-        this.activeMonth.set(next.startOf('month'));
-        this.timeText.set(next.format('HH:mm'));
         this.value.set(next);
     }
 }

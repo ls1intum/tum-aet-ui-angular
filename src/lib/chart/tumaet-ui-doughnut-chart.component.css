@@ -1,5 +1,5 @@
 @layer tumaet-ui {
-    .tumaet-ui-doughnut-chart-slice-interactive {
+    .tumaet-ui-doughnut-chart-slice[role='button'] {
         cursor: pointer;
     }
 

@@ -79,6 +79,74 @@ describe('TumAetUiBarChartComponent', () => {
         expect(heights[1]).toBeLessThan(heights[2]);
     });
 
+    it('swaps category and series arrows for horizontal bars and follows direction changes', async () => {
+        fixture.componentRef.setInput('interactive', true);
+        const series = [
+            { label: 'A', data: [0, undefined, 3] },
+            { label: 'B', data: [4, 5, 6] },
+        ];
+        await render(series, { horizontal: true, stacked: true });
+        const [zero, last, , , other] = rects();
+        const press = (key: string) => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+        zero.focus();
+        press('ArrowDown');
+        expect(document.activeElement).toBe(last);
+        press('ArrowRight');
+        expect(document.activeElement).toBe(other);
+        other.style.direction = 'rtl';
+        press('ArrowRight');
+        expect(document.activeElement).toBe(last);
+        press('ArrowUp');
+        expect(document.activeElement).toBe(zero);
+        await render(series);
+        zero.style.direction = 'rtl';
+        press('ArrowLeft');
+        expect(document.activeElement).toBe(last);
+        expect(rects().map((bar) => bar.tabIndex)).toEqual([-1, 0, -1, -1, -1]);
+    });
+
+    it('disables keyboard activation without changing pointer selection and restores one stop when re-enabled', async () => {
+        const emit = vi.fn();
+        fixture.componentInstance.dataSelect.subscribe(emit);
+        fixture.componentRef.setInput('interactive', true);
+        await render([{ data: [1, 2, 3] }]);
+        rects()[1].dispatchEvent(new MouseEvent('click'));
+        expect(emit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ index: 1, value: 2 }));
+        rects()[1].focus();
+        fixture.componentRef.setInput('interactive', false);
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('svg [tabindex], svg [role="button"]')).toBeNull();
+        const bar = rects()[2];
+        bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        expect(emit).toHaveBeenCalledTimes(1);
+        bar.dispatchEvent(new MouseEvent('click'));
+        expect(emit).toHaveBeenCalledTimes(2);
+        fixture.componentRef.setInput('interactive', true);
+        await fixture.whenStable();
+        expect(rects().filter((mark) => mark.tabIndex === 0)).toHaveLength(1);
+        expect(rects()).not.toContain(document.activeElement);
+    });
+
+    it('keeps zero bars and repeated labels reachable but skips wholly clipped stacks', async () => {
+        fixture.componentRef.setInput('interactive', true);
+        fixture.componentRef.setInput('labels', ['A', 'A', '']);
+        fixture.componentRef.setInput('series', [
+            { label: 'X', data: [0, 10, 5] },
+            { label: 'Y', data: [2, 2, 2] },
+        ]);
+        fixture.componentRef.setInput('config', { stacked: true, yAxis: { max: 10 } });
+        await fixture.whenStable();
+        const [zero, ten, five, , clipped] = rects();
+        expect(zero.tabIndex).toBe(0);
+        zero.focus();
+        zero.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+        expect(document.activeElement).toBe(ten);
+        expect(clipped.hasAttribute('tabindex')).toBe(false);
+        ten.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+        expect(document.activeElement).toBe(five);
+        expect(five.getAttribute('aria-label')).toBe('X, #3: 5');
+    });
+
     it('should lead an interactive bar with its series so that two stacked segments stay distinguishable', async () => {
         fixture.componentRef.setInput('interactive', true);
         await render(
@@ -252,6 +320,12 @@ describe('TumAetUiBarChartComponent', () => {
 
         expect(rects()).toHaveLength(3);
         expect(entries[1].nativeElement.getAttribute('aria-pressed')).toBe('false');
+        fixture.componentRef.setInput('series', [
+            { label: 'failed', data: [2, 4, 6], color: 'var(--graph-red)' },
+            { label: 'passed', data: [3, 5, 7], color: 'var(--graph-green)' },
+        ]);
+        await fixture.whenStable();
+        expect(rects().map((rect) => rect.getAttribute('fill'))).toEqual(Array(3).fill('var(--graph-green)'));
     });
 
     it('should skip data points without a value', async () => {

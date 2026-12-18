@@ -1,6 +1,19 @@
 @layer tumaet-ui {
-    .tumaet-ui-bar-chart-bar-interactive {
+    .tumaet-ui-bar-chart-bar[role='button'] {
         cursor: pointer;
+    }
+
+    /* SVG gives a zero-length bar no focus box. Keep its fill and pointer hit area empty. */
+    .tumaet-ui-bar-chart-bar[role='button'][height='0'] {
+        height: 1px;
+        fill: none;
+        pointer-events: none;
+    }
+
+    .tumaet-ui-bar-chart-bar[role='button'][width='0'] {
+        width: 1px;
+        fill: none;
+        pointer-events: none;
     }
 
     .tumaet-ui-bar-chart-bar:hover {

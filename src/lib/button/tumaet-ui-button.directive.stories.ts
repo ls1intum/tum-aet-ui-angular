@@ -76,14 +76,15 @@ export const NativeVariantHelper = meta.story({
         props: { classes: tumAetUiButtonClasses({ severity: 'danger', size: 'small', variant: 'solid' }) },
         template: `<button type="button" [class]="classes">Delete selection</button>`,
     }),
-    play: async ({ canvas, userEvent }) => {
-        const button = canvas.getByRole('button', { name: 'Delete selection' });
-        await userEvent.tab();
-        await expect(button).toHaveFocus();
-        const style = getComputedStyle(button);
-        await expect(style.outlineStyle).not.toBe('none');
-        await expect(parseFloat(style.outlineWidth)).toBeGreaterThanOrEqual(2);
-    },
+});
+
+NativeVariantHelper.test('keeps the keyboard focus outline visible', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Delete selection' });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    const style = getComputedStyle(button);
+    await expect(style.outlineStyle).not.toBe('none');
+    await expect(parseFloat(style.outlineWidth)).toBeGreaterThanOrEqual(2);
 });
 
 /** Use `rounded` for icon-only buttons and links. Give each symbol an `aria-label` that describes its action or destination. */
@@ -101,15 +102,16 @@ export const RoundedIconOnly = meta.story({
             <a href="#rounded-link" tumAetUiButton ${argsToTemplate(args)} aria-label="Open exercise">→</a>
         `,
     }),
-    play: async ({ canvas, userEvent }) => {
-        const button = canvas.getByRole('button', { name: 'Open session actions' });
-        const link = canvas.getByRole('link', { name: 'Open exercise' });
-        await expect(getComputedStyle(button).borderRadius).toBe('9999px');
-        await expect(getComputedStyle(link).borderRadius).toBe('9999px');
-        await userEvent.tab();
-        await expect(button).toHaveFocus();
-        await expect(getComputedStyle(button).outlineStyle).not.toBe('none');
-        await userEvent.tab();
-        await expect(link).toHaveFocus();
-    },
+});
+
+RoundedIconOnly.test('keeps both icon actions keyboard accessible', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Open session actions' });
+    const link = canvas.getByRole('link', { name: 'Open exercise' });
+    await expect(getComputedStyle(button).borderRadius).toBe('9999px');
+    await expect(getComputedStyle(link).borderRadius).toBe('9999px');
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await expect(getComputedStyle(button).outlineStyle).not.toBe('none');
+    await userEvent.tab();
+    await expect(link).toHaveFocus();
 });

@@ -1,0 +1,173 @@
+/* The SDK keeps the outgoing panel mounted. Share one cell during the crossfade,
+   including when the workspace has a fixed height. */
+:where([data-tumaet]) [data-slot='tabs'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-inline-size: 0;
+    color: var(--tumaet-ui-text-color);
+}
+
+:where([data-tumaet]) [data-slot='tabs'][data-orientation='vertical'] {
+    grid-template-columns: fit-content(50%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+}
+
+:where([data-tumaet]) [data-slot='tabs-list'] {
+    position: relative;
+    display: flex;
+    gap: var(--tumaet-ui-spacing);
+    min-inline-size: 0;
+    overflow: auto;
+    border-block-end: 1px solid var(--tumaet-ui-border-color);
+}
+
+:where([data-tumaet]) [data-slot='tabs-list'][data-orientation='vertical'] {
+    flex-direction: column;
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--tumaet-ui-border-color);
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab'] {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: calc(2 * var(--tumaet-ui-spacing));
+    padding: calc(3 * var(--tumaet-ui-spacing)) calc(4 * var(--tumaet-ui-spacing));
+    border: 0;
+    border-block-end: 3px solid transparent;
+    border-start-start-radius: var(--tumaet-ui-radius-sm);
+    border-start-end-radius: var(--tumaet-ui-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab'][data-orientation='vertical'] {
+    border-block-end: 0;
+    border-inline-end: 3px solid transparent;
+    border-start-end-radius: 0;
+    border-end-start-radius: var(--tumaet-ui-radius-sm);
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab-icon'] {
+    display: inline-flex;
+    flex: none;
+}
+
+@media (hover: hover) {
+    :where([data-tumaet]) [data-slot='tabs-tab']:hover:not([data-disabled]) {
+        background-color: var(--tumaet-ui-hover-background);
+    }
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab'][data-selected] {
+    color: var(--tumaet-ui-accent-color);
+    border-color: currentcolor;
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab'][data-disabled] {
+    cursor: default;
+    color: var(--tumaet-ui-disabled-color);
+    font-weight: 400;
+}
+
+:where([data-tumaet]) [data-slot='tabs-tab']:focus-visible,
+:where([data-tumaet]) [data-slot='tabs-panel']:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: -3px;
+}
+
+:where([data-tumaet]) [data-slot='tabs-panel'] {
+    grid-area: 2 / 1;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow-wrap: anywhere;
+}
+
+:where([data-tumaet]) [data-slot='tabs-panel'][data-orientation='vertical'] {
+    grid-area: 1 / 2;
+}
+
+:where([data-tumaet]) [data-slot='tabs-panel']:not([hidden]) {
+    padding: calc(4 * var(--tumaet-ui-spacing));
+}
+
+/* Keep the selected border as a fallback until the optional indicator is measured. */
+:where([data-tumaet]) [data-slot='tabs-list']:has(> [data-slot='tabs-indicator'][data-visible]) > [data-slot='tabs-tab'][data-selected] {
+    border-color: transparent;
+}
+
+:where([data-tumaet]) [data-slot='tabs-indicator'] {
+    position: absolute;
+    pointer-events: none;
+    background-color: var(--tumaet-ui-accent-color);
+}
+
+:where([data-tumaet]) [data-slot='tabs-indicator']:not([data-visible]) {
+    visibility: hidden;
+}
+
+/* The SDK measures physical offsets in the scrolling list, including in RTL. */
+:where([data-tumaet]) [data-slot='tabs-indicator'][data-orientation='horizontal'] {
+    inset-block-end: 0;
+    left: var(--active-tab-left, 0);
+    inline-size: var(--active-tab-width, 0);
+    block-size: 3px;
+}
+
+:where([data-tumaet]) [data-slot='tabs-indicator'][data-orientation='vertical'] {
+    inset-inline-end: 0;
+    top: var(--active-tab-top, 0);
+    inline-size: 3px;
+    block-size: var(--active-tab-height, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :where([data-tumaet]) [data-slot='tabs-tab'] {
+        transition:
+            color var(--tumaet-ui-state-duration) ease-out,
+            background-color var(--tumaet-ui-state-duration) ease-out;
+    }
+
+    :where([data-tumaet]) [data-slot='tabs-indicator'][data-visible]:not([data-activation-direction='none']) {
+        transition-property: left, inline-size;
+        transition-duration: var(--tumaet-ui-panel-enter-duration);
+        transition-timing-function: ease-out;
+    }
+
+    :where([data-tumaet]) [data-slot='tabs-indicator'][data-visible][data-orientation='vertical'] {
+        transition-property: top, block-size;
+    }
+
+    :where([data-tumaet]) [data-slot='tabs-panel'] {
+        transition: opacity var(--tumaet-ui-state-duration) ease-out;
+    }
+
+    :where([data-tumaet]) [data-slot='tabs-panel']:is([data-starting-style], [data-ending-style]) {
+        opacity: 0;
+    }
+}
+
+@media (forced-colors: active) {
+    :where([data-tumaet]) [data-slot='tabs-tab'][data-disabled] {
+        color: GrayText;
+    }
+
+    :where([data-tumaet]) [data-slot='tabs-tab']:not([data-selected]),
+    :where([data-tumaet]) [data-slot='tabs-list']:has(> [data-slot='tabs-indicator'][data-visible]) > [data-slot='tabs-tab'][data-selected] {
+        border-color: Canvas;
+    }
+
+    :where([data-tumaet]) [data-slot='tabs-indicator'] {
+        background-color: Highlight;
+        forced-color-adjust: none;
+    }
+}

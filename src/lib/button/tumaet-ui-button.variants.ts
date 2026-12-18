@@ -10,16 +10,16 @@ export interface TumAetUiButtonVariantOptions {
 }
 
 const BASE =
-    'tumaet-ui-btn tumaet:inline-flex tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:gap-2 tumaet:rounded-md tumaet:border tumaet:font-normal tumaet:transition-colors tumaet:focus-visible:outline-none tumaet:disabled:opacity-60 tumaet:disabled:pointer-events-none';
+    'tumaet-ui-btn tumaet:inline-flex tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:gap-2 tumaet:rounded-md tumaet:border tumaet:font-normal tumaet:focus-visible:outline-none tumaet:disabled:opacity-60 tumaet:disabled:pointer-events-none';
 
 const SOLID: Record<TumAetUiButtonSeverity, string> = {
-    primary: 'tumaet:bg-button-primary tumaet:text-button-primary-contrast tumaet:border-button-primary',
+    primary: 'tumaet-ui-btn-filled tumaet:bg-button-primary tumaet:text-button-primary-contrast tumaet:border-button-primary',
     secondary: 'tumaet:bg-button-secondary tumaet:text-button-secondary-contrast tumaet:border-button-secondary',
-    success: 'tumaet:bg-button-success tumaet:text-button-success-contrast tumaet:border-button-success',
-    info: 'tumaet:bg-button-info tumaet:text-button-info-contrast tumaet:border-button-info',
-    warn: 'tumaet:bg-button-warn tumaet:text-button-warn-contrast tumaet:border-button-warn',
-    danger: 'tumaet:bg-button-danger tumaet:text-button-danger-contrast tumaet:border-button-danger',
-    contrast: 'tumaet:bg-button-contrast tumaet:text-button-contrast-contrast tumaet:border-button-contrast',
+    success: 'tumaet-ui-btn-filled tumaet:bg-button-success tumaet:text-button-success-contrast tumaet:border-button-success',
+    info: 'tumaet-ui-btn-filled tumaet:bg-button-info tumaet:text-button-info-contrast tumaet:border-button-info',
+    warn: 'tumaet-ui-btn-filled tumaet:bg-button-warn tumaet:text-button-warn-contrast tumaet:border-button-warn',
+    danger: 'tumaet-ui-btn-filled tumaet:bg-button-danger tumaet:text-button-danger-contrast tumaet:border-button-danger',
+    contrast: 'tumaet-ui-btn-filled tumaet:bg-button-contrast tumaet:text-button-contrast-contrast tumaet:border-button-contrast',
 };
 
 const OUTLINED: Record<TumAetUiButtonSeverity, string> = {

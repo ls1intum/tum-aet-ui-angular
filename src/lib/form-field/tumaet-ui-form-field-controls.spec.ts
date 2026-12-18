@@ -1,7 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { TumAetUiFormFieldComponent } from './tumaet-ui-form-field.component';
 import { TumAetUiSelectComponent } from '../select/tumaet-ui-select.component';
 import { TumAetUiInputNumberComponent } from '../input-number/tumaet-ui-input-number.component';
@@ -38,7 +37,7 @@ describe('tumaet-ui-form-field with package controls', () => {
     let host: HostComponent;
 
     beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [HostComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
         fixture = TestBed.createComponent(HostComponent);
         host = fixture.componentInstance;
         fixture.detectChanges();
@@ -84,13 +83,13 @@ describe('tumaet-ui-form-field with package controls', () => {
         expect(numberInput().getAttribute('aria-describedby')).toBe(errorId);
     });
 
-    it('marks a select invalid from the field', () => {
-        expect(selectTrigger().className).not.toContain('tumaet:border-state-danger');
+    it('marks the select trigger invalid from the field', () => {
+        expect(selectTrigger().hasAttribute('aria-invalid')).toBe(false);
 
         host.invalid.set(true);
         fixture.detectChanges();
 
-        expect(selectTrigger().className).toContain('tumaet:border-state-danger');
+        expect(selectTrigger().getAttribute('aria-invalid')).toBe('true');
     });
 
     it('marks an input number invalid from the field', () => {

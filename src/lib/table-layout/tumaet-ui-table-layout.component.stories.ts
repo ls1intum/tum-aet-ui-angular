@@ -1,7 +1,5 @@
 import { expect, waitFor } from 'storybook/test';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, signal } from '@angular/core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faFilter } from '@fortawesome/free-solid-svg-icons';
 import { moduleMetadata } from '@storybook/angular-vite';
 import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
@@ -44,7 +42,6 @@ const USERS: ExampleUser[] = Array.from({ length: TOTAL_USERS }, (_, index) => {
 @Component({
     selector: 'tumaet-ui-table-layout-example',
     imports: [
-        FaIconComponent,
         TumAetUiButtonDirective,
         TumAetUiInputDirective,
         TumAetUiPaginatorComponent,
@@ -88,7 +85,9 @@ const USERS: ExampleUser[] = Array.from({ length: TOTAL_USERS }, (_, index) => {
                         [disabled]="loading()"
                         (click)="toggleLanguage()"
                     >
-                        <fa-icon [icon]="faFilter" />
+                        <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <path d="M3 6h18M6 12h12M9 18h6" />
+                        </svg>
                         @if (!compact()) {
                             <span>German speakers only</span>
                         }
@@ -145,7 +144,6 @@ class TableLayoutExampleComponent {
     /** No rows: shows the empty state under the column header. */
     readonly empty = input(false);
 
-    protected readonly faFilter = faFilter;
     protected readonly users = linkedSignal(() => (this.empty() ? [] : USERS));
     protected readonly query = signal('');
     protected readonly germanOnly = signal(false);
@@ -279,18 +277,15 @@ export const Loading = meta.story({ args: { loading: true } });
 /** Choose “Load sample users” to populate the table. If a later search has no matches, the same area offers “Clear filters”. */
 export const Empty = meta.story({ args: { empty: true } });
 
-export const RecoverFromEmptySearch = meta.story({
-    tags: ['!dev', '!autodocs', '!manifest'],
-    play: async ({ canvas, userEvent }) => {
-        const search = canvas.getByRole('searchbox', { name: 'Search users' });
-        await userEvent.type(search, 'zzz');
-        const clear = await canvas.findByRole('button', { name: 'Clear filters' });
-        await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
-        await userEvent.click(clear);
-        await waitFor(async () => {
-            await expect(search).toHaveValue('');
-            await expect(search).toHaveFocus();
-            await expect(canvas.getByRole('cell', { name: 'lovelac0' })).toBeVisible();
-        });
-    },
+Default.test('restores the rows after clearing a search', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const search = canvas.getByRole('searchbox', { name: 'Search users' });
+    await userEvent.type(search, 'zzz');
+    const clear = await canvas.findByRole('button', { name: 'Clear filters' });
+    await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    await userEvent.click(clear);
+    await waitFor(async () => {
+        await expect(search).toHaveValue('');
+        await expect(search).toHaveFocus();
+        await expect(canvas.getByRole('cell', { name: 'lovelac0' })).toBeVisible();
+    });
 });

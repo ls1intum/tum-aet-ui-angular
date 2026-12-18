@@ -1,25 +1,26 @@
-<fa-icon [icon]="faMagnifyingGlass" class="tumaet-ui-search-field-icon tumaet:text-muted" aria-hidden="true" />
+<tumaet-ui-icon [path]="searchIcon" class="tumaet-ui-search-field-icon tumaet:text-muted" aria-hidden="true" />
 
 <input
-    #searchInput
+    uiInput
     tumAetUiInput
     type="search"
     [tumAetUiInputSize]="size()"
-    [value]="value()"
+    [(value)]="value"
+    [controller]="search"
+    (keydown.escape)="clear($event)"
     [disabled]="disabled()"
     [placeholder]="placeholder() | tumAetUiTranslate"
-    [attr.aria-label]="accessibleNameKey() | tumAetUiTranslate"
-    (input)="onInput(searchInput.value)"
+    [attr.aria-label]="(accessibleNameKey() | tumAetUiTranslate) || null"
+    (beforeValueChange)="deferComposition($event)"
 />
 
-@if (value()) {
+@if (value() && !disabled()) {
     <button
         type="button"
         class="tumaet-ui-search-field-clear tumaet:cursor-pointer tumaet:appearance-none tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-muted tumaet:hover:text-text"
-        [disabled]="disabled()"
         [attr.aria-label]="'tumAetUi.searchField.clear' | tumAetUiTranslate"
-        (click)="clear()"
+        (click)="clear($event)"
     >
-        <fa-icon [icon]="faXmark" />
+        <tumaet-ui-icon [path]="closeIcon" />
     </button>
 }

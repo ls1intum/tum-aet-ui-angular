@@ -1,1 +1,1 @@
-export { TumAetUiSplitterComponent } from './tumaet-ui-splitter.component';
+export { TumAetUiSplitterParts } from './tumaet-ui-splitter.parts';

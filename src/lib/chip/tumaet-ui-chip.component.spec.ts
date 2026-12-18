@@ -1,7 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { vi } from 'vitest';
 import { TumAetUiChipComponent } from './tumaet-ui-chip.component';
 
@@ -10,7 +9,7 @@ describe('TumAetUiChipComponent', () => {
     let fixture: ComponentFixture<TumAetUiChipComponent>;
 
     beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [TumAetUiChipComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [TumAetUiChipComponent] }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiChipComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
@@ -72,6 +71,33 @@ describe('TumAetUiChipComponent', () => {
         removeButton()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
         expect(emitSpy).not.toHaveBeenCalled();
     });
+
+    it.each([
+        { key: 'Backspace', isComposing: true },
+        { key: 'Delete', keyCode: 229 },
+        { key: 'Delete', shiftKey: true },
+        { key: 'Backspace', ctrlKey: true },
+    ])('leaves composition and modified shortcuts alone for %o', (init) => {
+        fixture.componentRef.setInput('removable', true);
+        fixture.detectChanges();
+        const removed = vi.fn();
+        component.removed.subscribe(removed);
+        const event = new KeyboardEvent('keydown', { ...init, cancelable: true });
+        removeButton()!.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+        expect(removed).not.toHaveBeenCalled();
+    });
+
+    it('respects a deletion already handled by a parent', () => {
+        fixture.componentRef.setInput('removable', true);
+        fixture.detectChanges();
+        const removed = vi.fn();
+        component.removed.subscribe(removed);
+        const event = new KeyboardEvent('keydown', { key: 'Delete', cancelable: true });
+        event.preventDefault();
+        removeButton()!.dispatchEvent(event);
+        expect(removed).not.toHaveBeenCalled();
+    });
 });
 
 @Component({
@@ -82,7 +108,7 @@ class ChipHostComponent {}
 
 describe('TumAetUiChipComponent (content projection)', () => {
     it('projects content when no label input is set', async () => {
-        await TestBed.configureTestingModule({ imports: [ChipHostComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [ChipHostComponent] }).compileComponents();
         const fixture = TestBed.createComponent(ChipHostComponent);
         fixture.detectChanges();
         const projected = fixture.debugElement.query(By.css('.projected'));

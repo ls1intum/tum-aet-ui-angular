@@ -1,23 +1,22 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
-import { IconProp } from '@fortawesome/fontawesome-svg-core';
-import { faSearch } from '@fortawesome/free-solid-svg-icons';
-import { TumAetUiIconFieldComponent, TumAetUiIconFieldPosition } from './tumaet-ui-icon-field.component';
+import { TumAetUiIconFieldComponent } from './tumaet-ui-icon-field.component';
 import { TumAetUiInputDirective } from '../input/tumaet-ui-input.directive';
 
 @Component({
     template: `
-        <tumaet-ui-icon-field [icon]="icon()" [iconPosition]="position()">
-            <input tumAetUiInput type="text" class="w-full" />
+        <tumaet-ui-icon-field>
+            @if (showIcon()) {
+                <svg tumAetUiIcon viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></svg>
+            }
+            <input tumAetUiInput type="text" aria-label="Course" />
         </tumaet-ui-icon-field>
     `,
-    imports: [TumAetUiIconFieldComponent, TumAetUiInputDirective, FontAwesomeTestingModule],
+    imports: [TumAetUiIconFieldComponent, TumAetUiInputDirective],
 })
 class IconFieldHostComponent {
-    icon = signal<IconProp | undefined>(faSearch);
-    position = signal<TumAetUiIconFieldPosition>('left');
+    readonly showIcon = signal(true);
 }
 
 describe('TumAetUiIconFieldComponent', () => {
@@ -34,15 +33,17 @@ describe('TumAetUiIconFieldComponent', () => {
         return fixture.debugElement.query(By.css('input')).nativeElement;
     }
 
-    it('renders the projected input and the icon', () => {
-        expect(field()).not.toBeNull();
-        expect(fixture.debugElement.query(By.css('.tumaet-ui-input-icon'))).not.toBeNull();
+    it('hides the projected icon from assistive technology and leaves the input labelled', () => {
+        expect(field().getAttribute('aria-label')).toBe('Course');
+        expect(field().closest('[aria-hidden="true"]')).toBeNull();
+        expect(fixture.nativeElement.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
     });
 
-    it('removes the icon when the input is cleared', async () => {
-        fixture.componentInstance.icon.set(undefined);
+    it('clears the icon slot without replacing the input', () => {
+        const input = field();
+        fixture.componentInstance.showIcon.set(false);
         fixture.detectChanges();
-        await fixture.whenStable();
-        expect(fixture.debugElement.query(By.css('.tumaet-ui-input-icon'))).toBeNull();
+        expect(fixture.nativeElement.querySelector('svg')).toBeNull();
+        expect(field()).toBe(input);
     });
 });

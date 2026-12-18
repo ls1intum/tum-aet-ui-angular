@@ -17,8 +17,13 @@
     }
 
     .tumaet-ui-message-icon {
+        display: flex;
         flex-shrink: 0;
         font-size: var(--tumaet-ui-font-size-lg);
+    }
+
+    .tumaet-ui-message-icon:empty {
+        display: none;
     }
 
     .tumaet-ui-message-dismiss {
@@ -36,7 +41,12 @@
         color: inherit;
         cursor: pointer;
         appearance: none;
-        transition: background-color 0.15s;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .tumaet-ui-message-dismiss {
+            transition: background-color var(--tumaet-ui-state-duration) ease-out;
+        }
     }
 
     .tumaet-ui-message-dismiss:hover {

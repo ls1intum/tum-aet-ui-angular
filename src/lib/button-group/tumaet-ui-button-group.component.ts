@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 /**
  * Group related actions into a segmented row. For a row that selects one value, choose `tumaet-ui-select-button`.
  *
- * The group removes inner corners and borders between buttons. Its direct children must be all `tumaet-ui-button`
- * or all native `<button tumAetUiButton>`. Links stay separate.
+ * Use `tumaet-ui-button` and native `<button tumAetUiButton>` as direct children in any order.
+ * The group removes inner corners and shared borders. Keep navigation links separate.
  *
  * Give the host an `aria-label` to name the `group`.
  */

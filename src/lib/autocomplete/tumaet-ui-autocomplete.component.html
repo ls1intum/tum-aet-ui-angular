@@ -1,79 +1,78 @@
-<div #container [class]="containerClasses()" (click)="focusInput()">
-    @if (multiple()) {
-        @for (value of selectedValues(); track $index; let i = $index) {
-            <tumaet-ui-chip
-                size="small"
-                [label]="valueLabel(value)"
-                [removable]="!isDisabled()"
-                [removeAriaLabel]="removeAriaLabel() ?? ('tumAetUi.autocomplete.remove' | tumAetUiTranslate)"
-                (removed)="removeAt(i, $event)"
-            />
-        }
-    }
-    <input
-        #textInput
-        type="text"
-        role="combobox"
-        [id]="resolvedInputId()"
-        [attr.name]="name()"
-        class="tumaet-ui-autocomplete-input tumaet:min-w-16 tumaet:flex-1 tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-base tumaet:text-inherit tumaet:outline-none tumaet:placeholder:text-muted"
-        [value]="inputText()"
-        [attr.placeholder]="inputPlaceholder()"
-        [disabled]="isDisabled()"
-        autocomplete="off"
-        aria-autocomplete="list"
-        [attr.aria-expanded]="panelVisible() ? 'true' : 'false'"
-        [attr.aria-controls]="panelVisible() ? listboxId : null"
-        [attr.aria-activedescendant]="activeOptionId()"
-        [attr.aria-label]="ariaLabel()"
-        [attr.aria-describedby]="describedBy()"
-        [attr.aria-invalid]="isInvalid() ? 'true' : null"
-        [attr.aria-required]="required() ? 'true' : null"
-        (input)="onInput($event)"
-        (focus)="onFocus($event)"
-        (blur)="onBlur()"
-        (keydown)="onInputKeydown($event)"
-    />
-</div>
-
-<ng-template #panel>
-    <div
-        class="tumaet-ui-autocomplete-panel tumaet:box-border tumaet:w-full tumaet:rounded-md tumaet:border tumaet:border-border tumaet:bg-overlay-background tumaet:text-text tumaet:shadow-md"
-    >
-        <ul
-            [id]="listboxId"
-            role="listbox"
+<div
+    #anchor
+    uiCombobox
+    class="tumaet-ui-autocomplete-container"
+    [class.tumaet:border-state-danger]="isInvalid()"
+    [multiple]="multiple()"
+    [value]="selection()"
+    [query]="query()"
+    [open]="open()"
+    [disabled]="isDisabled()"
+    [filter]="false"
+    [itemToLabel]="itemLabel"
+    [itemToValue]="itemKey"
+    (beforeQueryChange)="onQueryChange($event)"
+    (beforeValueChange)="onSelection($event)"
+    (beforeOpenChange)="onOpenChange($event)"
+    (focusout)="onFocusOut($event, anchor)"
+>
+    <ng-template #field>
+        <input
+            uiComboboxInput
+            [attr.id]="resolvedInputId()"
+            [attr.name]="multiple() ? null : name()"
+            [attr.placeholder]="chips().length ? null : placeholder()"
             [attr.aria-label]="ariaLabel()"
-            [attr.aria-multiselectable]="multiple() ? 'true' : null"
-            class="tumaet:m-0 tumaet:flex tumaet:max-h-60 tumaet:list-none tumaet:flex-col tumaet:gap-0.5 tumaet:overflow-y-auto tumaet:p-1"
-        >
-            @for (option of suggestions(); track $index; let i = $index) {
-                <li
-                    [id]="optionId(i)"
-                    role="option"
-                    [attr.aria-selected]="isAlreadySelected(option) ? 'true' : 'false'"
-                    [attr.aria-disabled]="isOptionDisabled(option) ? 'true' : null"
-                    [class]="optionClasses(option, i)"
-                    (mousedown)="$event.preventDefault()"
-                    (click)="selectOption(option, $event)"
-                    (mouseenter)="setActive(i)"
+            [attr.aria-describedby]="describedBy()"
+            [attr.aria-invalid]="isInvalid() || null"
+            [attr.aria-required]="required() || null"
+            (focus)="onFocus($event)"
+            (keydown.escape)="onEscape($event)"
+        />
+    </ng-template>
+
+    @if (multiple()) {
+        <div uiComboboxChips>
+            @for (item of chips(); track item.key) {
+                <span uiComboboxChip [value]="item">
+                    <span class="tumaet:truncate">{{ item.label }}</span>
+                    <button uiComboboxChipRemove type="button" [attr.aria-label]="(removeAriaLabel() ?? ('tumAetUi.autocomplete.remove' | tumAetUiTranslate)) + ' ' + item.label">
+                        <tumaet-ui-icon [path]="closeIcon" />
+                    </button>
+                </span>
+            }
+            <ng-container [ngTemplateOutlet]="field" />
+        </div>
+        @if (name(); as fieldName) {
+            @for (item of chips(); track item.key) {
+                <input type="hidden" [name]="fieldName" value="{{ item.submission }}" [disabled]="isDisabled()" />
+            }
+        }
+    } @else {
+        <ng-container [ngTemplateOutlet]="field" />
+    }
+
+    <div *uiComboboxContent="{ anchor: anchor, sideOffset: 4 }">
+        <div uiComboboxEmpty>{{ emptyMessage() ?? ('tumAetUi.autocomplete.empty' | tumAetUiTranslate) }}</div>
+        <div uiComboboxList>
+            @for (option of rows(); track option.key) {
+                <div
+                    uiComboboxItem
+                    #row="uiComboboxItem"
+                    [value]="option"
+                    [label]="option.label"
+                    [disabled]="isOptionDisabled(option.item) || (multiple() && row.state().selected)"
                 >
                     @if (optionTemplate(); as template) {
-                        <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: option }" />
+                        <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: option.item }" />
                     } @else {
-                        <span class="tumaet:flex-1 tumaet:truncate">{{ valueLabel(option) }}</span>
+                        <span class="tumaet:truncate">{{ option.label }}</span>
                     }
-                </li>
-            } @empty {
-                <li role="option" aria-selected="false" aria-disabled="true" class="tumaet:px-3 tumaet:py-2 tumaet:text-muted">
-                    {{ emptyMessage() ?? ('tumAetUi.autocomplete.empty' | tumAetUiTranslate) }}
-                </li>
+                </div>
             }
-        </ul>
+        </div>
         @if (footerMessage(); as message) {
-            <div class="tumaet-ui-autocomplete-footer tumaet:border-t tumaet:border-border tumaet:px-3 tumaet:py-2 tumaet:text-sm tumaet:text-muted" role="status">
-                {{ message }}
-            </div>
+            <div role="status" class="tumaet-ui-autocomplete-footer">{{ message }}</div>
         }
     </div>
-</ng-template>
+</div>
