@@ -51,6 +51,7 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
   The previous names `ColumnDef`, `CellRendererParams` and `CellTemplateRef` remain available as deprecated type aliases.
 - Virtual tables retain the focused row during scrolling. Provide a stable `trackBy` when replacing records.
   Removing the focused row returns focus to the viewport. Tabbing within the visible rows no longer rebuilds the row list.
+  Short scrolls reuse the buffered rows without recomputing their keys.
   Tables honor the initial sort direction on an unsorted column and preserve focused controls across keyed updates.
 - Interactive line, bar and doughnut charts have one Tab stop per plot. Use arrows to move between categories and series,
   Home or End to reach a series boundary, and Enter or Space to select a mark. Hidden series and slices follow their labels when data moves.
@@ -73,6 +74,8 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
 ### Documentation
 
 - Storybook examples open in their initial state. The installation guide starts with a standalone Angular button.
+- The composition guide shows how to share a context menu with a visible button, register shortcuts,
+  group view settings and keep a long dialog usable on short screens.
 
 ## 0.4.1
 

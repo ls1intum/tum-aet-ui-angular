@@ -194,6 +194,131 @@ ExportSubmenu.test('closes the submenu before the parent menu', { tags: ['!dev',
     await waitFor(() => expect(trigger).toHaveFocus());
 });
 
+/** Keep independent settings in checkbox items. Use a radio group when exactly one sort order applies. */
+export const ViewOptions = meta.story({
+    decorators: [moduleMetadata({ imports: [...TumAetUiMenuParts, TumAetUiButtonDirective] })],
+    parameters: { controls: { disable: true } },
+    render: () => ({
+        props: { showScore: signal(false), order: signal('Date') },
+        template: `
+            <ng-container uiMenu>
+                <button type="button" tumAetUiButton uiMenuTrigger severity="secondary">View options</button>
+                <div *uiMenuContent="{ align: 'start' }">
+                    <div uiMenuCheckboxItem value="scores" [(checked)]="showScore">
+                        <span uiMenuItemIndicator keepMounted aria-hidden="true">✓</span> Show scores
+                    </div>
+                    <div uiMenuSeparator></div>
+                    <div uiMenuRadioGroup [(value)]="order">
+                        <div uiMenuGroupLabel>Sort by</div>
+                        @for (column of ['Date', 'Name']; track column) {
+                            <div uiMenuRadioItem [value]="column">
+                                <span uiMenuItemIndicator keepMounted aria-hidden="true">✓</span> {{ column }}
+                            </div>
+                        }
+                    </div>
+                </div>
+            </ng-container>
+            <p role="status">Sorted by {{ order() }} · Scores {{ showScore() ? 'visible' : 'hidden' }}</p>
+        `,
+    }),
+});
+
+ViewOptions.test('preserves independent choices when the menu reopens', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'View options' });
+    await userEvent.click(trigger);
+    await userEvent.click(await canvas.findByRole('menuitemcheckbox', { name: 'Show scores' }));
+    await userEvent.click(await canvas.findByRole('menuitemradio', { name: 'Name' }));
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Sorted by Name · Scores visible'));
+    await waitFor(() => expect(canvas.getByRole('menu')).toBeVisible());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    await expect(await canvas.findByRole('menuitemcheckbox', { name: 'Show scores' })).toBeChecked();
+    await expect(canvas.getByRole('menuitemradio', { name: 'Name' })).toBeChecked();
+    await expect(canvas.getByRole('menuitemradio', { name: 'Date' })).not.toBeChecked();
+});
+
+/** Define commands once as data. The SDK displays each shortcut and runs it even when the menu is closed. */
+export const CommandShortcuts = meta.story({
+    decorators: [moduleMetadata({ imports: [...TumAetUiMenuParts, TumAetUiButtonDirective] })],
+    parameters: { controls: { disable: true } },
+    render: () => ({
+        props: {
+            panel: signal('Instructions'),
+            commands: [
+                { label: 'Show instructions', value: 'Instructions', shortcut: 'alt+shift+i' },
+                { label: 'Show hints', value: 'Hints', shortcut: 'alt+shift+h' },
+            ],
+        },
+        template: `
+            <ng-container uiMenu [items]="commands" (action)="panel.set($event.value)">
+                <button type="button" tumAetUiButton uiMenuTrigger>Exercise help</button>
+                <div *uiMenuContent><div uiMenuItems></div></div>
+            </ng-container>
+            <p role="status">{{ panel() }}</p>
+            @if (panel() === 'Hints') {
+                <p>Compare the target with the middle element. Which half can you discard?</p>
+            } @else {
+                <p>Find the index of a given number in a sorted array.</p>
+            }
+        `,
+    }),
+});
+
+/** Right-click the submission or use the Actions button to open the same menu. With the keyboard, Tab to Actions and press Enter. */
+export const ContextMenu = meta.story({
+    decorators: [moduleMetadata({ imports: [...TumAetUiMenuParts, TumAetUiButtonDirective] })],
+    parameters: { controls: { disable: true } },
+    render: () => ({
+        props: { detail: signal('') },
+        template: `
+            <ng-container uiMenu (action)="detail.set($event.value)">
+                <article uiMenuContextTrigger tabindex="-1" aria-label="Submission 42" class="tumaet:flex tumaet:items-center tumaet:gap-2">
+                    Submission 42
+                    <button type="button" tumAetUiButton uiMenuTrigger severity="secondary">Actions</button>
+                </article>
+                <div *uiMenuContent aria-label="Actions">
+                    <div uiMenuItem value="Submitted at 14:32">Show submission time</div>
+                    <div uiMenuItem value="Edit" disabled>Edit submission</div>
+                    <div uiMenuItem value="8 of 10 tests passed">Show test results</div>
+                </div>
+            </ng-container>
+            <output aria-label="Submission details">{{ detail() }}</output>
+        `,
+    }),
+});
+
+ContextMenu.test('opens from the keyboard and leaves disabled commands inactive', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Actions' });
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    const menu = await canvas.findByRole('menu', { name: 'Actions' });
+    await waitFor(() => expect(within(menu).getByRole('menuitem', { name: 'Show submission time' })).toHaveFocus());
+    await userEvent.keyboard('{ArrowDown}');
+    const edit = within(menu).getByRole('menuitem', { name: 'Edit submission' });
+    await expect(edit).toHaveFocus();
+    await expect(edit).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Enter}');
+    await expect(edit).toHaveFocus();
+    const details = canvas.getByRole('status', { name: 'Submission details' });
+    await expect(details).toHaveTextContent(/^$/);
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await waitFor(() => expect(details).toHaveTextContent('8 of 10 tests passed'));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+});
+
+ContextMenu.test('returns focus to the submission after a right-click and selection', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const submission = canvas.getByRole('article', { name: 'Submission 42' });
+    await userEvent.pointer({ target: submission, keys: '[MouseRight]' });
+    const menu = await canvas.findByRole('menu', { name: 'Actions' });
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Show submission time' }));
+    await waitFor(() => expect(canvas.getByRole('status', { name: 'Submission details' })).toHaveTextContent('Submitted at 14:32'));
+    await waitFor(() => expect(submission).toHaveFocus());
+    await expect(canvas.queryByRole('menu')).toBeNull();
+});
+
 export const RightToLeft = meta.story({
     tags: ['!dev', '!autodocs', '!manifest'],
     decorators: [componentWrapperDecorator((story) => `<div dir="rtl">${story}</div>`)],

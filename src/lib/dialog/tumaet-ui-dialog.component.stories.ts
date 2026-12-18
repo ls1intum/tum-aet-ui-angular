@@ -269,6 +269,48 @@ EdgeToEdge.test('uses the full content width for the illustration', { tags: ['!d
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
 });
 
+/** Let the whole dialog scroll on a short screen. The trigger registers a shortcut and the tooltip shows the keys for this platform. */
+export const ScrollingRubric = meta.story({
+    name: 'Scrollable grading rubric',
+    parameters: { controls: { disable: true } },
+    decorators: [moduleMetadata({ imports: [...TumAetUiTooltipParts] })],
+    render: () => ({
+        props: { shortcut: 'alt+shift+g' },
+        template: `
+            <ng-container uiDialog (openChange)="$event && hint.handle.api.close()">
+                <ng-container uiTooltip #hint="uiTooltip" [shortcut]="shortcut">
+                    <button type="button" tumAetUiButton uiTooltipTrigger uiDialogTrigger [shortcut]="shortcut">Grading rubric</button>
+                    <div *uiTooltipContent="{ sideOffset: 10 }">Review the scoring criteria <kbd uiTooltipShortcut></kbd></div>
+                </ng-container>
+                <div *uiDialogBackdrop></div>
+                <div *uiDialogViewport>
+                    <section uiDialogContent initialFocus="content">
+                        <h2 uiDialogTitle>Binary search · 10 points</h2>
+                        <p uiDialogDescription>Use the same criteria for every submission. Award partial credit for each correct step.</p>
+                        <div>
+                            <strong>Correctness · 5 points</strong>
+                            <p>Find the target in a sorted array. Return the agreed sentinel when the target is missing or the array is empty.</p>
+                        </div>
+                        <div>
+                            <strong>Complexity · 3 points</strong>
+                            <p>Halve the search interval on each iteration. Explain why the number of comparisons grows logarithmically.</p>
+                        </div>
+                        <div>
+                            <strong>Tests · 2 points</strong>
+                            <p>Cover a single element, both ends of the array and a missing target between two values.</p>
+                        </div>
+                        <footer>
+                            <button #back type="button" tumAetUiButton uiDialogClose (focus)="back.scrollIntoView({ block: 'nearest' })">
+                                Back to grading
+                            </button>
+                        </footer>
+                    </section>
+                </div>
+            </ng-container>
+        `,
+    }),
+});
+
 export const NestedHelp = meta.story({
     tags: ['!dev', '!autodocs', '!manifest'],
     decorators: [moduleMetadata({ imports: [...TumAetUiTooltipParts] })],

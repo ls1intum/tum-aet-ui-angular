@@ -29,6 +29,11 @@ For a circular close button, add `class="tumaet-ui-dialog-close"` to the button 
 Give it an accessible name such as `aria-label="Close"`. A text button such as Cancel needs only its visible label.
 Compare both examples on the [Dialog page](./?path=/docs/overlays-dialog--docs).
 
+The [grading rubric](./?path=/story/overlays-dialog--scrolling-rubric) gives the button a tooltip and a keyboard shortcut.
+Opening the dialog by shortcut bypasses the button press. Close the tooltip on `openChange` so it cannot cover the dialog.
+Use `uiDialogViewport` for long content and focus the dialog itself so readers start at the heading.
+When focus wraps to a button below the fold, `scrollIntoView({ block: 'nearest' })` keeps the action visible.
+
 ## Keep an edit while switching tabs
 
 Change the course title, open **Exercises**, then return to **Overview**. Your edit stays in the field.
@@ -61,6 +66,14 @@ Open **Course actions** and choose a role with the keyboard. The menu closes aft
 
 Put `uiMenuTrigger` on the button itself. Give each command a value and handle `(action)` on the menu.
 For navigation, put `uiMenuItem` on a link with an `href`.
+
+Use [checkbox and radio items](./?path=/story/navigation-menu--view-options) for settings people can change together.
+For [row actions](./?path=/story/navigation-menu--context-menu), connect the row and a visible **Actions** button to the same menu.
+The button gives keyboard and touch users a way to open it without a right-click.
+
+For [keyboard shortcuts](./?path=/story/navigation-menu--command-shortcuts), pass commands through `[items]` and render them with `uiMenuItems`.
+The SDK registers these shortcuts while the menu is closed. Register each command once per screen.
+On a hand-written `uiMenuItem`, `shortcut` only describes the keys. The application handles the press.
 
 When migrating a menu from CDK positions, start with the preferred side and alignment on `*uiMenuContent`.
 For a menu below the end of its trigger, use `{ side: 'bottom', align: 'end' }`.

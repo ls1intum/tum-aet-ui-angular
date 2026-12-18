@@ -243,8 +243,22 @@ export const BoundedContent = meta.story({
             <div data-tumaet data-testid="bounded-tabs" style="height: 20rem; width: min(36rem, 100%);">
                 <div uiTabs defaultValue="chat" style="height: 100%">
                     <div uiTabsList aria-label="Workspace">
-                        <button uiTabsTab value="chat">Chat</button>
-                        <button uiTabsTab value="notes">Notes</button>
+                        <button uiTabsTab value="chat">
+                            <span uiTabsTabIcon>
+                                <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M3 4h18v13H9l-6 4z" stroke-linejoin="round" />
+                                </svg>
+                            </span>
+                            Chat
+                        </button>
+                        <button uiTabsTab value="notes">
+                            <span uiTabsTabIcon>
+                                <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5" stroke-linejoin="round" />
+                                </svg>
+                            </span>
+                            Notes
+                        </button>
                         <span uiTabsIndicator></span>
                     </div>
                     <div uiTabsPanel value="chat" keepMounted>
