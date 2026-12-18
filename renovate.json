@@ -1,6 +1,6 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "extends": ["config:recommended"],
+    "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
     "timezone": "Europe/Berlin",
     "schedule": ["* 0-6 * * 1"],
     "prConcurrentLimit": 3,
@@ -17,22 +17,42 @@
     ],
     "packageRules": [
         {
-            "matchManagers": ["npm"],
-            "minimumReleaseAge": "1 day"
+            "description": "Apply the same release age to npm packages, pnpm and the two pack.mjs tools.",
+            "matchDatasources": ["npm"],
+            "minimumReleaseAge": "3 days"
         },
         {
-            "description": "Peer ranges are the minimum versions consumers need, and a development upgrade does not raise them. Change them by hand.",
+            "description": "Peer ranges are consumer support commitments. Change them by hand.",
             "matchManagers": ["npm"],
             "matchDepTypes": ["peerDependencies"],
             "enabled": false
         },
         {
-            "description": "Angular, its CDK and Aria move together; @angular/aria requires the exact @angular/cdk version it was released with",
+            "description": "Changing the Angular build floor requires matching peer minimums and a release decision. Keep Aria and CDK aligned.",
             "matchManagers": ["npm"],
             "matchDepTypes": ["devDependencies"],
-            "matchPackageNames": ["@angular/**", "@angular-devkit/**"],
+            "matchPackageNames": [
+                "@angular/aria",
+                "@angular/cdk",
+                "@angular/common",
+                "@angular/compiler",
+                "@angular/compiler-cli",
+                "@angular/core",
+                "@angular/forms",
+                "@angular/platform-browser"
+            ],
             "groupName": "Angular",
-            "groupSlug": "angular"
+            "groupSlug": "angular",
+            "dependencyDashboardApproval": true,
+            "prBodyNotes": [
+                "Check each Angular development version against its peer minimum before merging. A higher minimum is a breaking change under RELEASING.md. Verify the packed library with both supported peer sets."
+            ]
+        },
+        {
+            "matchManagers": ["npm"],
+            "matchPackageNames": ["@angular/build", "@angular/cli", "@angular-devkit/**"],
+            "groupName": "Angular CLI",
+            "groupSlug": "angular-cli"
         },
         {
             "matchManagers": ["npm"],
@@ -54,6 +74,51 @@
             "matchPackageNames": ["playwright", "@playwright/test"],
             "groupName": "Playwright",
             "groupSlug": "playwright"
+        },
+        {
+            "description": "Keep each development pin and its workspace override together.",
+            "matchManagers": ["npm"],
+            "matchDepTypes": ["devDependencies", "pnpm-workspace.overrides"],
+            "matchPackageNames": ["jsdom", "postcss", "semver"],
+            "groupName": "{{{depName}}}",
+            "minimumGroupSize": 2,
+            "dependencyDashboardApproval": true
+        },
+        {
+            "matchManagers": ["npm"],
+            "matchDepTypes": ["devDependencies", "pnpm-workspace.overrides"],
+            "matchPackageNames": ["react", "react-dom"],
+            "groupName": "React runtime",
+            "minimumGroupSize": 3,
+            "dependencyDashboardApproval": true,
+            "prBodyNotes": ["Verify that the React development pin and both React and React DOM overrides have the same version."]
+        },
+        {
+            "description": "The wasm runtime needs specific emnapi prereleases. Review these compatibility ranges by hand.",
+            "matchDepTypes": ["pnpm-workspace.overrides"],
+            "matchPackageNames": ["@emnapi/core", "@emnapi/runtime"],
+            "enabled": false
+        },
+        {
+            "matchDepTypes": ["pnpm-workspace.overrides"],
+            "matchDepNames": ["ajv@6"],
+            "allowedVersions": "6.x"
+        },
+        {
+            "matchDepTypes": ["pnpm-workspace.overrides"],
+            "matchDepNames": ["ajv@8"],
+            "allowedVersions": "8.x"
+        },
+        {
+            "matchDepTypes": ["pnpm-workspace.overrides"],
+            "matchPackageNames": ["cross-spawn"],
+            "allowedVersions": "7.x"
+        },
+        {
+            "description": "Pre-1.0 minors may break their consumers.",
+            "matchCurrentVersion": "/^v?0\\./",
+            "matchUpdateTypes": ["minor"],
+            "dependencyDashboardApproval": true
         },
         {
             "matchManagers": ["github-actions"],
