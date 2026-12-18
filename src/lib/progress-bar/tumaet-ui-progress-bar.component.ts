@@ -4,8 +4,11 @@ export type TumAetUiProgressBarSeverity = 'primary' | 'success' | 'warn' | 'dang
 export type TumAetUiProgressBarSize = 'small' | 'default';
 
 /**
- * Determinate progress bar, exposed to assistive technology as a `progressbar` from 0 to 100; name it with `ariaLabel`. Projected
- * content replaces the value label inside the filled part.
+ * Show how much of a task is complete when you know the percentage. For an indeterminate wait, choose
+ * `tumaet-ui-progress-spinner`.
+ *
+ * Name the `progressbar` with `ariaLabel`. Assistive technology reads progress on a scale of 0 to 100. Projected
+ * content replaces the value label inside the filled part without changing that scale.
  */
 @Component({
     selector: 'tumaet-ui-progress-bar',

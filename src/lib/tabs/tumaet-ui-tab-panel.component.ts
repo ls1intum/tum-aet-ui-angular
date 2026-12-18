@@ -3,10 +3,11 @@ import { TabContent, TabPanel } from '@angular/aria/tabs';
 import { TumAetUiTabsService, tabKey } from './tumaet-ui-tabs.service';
 
 /**
- * Content panel shown when its value matches the containing tabs value.
+ * Show a view when the selected tab matches the panel's `value`. Set `preserveContent` to keep state such as form
+ * input when users switch tabs.
  *
- * The panel element inside is an Angular Aria tab panel: it owns the `tabpanel` role and `aria-labelledby`. An inactive
- * panel is hidden and inert, and renders no content unless `preserveContent` keeps it.
+ * The inner Angular Aria panel supplies the `tabpanel` role and `aria-labelledby`. Content renders on first selection.
+ * Inactive panels are hidden and inert, and their content leaves the DOM unless `preserveContent` is set.
  */
 @Component({
     selector: 'tumaet-ui-tab-panel',

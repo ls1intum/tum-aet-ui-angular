@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, effect, input, un
 import { AccordionGroup } from '@angular/aria/accordion';
 
 /**
- * A vertical stack of {@link TumAetUiAccordionPanelComponent}s, each with a header that shows or hides its content.
+ * Group related collapsible sections in a vertical stack. For a single section, choose `tumaet-ui-panel`.
  *
- * The arrow-key, Home and End navigation between the headers and the expansion mode come from the Angular Aria
- * accordion group; this component owns the layout. One panel is open at a time unless `multiExpandable` is set:
+ * Each `tumaet-ui-accordion-panel` has a header that shows or hides its content. Opening a panel closes the
+ * others unless `multiExpandable` is true.
  *
  * ```html
  * <tumaet-ui-accordion>
@@ -14,8 +14,8 @@ import { AccordionGroup } from '@angular/aria/accordion';
  * </tumaet-ui-accordion>
  * ```
  *
- * `disabled` disables every panel, and `wrap` lets the arrow keys continue from the last header to the first. Both
- * take a boolean binding, as does `multiExpandable`. Use `tumaet-ui-panel` instead for a single collapsible section.
+ * Angular Aria handles arrow keys, Home and End between headers. Enable `wrap` to move from the last header to the first
+ * with the arrow keys. Set `disabled` to disable every panel. All three inputs take boolean bindings.
  */
 @Component({
     selector: 'tumaet-ui-accordion',

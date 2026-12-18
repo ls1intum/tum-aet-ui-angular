@@ -1,0 +1,78 @@
+import { Canvas, ColorItem, ColorPalette, Meta, Typeset } from '@storybook/addon-docs/blocks';
+import * as Foundations from './foundations.stories';
+import * as Buttons from '../lib/button/tumaet-ui-button.component.stories';
+
+<Meta of={Foundations} name="Color and type" />
+
+# Color and type
+
+Put the status in words first. **Due soon** tells a student a deadline is approaching, even when they can’t distinguish the tag colors.
+Use color to make that status easier to spot in a list.
+
+<Canvas of={Foundations.StatusLabels} sourceState="none" />
+
+## Pair text with its background
+
+Choose tokens for the surface the text sits on. The **Due soon** [Tag](./?path=/docs/data-display-tag--docs) uses `severity="warn"`,
+which gives it a tinted background and `--tumaet-ui-state-warning-foreground` text.
+For text on the solid `--tumaet-ui-state-warning` fill, use `--tumaet-ui-state-warning-contrast`.
+
+These swatches use the component tokens and follow the theme in the Storybook toolbar.
+
+<ColorPalette>
+    <ColorItem title="Reading" subtitle="Course content" colors={{ Surface: 'var(--tumaet-ui-content-background)', Text: 'var(--tumaet-ui-text-color)' }} />
+    <ColorItem
+        title="Primary action"
+        subtitle="Submit a solution"
+        colors={{ Fill: 'var(--tumaet-ui-button-primary-background)', Label: 'var(--tumaet-ui-button-primary-contrast)' }}
+    />
+    <ColorItem title="Selection" subtitle="Current choice" colors={{ Surface: 'var(--tumaet-ui-highlight-background)', Text: 'var(--tumaet-ui-highlight-color)' }} />
+    <ColorItem title="Focus" subtitle="Keyboard position" colors={{ Outline: 'var(--tumaet-ui-focus-color)' }} />
+</ColorPalette>
+
+Keep **focus** visible against both a selected item and its neighbors. In the [Tabs example](./?path=/docs/foundations--accessible-interaction),
+focus can move to **Grading** while **Settings** stays selected.
+
+## Give the main action the most emphasis
+
+Use `solid` for **Submit solution**, `outlined` for **Save draft** and `text` for a quieter action such as **Cancel**.
+The rows below show those three variants across the same seven button colors.
+
+<Canvas of={Buttons.Palette} meta={Buttons} sourceState="none" />
+
+Solid primary buttons have their own fill and label colors. Changing `--tumaet-ui-primary-color` alone leaves them unchanged.
+For outlined and text variants, the primary label uses `--tumaet-ui-button-primary-foreground`.
+
+## Make a list easy to scan
+
+In the [exercise list](./?path=/docs/patterns-find-an-exercise--docs), students scan titles first and use the smaller format label to confirm a match.
+
+<Typeset fontFamily="var(--tumaet-ui-font-family)" fontSizes={['0.875rem', '1rem', '1.25rem']} sampleText="Graph traversal" />
+
+- **Programming** uses `--tumaet-ui-font-size-sm` (0.875rem).
+- **Graph traversal** uses bold `--tumaet-ui-font-size-base` (1rem).
+- **Exercises** uses `--tumaet-ui-font-size-xl` (1.25rem).
+
+The title and format stay together when the row wraps. A gap of twice `--tumaet-ui-spacing` separates them from the status tag,
+so the tag can move to its own line on a narrow screen.
+
+## Apply a theme to the whole page
+
+Set `data-theme="dark"` on `<html>` for the dark theme. Remove it for light.
+Define overrides on that same element so dialogs and dropdowns inherit them even when they open outside the page section.
+
+In your global stylesheet, map the primary button colors to a pair of application tokens with values in both themes.
+
+```css
+:root {
+    --tumaet-ui-button-primary-background: var(--app-action-fill);
+    --tumaet-ui-button-primary-contrast: var(--app-action-text);
+}
+```
+
+If buttons lose their spacing after [installation](./?path=/docs/introduction--install), look for a global reset such as `button { padding: 0 }`.
+An unlayered rule overrides the library’s layered styles. Put resets in the `reset` layer and declare this order before the package stylesheet loads.
+
+```css
+@layer reset, tumaet-ui-theme, tumaet-ui-cdk, tumaet-ui, utilities;
+```

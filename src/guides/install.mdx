@@ -1,0 +1,55 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as Introduction from '../introduction.stories';
+import * as Dialog from '../lib/dialog/tumaet-ui-dialog.component.stories';
+
+<Meta of={Introduction} name="Install" />
+
+# Install for Angular
+
+Install `@tumaet/ui-angular`, load its global stylesheet once, and import the components you use.
+The package includes the styles and icons for built-in controls. You can use them without configuring Tailwind or registering icons.
+
+## Install the package
+
+Use the Angular CLI or another browser build that runs the Angular linker. Zone.js is optional. Server-side rendering is unsupported.
+
+```sh
+npm view @tumaet/ui-angular peerDependencies
+npm install @tumaet/ui-angular
+```
+
+The first command lists the peer versions required by the latest release. Keep `@angular/aria` and `@angular/cdk` on the same version.
+For an existing installation, the [changelog](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CHANGELOG.md) lists changes by release.
+
+## Load the global styles
+
+In `angular.json`, append `@tumaet/ui-angular/styles.css` to `projects.<app>.architect.build.options.styles`.
+Keep your existing entries. Here the app already loads `src/styles.css`.
+
+```json
+{
+    "styles": ["src/styles.css", "@tumaet/ui-angular/styles.css"]
+}
+```
+
+This file styles both the controls on the page and overlays such as dialogs and dropdowns.
+
+## Add a confirmation dialog
+
+In this example, **Cancel** and **Enroll** both close the dialog without enrolling anyone.
+Escape closes it and returns focus to **Open confirmation**.
+
+<Canvas of={Dialog.Default} meta={Dialog} />
+
+**Show code** reveals the complete standalone component. Save it as `example.component.ts` next to the parent component.
+Import `ExampleComponent` from `./example.component`, add it to the parent’s `imports`, and place `<app-example />` in the parent template.
+
+The example uses `@tumaet/ui-angular/dialog` for the dialog and `@tumaet/ui-angular/button` for the button directive.
+When you [choose another control](./?path=/docs/foundations--choosing-controls), its **Show code** example includes the imports you need.
+
+## Troubleshoot the first render
+
+- **Controls look unstyled.** Include the package stylesheet in the build configuration for the app you’re running.
+- **Buttons lose their padding.** Put global element resets in a [lower cascade layer](./?path=/docs/foundations--color-and-type).
+- **A light dialog opens on a dark page.** Set `data-theme="dark"` on `<html>` so overlays inherit the theme.
+- **An icon import fails.** If your code imports `faDownload` directly, add its package to your app with `npm install @fortawesome/free-solid-svg-icons`.

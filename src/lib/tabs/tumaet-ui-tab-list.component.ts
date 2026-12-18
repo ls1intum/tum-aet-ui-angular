@@ -6,13 +6,13 @@ import { TumAetUiTabComponent } from './tumaet-ui-tab.component';
 import { TumAetUiTabsService, tabKey, tabValue } from './tumaet-ui-tabs.service';
 
 /**
- * Scrollable tab list with an animated selection indicator. Tabs that do not fit scroll, and a button at either cut-off
- * end scrolls the list on by most of its width.
+ * Group the tabs for one set of views and name the list with `aria-label`. An animated indicator marks the selection.
+ * When tabs overflow, a button at each clipped end scrolls the list by most of its width.
  *
- * An Angular Aria tab list: it owns the `tablist` role and the keyboard model. The arrow keys move between tabs, following
- * the text direction and wrapping at either end, Home and End jump to the first and last tab, and focusing a tab selects
- * it. The list keeps the selection on an enabled tab: when the bound value matches no tab, or its tab is disabled or
- * removed, it selects the first enabled tab instead.
+ * Angular Aria provides the `tablist` role and keyboard navigation. Arrow keys follow the text direction and wrap at
+ * both ends. Home and End focus the first and last tabs. Focusing an enabled tab selects it.
+ *
+ * If the bound value matches no tab, or the selected tab is disabled or removed, the list selects the first enabled tab.
  */
 @Component({
     selector: 'tumaet-ui-tab-list',

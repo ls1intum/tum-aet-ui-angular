@@ -5,9 +5,11 @@ import { IconProp } from '@fortawesome/fontawesome-svg-core';
 export type TumAetUiIconFieldPosition = 'left' | 'right';
 
 /**
- * Shows a decorative Font Awesome icon inside a text field. Project one `input[tumAetUiInput]` as its direct child: the input fills the
- * field and keeps its text clear of the icon. The icon is hidden from assistive technology, so label the input itself; for a search field
- * with a clear control, use `tumaet-ui-search-field`.
+ * Add a decorative Font Awesome icon inside a text field. For a search box with a clear button, choose
+ * `tumaet-ui-search-field`.
+ *
+ * Project one `input[tumAetUiInput]` as a direct child. It fills the field and keeps the text clear of the icon.
+ * Label the input itself because the icon is hidden from assistive technology.
  */
 @Component({
     selector: 'tumaet-ui-icon-field',

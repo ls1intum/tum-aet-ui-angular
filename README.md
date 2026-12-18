@@ -3,7 +3,10 @@
 Angular components and precompiled styles from the [Applied Education Technologies (AET)
 research group at the Technical University of Munich](https://aet.cit.tum.de/). The library is
 published as [`@tumaet/ui-angular`](https://www.npmjs.com/package/@tumaet/ui-angular). See the
-[component reference](https://ls1intum.github.io/tum-aet-ui-angular/) for examples and APIs.
+[Storybook](https://ls1intum.github.io/tum-aet-ui-angular/?path=/docs/introduction--docs) for interactive examples,
+[choosing a control](https://ls1intum.github.io/tum-aet-ui-angular/?path=/docs/foundations--choosing-controls) and
+[keyboard interaction](https://ls1intum.github.io/tum-aet-ui-angular/?path=/docs/foundations--accessible-interaction).
+It follows development on `main`. Check the [release notes](https://github.com/ls1intum/tum-aet-ui-angular/releases) for your installed version.
 
 ## Getting started
 
@@ -17,7 +20,7 @@ Use the Angular CLI or another build that runs Angular's linker. Zone.js is not 
 Server-side rendering is not supported.
 
 In `angular.json`, add the stylesheet to `projects.<app>.architect.build.options.styles`, after
-existing global styles. Keep your application's current `.css` or `.css` path:
+existing global styles. Keep your application's current stylesheet path:
 
 ```json
 {

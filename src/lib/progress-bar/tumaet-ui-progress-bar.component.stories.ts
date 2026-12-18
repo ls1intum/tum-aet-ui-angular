@@ -1,8 +1,9 @@
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
 import { TumAetUiProgressBarComponent } from './tumaet-ui-progress-bar.component';
 
-const meta = {
+const meta = preview.meta({
     title: 'Feedback/Progress Bar',
     component: TumAetUiProgressBarComponent,
     args: {
@@ -14,6 +15,7 @@ const meta = {
         unit: '%',
     },
     argTypes: {
+        unit: { control: 'text', if: { arg: 'showValue' } },
         severity: {
             control: 'select',
             options: ['primary', 'success', 'warn', 'danger', 'info'],
@@ -32,31 +34,52 @@ const meta = {
         },
     },
     parameters: {
+        docs: { source: { code: '' } },
         layout: 'padded',
     },
-} satisfies Meta<TumAetUiProgressBarComponent>;
+});
 
-export default meta;
+/** Give the task an `ariaLabel` and pass its percentage as `value`. Changing `unit` affects only the label. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component } from '@angular/core';
+import { TumAetUiProgressBarComponent } from '@tumaet/ui-angular/progress-bar';
 
-type Story = StoryObj<TumAetUiProgressBarComponent>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiProgressBarComponent],
+    template: '<tumaet-ui-progress-bar ariaLabel="Course completion" [value]="60" />',
+})
+export class ExampleComponent {}`,
+            },
+        },
+    },
+});
 
-export const Default: Story = {};
-
-export const Empty: Story = {
+/** At zero the bar has no fill or visible label. Assistive technology still receives a value of 0. */
+export const Empty = meta.story({
     args: {
         value: 0,
     },
-};
+});
 
-export const Complete: Story = {
+/** Set `value` to 100 when the task finishes. The fill spans the track and `aria-valuenow` reports 100. */
+export const Complete = meta.story({
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('progressbar', { name: 'Course completion' })).toHaveAttribute('aria-valuenow', '100');
+    },
     args: {
         value: 100,
     },
-};
+});
 
-export const Small: Story = {
+/** Use `size="small"` in a table cell. The slim bar hides the inline label, so place a visible percentage beside it if needed. */
+export const Small = meta.story({
     args: {
         size: 'small',
         severity: 'success',
     },
-};
+});

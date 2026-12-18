@@ -1,8 +1,8 @@
 import { moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 
-import { expect } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 
+import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiButtonComponent } from '../button/tumaet-ui-button.component';
 import { TumAetUiButtonGroupComponent } from './tumaet-ui-button-group.component';
@@ -13,7 +13,8 @@ interface ButtonGroupStoryArgs {
     thirdLabel: string;
 }
 
-const meta = {
+const meta = preview.type<{ args: ButtonGroupStoryArgs }>().meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Actions/Button Group',
     component: TumAetUiButtonGroupComponent,
     subcomponents: {
@@ -40,29 +41,58 @@ const meta = {
             </tumaet-ui-button-group>
         `,
     }),
-} satisfies Meta<ButtonGroupStoryArgs>;
+});
 
-export default meta;
+async function checkDateNavigation(group: HTMLElement, labels: string[]): Promise<void> {
+    const buttons = within(group).getAllByRole('button');
+    await expect(buttons).toHaveLength(3);
+    for (const [index, label] of labels.entries()) {
+        await expect(buttons[index]).toHaveAccessibleName(label);
+    }
+    const [first, middle, last] = buttons.map((button) => getComputedStyle(button));
+    await expect(first.borderStartStartRadius).not.toBe('0px');
+    await expect(first.borderStartEndRadius).toBe('0px');
+    await expect(first.borderEndEndRadius).toBe('0px');
+    await expect(first.borderInlineEndWidth).toBe('0px');
+    await expect(middle.borderRadius).toBe('0px');
+    await expect(middle.borderInlineEndWidth).toBe('0px');
+    await expect(last.borderStartStartRadius).toBe('0px');
+    await expect(last.borderEndStartRadius).toBe('0px');
+    await expect(last.borderStartEndRadius).not.toBe('0px');
+    await expect(last.borderInlineEndWidth).not.toBe('0px');
+}
 
-type Story = StoryObj<ButtonGroupStoryArgs>;
+/** Give related actions a shared `aria-label`, such as “Date navigation”. Each button still has its own name and action. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component } from '@angular/core';
+import { TumAetUiButtonComponent } from '@tumaet/ui-angular/button';
+import { TumAetUiButtonGroupComponent } from '@tumaet/ui-angular/button-group';
 
-export const Default: Story = {
-    play: async ({ canvas }) => {
-        const [first, middle, last] = canvas.getAllByRole('button').map((button) => getComputedStyle(button));
-        await expect(first.borderStartStartRadius).not.toBe('0px');
-        await expect(first.borderStartEndRadius).toBe('0px');
-        await expect(first.borderEndEndRadius).toBe('0px');
-        await expect(first.borderInlineEndWidth).toBe('0px');
-        await expect(middle.borderRadius).toBe('0px');
-        await expect(middle.borderInlineEndWidth).toBe('0px');
-        await expect(last.borderStartStartRadius).toBe('0px');
-        await expect(last.borderEndStartRadius).toBe('0px');
-        await expect(last.borderStartEndRadius).not.toBe('0px');
-        await expect(last.borderInlineEndWidth).not.toBe('0px');
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiButtonGroupComponent, TumAetUiButtonComponent],
+    template:
+        '<tumaet-ui-button-group aria-label="Date navigation">' +
+        '  <tumaet-ui-button severity="secondary">Previous</tumaet-ui-button>' +
+        '  <tumaet-ui-button severity="secondary">Today</tumaet-ui-button>' +
+        '  <tumaet-ui-button severity="secondary">Next</tumaet-ui-button>' +
+        '</tumaet-ui-button-group>',
+})
+export class ExampleComponent {}`,
+            },
+        },
     },
-};
+    play: async ({ canvas, args }) => {
+        await checkDateNavigation(canvas.getByRole('group', { name: 'Date navigation' }), [args.firstLabel, args.secondLabel, args.thirdLabel]);
+    },
+});
 
-export const NativeButtons: Story = {
+/** Use `<button tumAetUiButton>` for every direct child when the actions need native button attributes. */
+export const NativeButtons = meta.story({
     render: (args) => ({
         props: args,
         template: `
@@ -73,10 +103,14 @@ export const NativeButtons: Story = {
             </tumaet-ui-button-group>
         `,
     }),
-    play: Default.play,
-};
+    play: async ({ canvas, args }) => {
+        await checkDateNavigation(canvas.getByRole('group', { name: 'Date navigation' }), [args.firstLabel, args.secondLabel, args.thirdLabel]);
+    },
+});
 
-export const NativeButtonsRtl: Story = {
+/** With `dir="rtl"`, Previous appears on the right and Next on the left. The rounded corners follow the outer edges automatically. */
+export const NativeButtonsRtl = meta.story({
+    name: 'Native buttons in right-to-left layouts',
     render: (args) => ({
         props: args,
         template: `
@@ -87,5 +121,7 @@ export const NativeButtonsRtl: Story = {
             </tumaet-ui-button-group>
         `,
     }),
-    play: Default.play,
-};
+    play: async ({ canvas, args }) => {
+        await checkDateNavigation(canvas.getByRole('group', { name: 'Date navigation' }), [args.firstLabel, args.secondLabel, args.thirdLabel]);
+    },
+});

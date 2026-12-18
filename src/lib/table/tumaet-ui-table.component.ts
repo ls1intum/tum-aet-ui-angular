@@ -40,10 +40,13 @@ const HIDE_BELOW_CLASSES: Record<NonNullable<ColumnDef<unknown>['hideBelow']>, s
 };
 
 /**
- * Complete data table for server-side paging: a search field, sortable column headers and a paginator in a `tumaet-ui-table-layout`.
- * It never sorts, filters or pages `rows` itself. It emits `dataRequest`, and the consumer answers with the rows of that page and
- * `totalRecords`. Project further controls into the toolbar, next to the search field, with `[tumAetUiTableToolbar]`. For a table
- * whose markup the consumer writes, use `table[tumAetUiTable]` instead.
+ * Display one server-provided page at a time with search, sortable headers and a paginator in a `tumaet-ui-table-layout`.
+ * Choose `table[tumAetUiTable]` when you need to write the table markup yourself.
+ *
+ * Respond to `dataRequest` with the requested page of `rows` and the matching `totalRecords` count. The table never sorts,
+ * filters or pages `rows` itself.
+ *
+ * Project extra controls beside the search field with `[tumAetUiTableToolbar]`.
  */
 @Component({
     selector: 'tumaet-ui-table',

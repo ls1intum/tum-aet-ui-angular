@@ -11,10 +11,8 @@ const INLINE = 'tumaet:flex-row tumaet:items-center tumaet:justify-between tumae
 const OWN_PADDING = 'tumaet:px-4 tumaet:py-3';
 
 /**
- * A single row of a {@link TumAetUiListComponent}.
- *
- * Applied to a real `<li>` so the list keeps its native semantics. Put a `[tumAetUiListItemAction]` link or
- * button inside for a row that navigates or acts; leave it out for a plain content row.
+ * Mark each row of a {@link TumAetUiListComponent} on a native `<li>` to preserve list semantics. Project plain content
+ * for a static row or add a link or button with `[tumAetUiListItemAction]` for an interactive row.
  */
 @Directive({
     selector: 'li[tumAetUiListItem]',

@@ -25,9 +25,12 @@ function displayLabel(value: unknown): string | undefined {
 }
 
 /**
- * Row of toggle buttons for choosing one value from a small set of options that stays in view, such as a reporting interval, as a form
- * control for `ngModel` or a reactive form. The host is a `group`: name it with `aria-labelledby` or `aria-label` on the element. Each
- * option is a button whose `aria-pressed` tells whether it is selected.
+ * Switch between a few visible options, such as day, week and month, with a row of toggle buttons.
+ * Only one can be selected. By default, pressing the selected button again clears the selection.
+ *
+ * Bind with `ngModel` or a reactive form. To keep one option selected, supply an initial value and set `[allowEmpty]="false"`.
+ *
+ * Name the `group` with `aria-labelledby` or `aria-label` on the host. Each button reports its state through `aria-pressed`.
  */
 @Component({
     selector: 'tumaet-ui-select-button',

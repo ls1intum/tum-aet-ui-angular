@@ -1,17 +1,11 @@
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect, waitFor } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 import { TumAetUiTagComponent } from '../tag/tumaet-ui-tag.component';
 import { TumAetUiPanelComponent } from './tumaet-ui-panel.component';
 
-interface PanelStoryArgs {
-    header: string;
-    content: string;
-    toggleable: boolean;
-    collapsed: boolean;
-    toggleAriaLabel?: string;
-}
-
-const meta = {
+const meta = preview.type<{ args: { content: string } }>().meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Data Display/Panel',
     component: TumAetUiPanelComponent,
     args: {
@@ -19,6 +13,12 @@ const meta = {
         content: 'Review the problem statement, due date, and grading criteria.',
         toggleable: false,
         collapsed: false,
+    },
+    argTypes: {
+        content: { control: 'text', description: 'Text below the panel header.' },
+        collapsed: { control: 'boolean', if: { arg: 'toggleable' } },
+        toggleAriaLabel: { control: 'text', if: { arg: 'toggleable' } },
+        collapsedChange: { control: false },
     },
     decorators: [moduleMetadata({ imports: [TumAetUiTagComponent] })],
     render: ({ content, ...args }) => {
@@ -38,16 +38,33 @@ const meta = {
             `,
         };
     },
-} satisfies Meta<PanelStoryArgs>;
+});
 
-export default meta;
+/** Keep essential details visible by leaving `toggleable` off. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component } from '@angular/core';
+import { TumAetUiPanelComponent } from '@tumaet/ui-angular/panel';
 
-type Story = StoryObj<PanelStoryArgs>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiPanelComponent],
+    template:
+        '<tumaet-ui-panel header="Exercise details">' +
+        '  <p>Review the problem statement, due date, and grading criteria.</p>' +
+        '</tumaet-ui-panel>',
+})
+export class ExampleComponent {}`,
+            },
+        },
+    },
+});
 
-export const Default: Story = {};
-
-/** Header markup goes into an element with `tumAetUiPanelHeader`. It does not name the toggle, so `toggleAriaLabel` does. */
-export const Toggleable: Story = {
+/** Use `tumAetUiPanelHeader` to add a due date beside the title. Set `toggleAriaLabel` to name the button independently of the tag. */
+export const Toggleable = meta.story({
     args: {
         toggleable: true,
     },
@@ -66,11 +83,24 @@ export const Toggleable: Story = {
             </tumaet-ui-panel>
         `,
     }),
-};
+});
 
-export const Collapsed: Story = {
+/** Start with `collapsed` set to true to show only the header. Enter or Space toggles the details and keeps focus on the button. */
+export const Collapsed = meta.story({
     args: {
         collapsed: true,
         toggleable: true,
     },
-};
+    play: async ({ canvas, userEvent }) => {
+        const toggle = canvas.getByRole('button', { name: 'Exercise details' });
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await userEvent.tab();
+        await expect(toggle).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(canvas.getByRole('region', { name: 'Exercise details' })).toBeVisible());
+        await userEvent.keyboard(' ');
+        await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
+        await expect(canvas.queryByRole('region', { name: 'Exercise details' })).not.toBeInTheDocument();
+        await expect(toggle).toHaveFocus();
+    },
+});

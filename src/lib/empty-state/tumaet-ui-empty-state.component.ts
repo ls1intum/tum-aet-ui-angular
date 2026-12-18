@@ -6,9 +6,12 @@ import type { TumAetUiEmptyStateVariant } from './tumaet-ui-empty-state.variants
 import { TumAetUiEmptyStateActionsDirective, TumAetUiEmptyStateDocumentationDirective } from './tumaet-ui-empty-state-slot.directive';
 
 /**
- * Presents a consistent empty state for views without content, including empty search results, while leaving
- * actions and documentation links to the host application. Both content slots are optional: put each action into an
- * `<ng-template tumAetUiEmptyStateActions>` and a documentation link into an `<ng-template tumAetUiEmptyStateDocumentation>`.
+ * Explain why a view has no content or a search returned no matches. Wait until loading finishes before showing the
+ * empty state.
+ *
+ * Your application can supply actions and a documentation link. Put each action in its own
+ * `<ng-template tumAetUiEmptyStateActions>` and the link in `<ng-template tumAetUiEmptyStateDocumentation>`.
+ * Both slots are optional.
  */
 @Component({
     selector: 'tumaet-ui-empty-state',

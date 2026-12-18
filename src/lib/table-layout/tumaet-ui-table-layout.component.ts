@@ -25,10 +25,9 @@ function scrollParent(element: HTMLElement): HTMLElement | undefined {
 }
 
 /**
- * Frame shared by every data table: a sticky toolbar of 40px by default, a body that is the only part that scrolls
- * (with the 30px column header of `table[tumAetUiTable]` stuck to its top) and a sticky footer of at most 40px.
- * The toolbar never wraps: when it is too wide it scrolls sideways, so let its labels collapse to icons on narrow
- * screens.
+ * Keep the toolbar and footer in view while only the table body scrolls. The toolbar is 40px high by default and
+ * the standard paginator footer is at most 40px high. The 30px column header of `table[tumAetUiTable]` sticks to
+ * the top of the body.
  *
  * ```html
  * <tumaet-ui-table-layout [loading]="loading()">
@@ -38,18 +37,22 @@ function scrollParent(element: HTMLElement): HTMLElement | undefined {
  * </tumaet-ui-table-layout>
  * ```
  *
- * Empty: bind `empty` to "no rows and not loading" and the body shows a centered empty state under the column header. Set
- * `emptyTitle` and `emptyDescription` (translation keys) for the page's wording and project actions such as "Create" with
+ * The toolbar scrolls horizontally when controls do not fit on one line. On narrow screens, collapse labels to icons
+ * and keep the controls' accessible names.
+ *
+ * With preserved whitespace, wrapping a slotted node in `@if` can prevent Angular from projecting it (NG8011).
+ * Set `[hidden]` on the node or move `@if` inside it.
+ *
+ * Set `empty` only when loading has finished and there are no rows. The empty state appears centered below the column
+ * header. Set `emptyTitle` and `emptyDescription` to translation keys and project actions such as “Create” with
  * `[tumAetUiTableEmptyLayoutActions]`.
  *
- * Do not wrap a slotted node in `@if`: with preserved whitespace Angular no longer projects it (NG8011). Set `[hidden]` on
- * the node instead, or put the `@if` inside it.
+ * By default, the frame grows with the table. It measures the space below its top edge in the scroll container and
+ * updates the height limit on resize. The measured limit stays at least 320px so a short viewport can scroll the page.
  *
- * Height: the frame is as tall as its table, but never taller than the space left below it in its scroll container, so a
- * long table keeps toolbar and footer in view whatever sits above it. The frame measures its own position and follows
- * resizes. Where that cannot work (several frames stacked on one page, or a container without a definite height), set
- * `--table-layout-offset` (the height of everything around the table, a CSS length) on the frame or an ancestor to
- * switch to a viewport based cap, or give the frame a height with `fill` when a parent already provides one.
+ * For stacked frames or a container without a definite height, set `--table-layout-offset` on the frame or an ancestor.
+ * This CSS length represents the space around the table and sets a viewport-based height limit. If a parent already
+ * provides the height, set `fill` to take the available space.
  */
 @Component({
     selector: 'tumaet-ui-table-layout',

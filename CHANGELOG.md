@@ -5,6 +5,8 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
 ## Unreleased
 - Pressing Escape in an open Select or Multi Select now closes the list and keeps the surrounding dialog open.
 
+- Storybook: add Angular setup and design guides, standalone examples using public imports, and keyboard and theme checks for the component catalog.
+
 ## 0.4.0
 
 The first release from this repository. The package moved from `packages/tum-aet-ui` in

@@ -1,12 +1,14 @@
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { componentWrapperDecorator } from '@storybook/angular-vite';
+import preview from '../../../.storybook/preview';
 import { expect, fn } from 'storybook/test';
 
 import { TumAetUiBarChartComponent } from './tumaet-ui-bar-chart.component';
 
 const scoreBuckets = ['[0, 20)', '[20, 40)', '[40, 60)', '[60, 80)', '[80, 100]'];
 
-const meta = {
-    title: 'Data/Bar Chart',
+const meta = preview.meta({
+    id: 'data-bar-chart',
+    title: 'Charts/Bar Chart',
     component: TumAetUiBarChartComponent,
     args: {
         ariaLabel: 'Score distribution',
@@ -19,50 +21,87 @@ const meta = {
         },
     },
     parameters: {
+        docs: { source: { code: '' } },
         layout: 'padded',
     },
-    decorators: [
-        (story) => ({
-            ...story(),
-            template: `<div style="height: 320px">${story().template ?? ''}</div>`,
-        }),
-    ],
-} satisfies Meta<TumAetUiBarChartComponent>;
+    argTypes: {
+        ariaLabel: { control: 'text' },
+        config: { control: false },
+        dataSelect: { control: false },
+        labels: { control: 'object' },
+        series: { control: 'object' },
+    },
+    decorators: [componentWrapperDecorator((story) => `<div style="height: 320px">${story}</div>`)],
+});
 
-export default meta;
+/** Match each score range in `labels` to the student count at the same index in `series[0].data`. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component } from '@angular/core';
+import { TumAetUiBarChartComponent, type TumAetUiBarChartConfig } from '@tumaet/ui-angular/chart';
 
-type Story = StoryObj<TumAetUiBarChartComponent>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiBarChartComponent],
+    template:
+        '<div style="height: 320px">' +
+        '<tumaet-ui-bar-chart ariaLabel="Score distribution" [labels]="labels" [series]="series" [config]="config" />' +
+        '</div>',
+})
+export class ExampleComponent {
+    readonly labels = ['[0, 20)', '[20, 40)', '[40, 60)', '[60, 80)', '[80, 100]'];
+    readonly series = [{ label: 'Students', data: [4, 9, 18, 27, 12], color: 'var(--tumaet-ui-primary-color)' }];
+    readonly config: TumAetUiBarChartConfig = {
+        xAxis: { label: 'Score' },
+        yAxis: { label: 'Students' },
+        tooltip: { label: (point) => point.value + ' students' },
+    };
+}`,
+            },
+        },
+    },
 
-export const Default: Story = {};
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('img', { name: 'Score distribution' })).toBeVisible();
+    },
+});
 
-/** Interactive bars are buttons in the tab order, named by category and value; Enter or Space selects one through `dataSelect`. */
-export const Interactive: Story = {
+/** Set `interactive` to let readers tab to each bar. Enter or Space emits `dataSelect` with the score range and student count. */
+export const Interactive = meta.story({
     args: {
         dataSelect: fn(),
         interactive: true,
     },
     play: async ({ args, canvas, userEvent }) => {
         const firstBar = await canvas.findByRole('button', { name: '[0, 20): 4' });
+        await expect(canvas.getByRole('group', { name: 'Score distribution' })).toBeVisible();
         await userEvent.tab();
         await expect(firstBar).toHaveFocus();
 
         await userEvent.keyboard('{Enter}');
         await expect(args.dataSelect).toHaveBeenCalledWith(expect.objectContaining({ seriesIndex: 0, index: 0, label: '[0, 20)', value: 4 }));
     },
-};
+});
 
-export const WithDataLabels: Story = {
+/** Format the exercise completion rates with `dataLabels.formatter` to show percentages on the bars. `percentScale` adds the axis units. */
+export const WithDataLabels = meta.story({
     args: {
+        ariaLabel: 'Completion rate by exercise',
+        labels: ['Sorting', 'Trees', 'Graphs', 'Hashing', 'Matching'],
         config: {
             percentScale: true,
             dataLabels: { formatter: (value) => `${value}%` },
             tooltip: { label: (item) => `${item.value}%` },
         },
-        series: [{ label: 'Share', data: [8, 15, 34, 51, 22], color: 'var(--tumaet-ui-primary-color)' }],
+        series: [{ label: 'Completion rate', data: [8, 15, 34, 51, 22], color: 'var(--tumaet-ui-primary-color)' }],
     },
-};
+});
 
-export const StackedHorizontal: Story = {
+/** Stack the test cases to compare how much each contributes to the total weight with and without a bonus. */
+export const StackedHorizontal = meta.story({
     args: {
         ariaLabel: 'Test case weights',
         labels: ['Weight', 'Weight and bonus'],
@@ -79,9 +118,10 @@ export const StackedHorizontal: Story = {
             tooltip: { title: (items) => items[0].seriesLabel ?? '', label: (item) => `${item.value.toFixed(2)}%` },
         },
     },
-};
+});
 
-export const GroupedSeries: Story = {
+/** Give each semester its own series to compare scores side by side. Select a semester in the legend to hide or restore it. */
+export const GroupedSeries = meta.story({
     args: {
         ariaLabel: 'Average score per exercise type',
         labels: ['Quiz', 'Modeling', 'Programming', 'Text'],
@@ -91,13 +131,14 @@ export const GroupedSeries: Story = {
         ],
         config: { legend: { position: 'right' }, yAxis: { max: 100 } },
     },
-};
+});
 
-export const ManyCategories: Story = {
+/** As the chart narrows, long exercise names rotate or shorten to fit the available space. */
+export const ManyCategories = meta.story({
     args: {
         ariaLabel: 'Submissions per exercise',
         labels: ['Sorting Algorithms', 'Binary Trees', 'Graph Traversal', 'Dynamic Programming', 'Hash Tables', 'String Matching', 'Greedy Algorithms'],
         series: [{ label: 'Submissions', data: [120, 98, 87, 64, 110, 73, 91], color: 'var(--tumaet-ui-primary-color)' }],
         config: { yAxis: { label: 'Submissions' } },
     },
-};
+});

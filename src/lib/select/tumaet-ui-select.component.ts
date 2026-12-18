@@ -41,9 +41,12 @@ let nextSelectId = 0;
 const TYPEAHEAD_DEBOUNCE_MS = 500;
 
 /**
- * Dropdown for choosing one value from a list of options, as a form control for `ngModel` or a reactive form. The value is the chosen
- * option, or its `optionValue` property. The open panel has a backdrop: a click outside closes the panel and does not reach the element
- * underneath.
+ * Let users pick one option from a dropdown when the full list would crowd the page. For several selections
+ * in one field, choose `tumaet-ui-multi-select`.
+ *
+ * Bind with `ngModel` or a reactive form. The form receives the selected option, or its `optionValue` property.
+ *
+ * The backdrop catches outside clicks, closing the panel without activating the element underneath.
  */
 @Component({
     selector: 'tumaet-ui-select',

@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
- * Bordered, vertically stacked list of {@link TumAetUiListItemDirective} entries, for a settings section, a
- * navigation column, or a short record of label / value rows.
+ * Stack settings, navigation links or label and value pairs in a bordered list. For tabular data, `tumaet-ui-table`
+ * provides column headers and sorting. For custom row selection controls, supply your own table markup with
+ * `table[tumAetUiTable]`.
  *
- * The list renders the `<ul>` itself, so project `<li tumAetUiListItem>` elements directly. It owns the outer border
- * and radius and the rows own the divider between them, so a host never has to reach for a border colour of its own:
+ * The list renders the `<ul>`. Project each list item directly as an `<li tumAetUiListItem>`.
+ * The list supplies the outer border and rounded corners, and the rows supply the dividers.
  *
  * ```html
  * <tumaet-ui-list ariaLabel="User settings">
@@ -17,8 +18,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  *     <li tumAetUiListItem>Joined Artemis in 2021</li>
  * </tumaet-ui-list>
  * ```
- *
- * Use `tumaet-ui-table` instead when the content is tabular and needs sorting, selection, or column headers.
  */
 @Component({
     selector: 'tumaet-ui-list',

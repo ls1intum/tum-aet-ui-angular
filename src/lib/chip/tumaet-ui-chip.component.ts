@@ -6,8 +6,11 @@ import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 export type TumAetUiChipSize = 'small';
 
 /**
- * Compact label for a tag, filter or selected value, with an optional remove button. Give the text as `label` or project it as content;
- * text longer than the space its container leaves is truncated with an ellipsis.
+ * Show a tag, active filter or selected value in a compact label with an optional remove button. For a status such as
+ * “Overdue”, choose `tumaet-ui-tag`.
+ *
+ * Supply `label` or project the text. Long text ends in an ellipsis when space runs out. For a removable chip, handle
+ * `removed` by removing the item from your data.
  */
 @Component({
     selector: 'tumaet-ui-chip',

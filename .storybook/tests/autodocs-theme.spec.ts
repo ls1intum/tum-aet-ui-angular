@@ -73,7 +73,7 @@ for (const operatingSystemTheme of ['light', 'dark'] satisfies ColorScheme[]) {
             await expectTheme(page, frame, operatingSystemTheme);
             await expect(page.getByRole('button', { name: /Theme/ })).toContainText(`${operatingSystemTheme} theme`);
             if (operatingSystemTheme === 'light') {
-                await expect(page.getByRole('link', { name: 'TUM AET UI' })).toHaveAttribute('href', 'https://github.com/ls1intum/tum-aet-ui-angular#readme');
+                await expect(page.getByRole('link', { name: 'TUM AET UI' })).toHaveAttribute('href', './?path=/docs/introduction--docs');
             }
         });
 

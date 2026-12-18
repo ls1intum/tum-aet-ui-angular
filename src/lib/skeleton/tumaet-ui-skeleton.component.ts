@@ -3,10 +3,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export type TumAetUiSkeletonShape = 'rectangle' | 'circle';
 
 /**
- * Placeholder block shown in the place of content that is still loading.
- *
- * The skeleton has no size of its own: give it the width and height of the content it stands for with layout classes
- * or styles on the host, and compose several of them to sketch a row, a card, or a list.
+ * Reserve space for loading content when you know its shape. A skeleton has no intrinsic size, so set the host's
+ * width and height with layout classes or styles. Combine several to outline a row, card or list.
  *
  * ```html
  * <div role="status" aria-busy="true" aria-label="Loading results">
@@ -16,8 +14,8 @@ export type TumAetUiSkeletonShape = 'rectangle' | 'circle';
  * </div>
  * ```
  *
- * A skeleton is decorative and hidden from assistive technology. Announce the loading state on the container, for
- * example with `aria-busy` or a visually hidden status text. The pulse stops when the user prefers reduced motion.
+ * Skeletons are decorative and hidden from assistive technology. Indicate loading on the container with `aria-busy`
+ * or visually hidden status text. The pulse stops when the user prefers reduced motion.
  */
 @Component({
     selector: 'tumaet-ui-skeleton',

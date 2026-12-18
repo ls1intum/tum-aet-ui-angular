@@ -25,8 +25,10 @@ const TAG_SEVERITY: Record<TumAetUiTagSeverity, string> = {
 };
 
 /**
- * Small label for a status or a category, such as Draft or Overdue. Give the text as `value` or project content, such as an icon
- * followed by text. The color only supports the text, which has to name the status on its own.
+ * Label a status or category such as “Draft” or “Overdue”. The text must convey the meaning even without color.
+ * If users can remove the label, offer a `tumaet-ui-chip` with a remove button.
+ *
+ * Pass the text as `value` or project content such as an icon followed by text.
  */
 @Component({
     selector: 'tumaet-ui-tag',

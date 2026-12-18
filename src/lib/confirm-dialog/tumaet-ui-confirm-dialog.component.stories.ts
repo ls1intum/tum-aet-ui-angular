@@ -1,7 +1,7 @@
-import { Component, TemplateRef, inject, input, viewChild } from '@angular/core';
+import { Component, TemplateRef, inject, input, signal, viewChild } from '@angular/core';
 import { moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, screen, waitForElementToBeRemoved, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiConfirmDialogComponent } from './tumaet-ui-confirm-dialog.component';
 import { TumAetUiConfirmationService } from './tumaet-ui-confirmation.service';
@@ -13,6 +13,7 @@ import { TumAetUiConfirmationService } from './tumaet-ui-confirmation.service';
     template: `
         <button tumAetUiButton (click)="open()">Delete tutorial group</button>
         <tumaet-ui-confirm-dialog [key]="key()" />
+        <p role="status">{{ decision() }}</p>
         <ng-template #details>
             <ul style="margin: 0; padding-inline-start: 1.25rem;">
                 <li>12 registered students</li>
@@ -26,6 +27,7 @@ class ConfirmDialogStoryComponent {
 
     readonly key = input<string>();
     readonly withDetails = input(false);
+    protected readonly decision = signal('');
 
     private readonly details = viewChild.required('details', { read: TemplateRef });
 
@@ -38,14 +40,17 @@ class ConfirmDialogStoryComponent {
             acceptLabel: 'Delete',
             rejectLabel: 'Cancel',
             acceptSeverity: 'danger',
-            accept: () => {},
+            accept: () => this.decision.set('Group deleted'),
+            reject: () => this.decision.set('Deletion cancelled'),
         });
     }
 }
 
-const meta = {
+const meta = preview.meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Overlays/Confirm Dialog',
     component: TumAetUiConfirmDialogComponent,
+    argTypes: { key: { control: 'text' } },
     decorators: [
         moduleMetadata({
             imports: [ConfirmDialogStoryComponent],
@@ -55,15 +60,49 @@ const meta = {
         props: args,
         template: '<tumaet-ui-confirm-dialog-story [key]="key" />',
     }),
-} satisfies Meta<TumAetUiConfirmDialogComponent>;
+});
 
-export default meta;
+/** Run the deletion in `accept`. Cancel, Escape and the close button all call `reject`. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component, inject, signal } from '@angular/core';
+import { TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
+import { TumAetUiConfirmationService, TumAetUiConfirmDialogComponent } from '@tumaet/ui-angular/confirm-dialog';
 
-type Story = StoryObj<TumAetUiConfirmDialogComponent>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiButtonDirective, TumAetUiConfirmDialogComponent],
+    providers: [TumAetUiConfirmationService],
+    template:
+        '<button type="button" tumAetUiButton (click)="open()">Delete tutorial group</button>' +
+        '<tumaet-ui-confirm-dialog />' +
+        '<p role="status">{{ decision() }}</p>',
+})
+export class ExampleComponent {
+    private readonly confirmations = inject(TumAetUiConfirmationService);
+    readonly decision = signal('');
 
-export const Default: Story = {};
+    open(): void {
+        this.confirmations.confirm({
+            header: 'Delete tutorial group?',
+            message: 'This action cannot be undone.',
+            acceptLabel: 'Delete',
+            rejectLabel: 'Cancel',
+            acceptSeverity: 'danger',
+            accept: () => this.decision.set('Group deleted'),
+            reject: () => this.decision.set('Deletion cancelled'),
+        });
+    }
+}`,
+            },
+        },
+    },
+});
 
-export const AcceptsDecision: Story = {
+export const AcceptsDecision = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(canvas.getByRole('button', { name: 'Delete tutorial group' }));
@@ -72,18 +111,13 @@ export const AcceptsDecision: Story = {
         const removed = waitForElementToBeRemoved(dialog);
         await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
         await removed;
+        await expect(canvas.getByRole('status')).toHaveTextContent('Group deleted');
     },
-};
+});
 
-export const WithDetails: Story = {
-    parameters: {
-        docs: {
-            description: {
-                story: 'A details template shows structured content, such as what the action affects, below the message. The message alone stays the accessible description, so keep it a complete sentence.',
-            },
-        },
-    },
-    render: () => ({ template: '<tumaet-ui-confirm-dialog-story [withDetails]="true" />' }),
+/** Use `details` to show how many students and sessions are affected. Keep the warning in `message` so screen readers announce it. */
+export const WithDetails = meta.story({
+    render: (args) => ({ props: args, template: '<tumaet-ui-confirm-dialog-story [key]="key" [withDetails]="true" />' }),
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(canvas.getByRole('button', { name: 'Delete tutorial group' }));
         const dialog = await screen.findByRole('alertdialog', { name: 'Delete tutorial group?' });
@@ -92,5 +126,6 @@ export const WithDetails: Story = {
         const removed = waitForElementToBeRemoved(dialog);
         await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
         await removed;
+        await expect(canvas.getByRole('status')).toHaveTextContent('Deletion cancelled');
     },
-};
+});

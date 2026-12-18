@@ -38,9 +38,13 @@ export interface TumAetUiAutoCompleteOptionEvent {
 let nextAutoCompleteId = 0;
 
 /**
- * Text field that offers suggestions for what the user types, as a form control for `ngModel` or a reactive form. The consumer answers
- * each `searchRequested` by setting `suggestions`, which are shown as given. Without `multiple`, the form value is the typed text until
- * the user picks a suggestion, which then becomes the value as a whole.
+ * Offer suggestions as the user types. If the user must choose one item from a fixed list, prefer a filterable
+ * `tumaet-ui-select`.
+ *
+ * Bind with `ngModel` or a reactive form. By default, the form holds the typed text until the user picks a suggestion.
+ * The whole suggestion then replaces the text as the form value. With `multiple`, the value is an array of picked suggestions.
+ *
+ * Set `suggestions` in response to each `searchRequested` event. The field displays the list as supplied.
  */
 @Component({
     selector: 'tumaet-ui-autocomplete',

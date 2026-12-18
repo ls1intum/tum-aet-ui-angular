@@ -5,13 +5,8 @@ import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { TumAetUiAccordionComponent } from './tumaet-ui-accordion.component';
 
 /**
- * One section of a {@link TumAetUiAccordionComponent}: a header button and the content it shows or hides.
- *
- * The Angular Aria accordion trigger and panel own the button semantics, `aria-expanded`, `aria-controls`, the region
- * role and its label, and they make collapsed content inert. Collapsed content stays in the document, so it keeps its
- * state and the height animates in both directions; the animation is skipped for users who prefer reduced motion.
- *
- * Give the header as text, or project markup with `tumAetUiAccordionHeader`:
+ * Put each collapsible section of a {@link TumAetUiAccordionComponent} in its own panel. Supply the header button's
+ * text through `header` or project markup with `tumAetUiAccordionHeader`.
  *
  * ```html
  * <tumaet-ui-accordion-panel [(expanded)]="open">
@@ -20,9 +15,14 @@ import { TumAetUiAccordionComponent } from './tumaet-ui-accordion.component';
  * </tumaet-ui-accordion-panel>
  * ```
  *
- * The header inherits font and text colour from the host, and the host carries the border, radius and background, so
- * an application styles those with classes on the host; `data-expanded` reflects the state. The inner spacing and
- * the chevron follow four custom properties, each with a default: `--tumaet-ui-accordion-header-padding`,
+ * Angular Aria provides the button semantics, `aria-expanded`, `aria-controls` and the labeled region. It makes
+ * collapsed content inert. The content stays in the DOM to preserve its state. Height animates in both directions
+ * unless the user prefers reduced motion.
+ *
+ * Style the border, radius and background on the host. The header inherits its font and text color from the host, and
+ * `data-expanded` reflects the panel state.
+ *
+ * Override the default spacing and chevron styles with `--tumaet-ui-accordion-header-padding`,
  * `--tumaet-ui-accordion-content-padding`, `--tumaet-ui-accordion-icon-color` and `--tumaet-ui-accordion-icon-size`.
  */
 @Component({

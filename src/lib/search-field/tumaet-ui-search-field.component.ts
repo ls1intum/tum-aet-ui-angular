@@ -6,8 +6,10 @@ import { TumAetUiInputSize } from '../input/tumaet-ui-input.variants';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 
 /**
- * Text field for filtering a view: a leading magnifier and a clear control that appears once there is a term. Bind the term with
- * `[(value)]`; the field is not a form control.
+ * Bind a search term with `[(value)]` to filter a view as the user types. For a query that belongs to a form,
+ * choose a native input with `tumAetUiInput`. Search Field does not implement a form control.
+ *
+ * A magnifier precedes the text. A clear button appears whenever the field contains a search term.
  */
 @Component({
     selector: 'tumaet-ui-search-field',

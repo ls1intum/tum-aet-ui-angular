@@ -99,11 +99,25 @@ them on the same version when upgrading. `package.json` pins both for developmen
 ### Stories
 
 Colocate each top-level consumer story with its component or directive. Document supporting pieces
-of a composite API, such as tab panels or sortable columns, as subcomponents of that story. Use the
-package's [CSF3 format](https://storybook.js.org/docs/api/csf) with `Meta`, `StoryObj`, and
-TypeScript's `satisfies` operator. Type component stories with the component or explicit story args.
-Keep configuration in `.storybook`; do not
-import an application into a story.
+of a composite API, such as tab panels or sortable columns, as subcomponents of that story. Use [CSF 4](https://storybook.js.org/docs/writing-stories/csf/upgrade)
+with the shared preview. Define the component with `preview.meta()` and export named `meta.story()` calls.
+Keep tags and play functions visible to the indexer. See [Button](src/lib/button/tumaet-ui-button.component.stories.ts)
+for projected content and [Dialog](src/lib/dialog/tumaet-ui-dialog.component.stories.ts) for controlled visibility.
+
+Give each component a standalone Angular example on its primary story. Use public package subpaths, no workspace aliases.
+Set `parameters.docs.source.code` to a literal TypeScript example and `parameters.docs.canvas.sourceState` to `hidden` so
+readers can reveal it. Use `code: ''` on the meta to suppress generated source for playground variants and test fixtures.
+The example represents the initial state. Controls change the live preview independently.
+Keep configuration in `.storybook` and application code outside stories.
+
+Start the class JSDoc with the problem the component solves. Give each visible story a short JSDoc comment explaining
+when to choose that variant or what changes when someone interacts with it. Keep test setup in the test. Write
+the public description in Markdown, using backticks for identifiers. Storybook displays inline JSDoc links as plain text.
+
+The [AutoDocs template](.storybook/component-docs.tsx) renders the primary example once, followed by its variants.
+The controls edit example arguments. The reference tables list Angular inputs and outputs for each part of the component,
+including the outputs from `model()`. Storybook 11 exposes these through its internal docgen service. When upgrading,
+check the built reference pages with `pnpm storybook:validate`. Keep published story IDs stable when moving a page.
 
 Prefer an args-driven default story and only the additional states that expose a meaningful visual
 or behavioral contract. Let Storybook render the component directly when inputs and outputs are
@@ -123,6 +137,10 @@ dismissal. Hide a tested story from the sidebar and AutoDocs only when the inter
 but its final state is not a useful reference; do not create hidden duplicates of unit tests. Query
 by accessible role and name. Do not assert CSS classes, duplicate unit-test matrices, add snapshots,
 or disable accessibility rules to make a story pass.
+
+To review a pull request, download the tested Storybook from the CI run summary. Extract the archive and run
+`python3 -m http.server 6006 --bind 127.0.0.1` next to `index.html`. Open <http://127.0.0.1:6006/>. The preview
+contains code from the proposed changes. Only run builds you trust.
 
 ## Local workflow
 
@@ -148,6 +166,7 @@ pnpm exec playwright install --with-deps --only-shell chromium
 
 Angular peer ranges start at the development versions in `package.json` that build the library. Other peer ranges must include their
 development versions; development upgrades do not require raising the consumer minimums. `pnpm test:rules` checks these constraints.
+After building Storybook, append `--storybook` to either consumer command to compile the public examples with strict Angular templates. CI and `pnpm validate` do this for both peer sets.
 The consumer tests install the tarball outside the repository with strict peer resolution, build an Angular production application,
 and exercise forms, icons, dialog focus and theme overrides in Chromium. Server-side rendering is not supported.
 

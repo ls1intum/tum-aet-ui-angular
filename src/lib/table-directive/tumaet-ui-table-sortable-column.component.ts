@@ -6,9 +6,11 @@ import { TumAetUiTableDirective } from './tumaet-ui-table.directive';
 type TumAetUiSortDirection = 'asc' | 'desc' | 'none';
 
 /**
- * Sortable header cell of a `table[tumAetUiTable]`, for example `<th tumAetUiSortableColumn="name">Name</th>`. Its content becomes a
- * button, a click anywhere in the cell asks the table to sort by the field through `sortChange`, and the cell shows the table's
- * current direction with an icon and `aria-sort`.
+ * Make a column of `table[tumAetUiTable]` sortable by naming the field on its header cell, as in
+ * `<th tumAetUiSortableColumn="name">Name</th>`.
+ *
+ * The content becomes a button. Clicking anywhere in the cell requests a sort through the table's `sortChange`.
+ * An icon and `aria-sort` reflect the current direction.
  */
 @Component({
     selector: 'th[tumAetUiSortableColumn]',

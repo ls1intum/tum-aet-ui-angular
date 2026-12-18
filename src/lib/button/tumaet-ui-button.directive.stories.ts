@@ -1,11 +1,12 @@
 import { expect } from 'storybook/test';
-import { tumAetUiButtonClasses } from './tumaet-ui-button.variants';
 import { argsToTemplate } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 
+import preview from '../../../.storybook/preview';
+import { tumAetUiButtonClasses } from './tumaet-ui-button.variants';
 import { TumAetUiButtonDirective } from './tumaet-ui-button.directive';
 
-const meta = {
+const meta = preview.meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Actions/Button Directive',
     component: TumAetUiButtonDirective,
     args: {
@@ -33,17 +34,32 @@ const meta = {
     },
     render: (args) => ({
         props: args,
-        template: `<button tumAetUiButton ${argsToTemplate(args)}>Native button</button>`,
+        template: `<button type="button" tumAetUiButton ${argsToTemplate(args)}>Native button</button>`,
     }),
-} satisfies Meta<TumAetUiButtonDirective>;
+});
 
-export default meta;
+/** Set `type="button"` on a native button to keep a local action from submitting the surrounding form. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component } from '@angular/core';
+import { TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
 
-type Story = StoryObj<TumAetUiButtonDirective>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiButtonDirective],
+    template: '<button type="button" tumAetUiButton>Native button</button>',
+})
+export class ExampleComponent {}`,
+            },
+        },
+    },
+});
 
-export const Default: Story = {};
-
-export const Link: Story = {
+/** Use an anchor with `href` for navigation so users can open Course details in a new tab. */
+export const Link = meta.story({
     args: {
         variant: 'text',
     },
@@ -51,13 +67,14 @@ export const Link: Story = {
         props: args,
         template: `<a href="#button-directive" tumAetUiButton ${argsToTemplate(args)}>Course details</a>`,
     }),
-};
+});
 
-/** Native hosts using the public variant helper retain the same keyboard focus treatment. */
-export const NativeVariantHelper: Story = {
+/** When an element cannot use the directive, bind the result of `tumAetUiButtonClasses()` to `[class]` to include the button styles and focus outline. */
+export const NativeVariantHelper = meta.story({
+    parameters: { controls: { disable: true } },
     render: () => ({
         props: { classes: tumAetUiButtonClasses({ severity: 'danger', size: 'small', variant: 'solid' }) },
-        template: `<button [class]="classes">Delete selection</button>`,
+        template: `<button type="button" [class]="classes">Delete selection</button>`,
     }),
     play: async ({ canvas, userEvent }) => {
         const button = canvas.getByRole('button', { name: 'Delete selection' });
@@ -67,10 +84,10 @@ export const NativeVariantHelper: Story = {
         await expect(style.outlineStyle).not.toBe('none');
         await expect(parseFloat(style.outlineWidth)).toBeGreaterThanOrEqual(2);
     },
-};
+});
 
-/** Icon-only native buttons and links can use the same fully rounded presentation as `tumaet-ui-button [rounded]`. */
-export const RoundedIconOnly: Story = {
+/** Use `rounded` for icon-only buttons and links. Give each symbol an `aria-label` that describes its action or destination. */
+export const RoundedIconOnly = meta.story({
     args: {
         severity: 'secondary',
         size: 'small',
@@ -95,4 +112,4 @@ export const RoundedIconOnly: Story = {
         await userEvent.tab();
         await expect(link).toHaveFocus();
     },
-};
+});

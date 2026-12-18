@@ -18,10 +18,12 @@ import {
 import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
 
 /**
- * Two panels separated by a separator that the pointer and the keyboard resize. Provide the panels as two
- * `<ng-template #panel>` children, in order; content outside them is not rendered.
- * Sizes and minimums are percentages of the available space excluding the gutter.
- * Arrow keys adjust by two percentage points (ten with Shift); Home/End reach the limits.
+ * Let users resize two panels side by side or one above the other. Supply two `<ng-template #panel>` children in
+ * display order. Content outside those templates does not render.
+ *
+ * Panel sizes and minimums are percentages of the space left after subtracting the gutter. Drag the separator to resize
+ * the panels. With the separator focused, arrow keys adjust the split by two percentage points, or ten with Shift.
+ * Home and End move to the minimum and maximum.
  */
 @Component({
     selector: 'tumaet-ui-splitter',

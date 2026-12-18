@@ -1,9 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
-import { moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, fireEvent, fn, screen, waitFor, waitForElementToBeRemoved, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 import { formStoryDecorator } from '../../../.storybook/story-decorators';
 import { TumAetUiSelectComponent } from './tumaet-ui-select.component';
 
@@ -24,9 +24,9 @@ const courses = [
 
 const firstCourses = courses.slice(0, 3);
 
-/** Answers each search the way a server would: with the matching courses only, and the first page when the search ends. */
 @Component({
     selector: 'tumaet-ui-select-server-search-story',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [FormsModule, TumAetUiSelectComponent],
     template: `
         <tumaet-ui-select
@@ -43,18 +43,19 @@ const firstCourses = courses.slice(0, 3);
 })
 class SelectServerSearchStoryComponent {
     protected readonly options = signal(firstCourses);
-    protected courseId?: number;
+    protected readonly courseId = signal<number | undefined>(undefined);
 
     protected search(query: string): void {
         const lowerCaseQuery = query.toLowerCase();
         const matches = query ? courses.filter((course) => course.title.toLowerCase().includes(lowerCaseQuery)) : firstCourses;
         // The trigger shows the label of the selected option, so the selected course stays among the options.
-        const selected = courses.find((course) => course.id === this.courseId);
+        const selected = courses.find((course) => course.id === this.courseId());
         this.options.set(selected && !matches.includes(selected) ? [selected, ...matches] : matches);
     }
 }
 
-const meta = {
+const meta = preview.meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Forms/Select',
     component: TumAetUiSelectComponent,
     args: {
@@ -68,7 +69,7 @@ const meta = {
     },
     argTypes: {
         size: {
-            control: 'inline-radio',
+            control: { type: 'inline-radio', labels: { undefined: 'Default' } },
             options: [undefined, 'small', 'large'],
         },
         selectionChange: { control: false },
@@ -80,29 +81,63 @@ const meta = {
             imports: [FormsModule],
         }),
     ],
-} satisfies Meta<TumAetUiSelectComponent>;
+});
 
-export default meta;
-
-type Story = StoryObj<TumAetUiSelectComponent>;
-
-export const Default: Story = {};
-
-export const Selected: Story = {
+/** Set `optionLabel="label"` to display language names and `optionValue="code"` to store codes. With `showClear`, clearing the selection writes `undefined`. */
+export const Default = meta.story({
     parameters: {
         docs: {
-            story: { autoplay: true },
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TumAetUiSelectComponent } from '@tumaet/ui-angular/select';
+
+@Component({
+    selector: 'app-example',
+    standalone: true,
+    imports: [FormsModule, TumAetUiSelectComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template:
+        '<tumaet-ui-select ariaLabel="Course language" placeholder="Choose a language" optionLabel="label" ' +
+        'optionValue="code" [options]="languages" [showClear]="true" [(ngModel)]="language" />',
+})
+export class ExampleComponent {
+    readonly languages = [
+        { code: 'en', label: 'English' },
+        { code: 'de', label: 'German' },
+        { code: 'es', label: 'Spanish' },
+    ];
+    language?: string;
+}`,
+            },
         },
     },
+});
+
+/** Bind a saved code such as `de` to `ngModel` to display German when the form opens. */
+export const Selected = meta.story({
+    render: (args) => ({
+        props: { ...args, language: 'de' },
+        template: `<tumaet-ui-select ${argsToTemplate(args)} [(ngModel)]="language" />`,
+    }),
     play: async ({ canvas, userEvent }) => {
         const trigger = canvas.getByRole('combobox', { name: 'Course language' });
+        await userEvent.click(trigger);
+        await userEvent.click(await screen.findByRole('option', { name: 'English' }));
+        await expect(trigger).toHaveTextContent('English');
         await userEvent.click(trigger);
         await userEvent.click(await screen.findByRole('option', { name: 'German' }));
         await expect(trigger).toHaveTextContent('German');
     },
-};
+});
 
-export const WithOptionIcons: Story = {
+/** Set `optionIcon` to the property holding each icon. Keep the text label beside it in both the list and the selected value. */
+export const WithOptionIcons = meta.story({
+    render: (args) => ({
+        props: { ...args, visibility: 'hidden' },
+        template: `<tumaet-ui-select ${argsToTemplate(args)} [(ngModel)]="visibility" />`,
+    }),
     args: {
         ariaLabel: 'Visibility',
         optionIcon: 'icon',
@@ -112,16 +147,15 @@ export const WithOptionIcons: Story = {
         ],
         placeholder: 'Choose visibility',
     },
-    parameters: { docs: { story: { autoplay: true } } },
     play: async ({ canvas, userEvent }) => {
         const trigger = canvas.getByRole('combobox', { name: 'Visibility' });
         await userEvent.click(trigger);
         await userEvent.click(await screen.findByRole('option', { name: 'Visible' }));
         await expect(trigger).toHaveTextContent('Visible');
     },
-};
+});
 
-export const SelectsOption: Story = {
+export const SelectsOption = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ args, canvas, userEvent }) => {
         const trigger = canvas.getByRole('combobox', { name: 'Course language' });
@@ -144,10 +178,13 @@ export const SelectsOption: Story = {
         await userEvent.keyboard('{Enter}');
         await expect(trigger).toHaveFocus();
         await expect(trigger).toHaveTextContent('Choose a language');
+        await expect(args.selectionChange).toHaveBeenLastCalledWith(undefined);
+        await expect(args.selectionChange).toHaveBeenCalledTimes(2);
     },
-};
+});
 
-export const Empty: Story = {
+/** Set `emptyMessage` to describe an empty list. A search with no matches has its own message. */
+export const Empty = meta.story({
     args: {
         emptyMessage: 'No languages available',
         options: [],
@@ -159,9 +196,10 @@ export const Empty: Story = {
             await expect(await screen.findByText('No languages available')).toBeVisible();
         });
     },
-};
+});
 
-export const Filterable: Story = {
+/** Enable `filter` to focus a search field when the list opens. It matches any part of a label, so “ish” finds English and Spanish. */
+export const Filterable = meta.story({
     args: {
         filter: true,
         options: [
@@ -190,9 +228,10 @@ export const Filterable: Story = {
         await expect(trigger).toHaveTextContent('Spanish');
         await expect(args.selectionChange).toHaveBeenCalledWith('es');
     },
-};
+});
 
-export const FilterWithoutMatches: Story = {
+/** A search with no matches shows “No matching options”. Clearing the search restores the full list. */
+export const FilterWithoutMatches = meta.story({
     args: {
         filter: true,
     },
@@ -205,15 +244,17 @@ export const FilterWithoutMatches: Story = {
             await expect(await screen.findByText('No matching options')).toBeVisible();
         });
     },
-};
+});
 
-export const Disabled: Story = {
+/** Set `disabled` while language options are loading to prevent users from opening an empty list. */
+export const Disabled = meta.story({
     args: {
         disabled: true,
     },
-};
+});
 
-export const WithDisabledOptions: Story = {
+/** Set `optionDisabled="unavailable"` to keep unavailable versions visible. Arrow keys and typeahead skip them, and clicking one leaves the selection unchanged. */
+export const WithDisabledOptions = meta.story({
     args: {
         ariaLabel: 'Framework version',
         optionValue: 'version',
@@ -225,13 +266,6 @@ export const WithDisabledOptions: Story = {
         ],
         placeholder: 'Choose a version',
         showClear: false,
-    },
-    parameters: {
-        docs: {
-            description: {
-                story: 'optionDisabled names the option property that marks an option as unavailable. The option stays visible, so the user sees that it exists, but the keyboard, the typeahead and clicks skip it.',
-            },
-        },
     },
     play: async ({ args, canvas, userEvent }) => {
         const trigger = canvas.getByRole('combobox', { name: 'Framework version' });
@@ -247,15 +281,15 @@ export const WithDisabledOptions: Story = {
             await expect(trigger).toHaveTextContent('3.2');
         });
     },
-};
+});
 
-export const ServerSearch: Story = {
+/**
+ * This example simulates a course search. Debounce requests from `filterTextChange`. Closing the list after a search emits an empty query.
+ * Restore the first page and keep the selected course in `options` so its label stays visible.
+ */
+export const ServerSearch = meta.story({
     parameters: {
-        docs: {
-            description: {
-                story: 'For option sets too long to load at once, filterTextChange reports the trimmed search text, and an empty string when the panel closes after a search. The consumer searches on its server and replaces the options, keeping the selected option among them so the trigger can show its label. Every keystroke emits, so debounce the request.',
-            },
-        },
+        controls: { disable: true },
     },
     decorators: [moduleMetadata({ imports: [SelectServerSearchStoryComponent] })],
     render: () => ({ template: '<tumaet-ui-select-server-search-story />' }),
@@ -283,4 +317,4 @@ export const ServerSearch: Story = {
             await expect(within(await screen.findByRole('listbox', { name: 'Course' })).getAllByRole('option')).toHaveLength(4);
         });
     },
-};
+});

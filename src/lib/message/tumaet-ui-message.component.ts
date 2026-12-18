@@ -18,8 +18,10 @@ const MESSAGE_SEVERITY: Record<TumAetUiMessageSeverity, string> = {
 };
 
 /**
- * Inline message about the state of a page or a form, such as a saved change or a failed upload. Give the text as `text`, or project
- * content when it needs markup, such as a link.
+ * Report a page or form update inline, such as a saved change or a failed upload. Errors use the `alert` role.
+ * Other messages use `status`.
+ *
+ * Pass plain text through `text` or project content when the message needs markup such as a link.
  */
 @Component({
     selector: 'tumaet-ui-message',
@@ -43,7 +45,7 @@ export class TumAetUiMessageComponent {
     /** Font Awesome icon before the text. No severity brings an icon of its own. */
     readonly icon = input<IconProp>();
 
-    /** Shows a dismiss button at the end of the message. The message does not hide itself: the host removes it on {@link dismissed}. */
+    /** Show a dismiss button. Remove the message when it emits `dismissed`. */
     readonly dismissible = input(false, { transform: booleanAttribute });
 
     /** Accessible name of the dismiss button; defaults to the translated "Dismiss". */

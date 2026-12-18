@@ -8,26 +8,22 @@ let nextFormFieldId = 0;
 const LABELABLE_ELEMENTS = 'button, input, meter, output, progress, select, textarea';
 
 /**
- * Labelled wrapper around a single form control: it owns the label, the required marker, and the hint and
- * error text, and wires `for`, `aria-describedby`, and the invalid state to the control it wraps.
+ * Wrap one control to give it a label, a required marker, a hint and an error message. A `tumaet-ui-date-picker`
+ * already renders its own label and validation message, so it needs no wrapper.
  *
- * The control adopts the field's generated id, so a minimal field needs no ids at all:
+ * The control adopts the field's generated id by default. The field connects the label with `for` and supplies
+ * `aria-describedby` and the invalid state. The required marker is decorative, so set `required` on the control too.
  *
  * ```html
  * <tumaet-ui-form-field label="Login" required [invalid]="control.dirty && control.invalid">
- *     <input tumAetUiInput formControlName="login" />
- *     <ng-container tumAetUiFormFieldError>
- *         @if (control.errors?.required) { <span>Login is required</span> }
- *     </ng-container>
+ *     <input tumAetUiInput formControlName="login" required />
+ *     <ng-container tumAetUiFormFieldError>@if (control.errors?.required) { <span>Login is required</span> }</ng-container>
  * </tumaet-ui-form-field>
  * ```
  *
- * The error region is always rendered so its `role="alert"` announces when it appears; it stays hidden, and
- * out of the control's description, while `invalid` is false. An error replaces the hint as the description,
- * matching how a screen reader should report a field that has just failed validation.
- *
- * `tumaet-ui-date-picker` renders its own label and validation message, so it is already a complete field and
- * does not need this wrapper.
+ * The error region stays in the DOM with `role="alert"`. While `invalid` is false, it stays hidden and outside
+ * the control's description. When `invalid` becomes true, the error replaces the hint in the description
+ * and screen readers announce the alert.
  */
 @Component({
     selector: 'tumaet-ui-form-field',

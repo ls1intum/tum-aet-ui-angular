@@ -5,14 +5,17 @@ import { TumAetUiPopoverComponent } from './tumaet-ui-popover.component';
 const TAP_CLICK_WINDOW_MS = 1000;
 
 /**
- * Wires a trigger element to a {@link TumAetUiPopoverComponent}, anchors the popover to the trigger, and reflects
- * `aria-haspopup`/`aria-expanded` on it for accessibility.
+ * Anchor a {@link TumAetUiPopoverComponent} to a focusable element. The directive sets `aria-haspopup` and
+ * `aria-expanded` on the trigger.
  *
- * What opens the popover follows its `openOn` input. By default a click toggles it. With `openOn="hover"` it opens
- * while the pointer or the keyboard focus is on the trigger, a click is left to the trigger's own handler, and Tab
- * moves from the trigger into the open panel. Opened by a tap, it stays until it is dismissed.
+ * ```html
+ * <button [tumAetUiPopoverTrigger]="pop">Details</button>
+ * <tumaet-ui-popover #pop ariaLabel="Details">...</tumaet-ui-popover>
+ * ```
  *
- * Usage: `<button [tumAetUiPopoverTrigger]="pop">Details</button> <tumaet-ui-popover #pop>...</tumaet-ui-popover>`
+ * The popover's `openOn` setting determines how it opens. A click toggles it by default. With `openOn="hover"`,
+ * pointer entry or keyboard focus opens it, the trigger keeps its click action and Tab moves into the open panel.
+ * A tap keeps the panel open until dismissed.
  */
 @Directive({
     selector: '[tumAetUiPopoverTrigger]',

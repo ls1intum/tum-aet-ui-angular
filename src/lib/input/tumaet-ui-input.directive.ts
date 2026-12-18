@@ -5,9 +5,11 @@ import { TUM_AET_UI_FORM_FIELD } from '../form-field/tumaet-ui-form-field.token'
 let nextInputId = 0;
 
 /**
- * Applies the kit's text field styles to a native `<input>` or `<textarea>`; `tumAetUiTextarea` is an alias for a textarea. It manages
- * the element's `id`, `aria-describedby` and `aria-invalid`, so set those through its inputs rather than by binding the attributes. Inside
- * a `tumaet-ui-form-field` it takes the field's label target, description and error state without further wiring.
+ * Style a native `<input>` or `<textarea>` with `tumAetUiInput`. A textarea also accepts the alias `tumAetUiTextarea`.
+ * Wrap the element in `tumaet-ui-form-field` to connect its label, description and error state automatically.
+ *
+ * The directive manages `id`, `aria-describedby` and `aria-invalid`. For dynamic values, bind `tumAetUiInputId`,
+ * `tumAetUiInputDescribedBy` and `tumAetUiInputInvalid` respectively. Direct attribute bindings can be overwritten.
  */
 @Directive({
     selector: 'input[tumAetUiInput], textarea[tumAetUiInput], textarea[tumAetUiTextarea]',

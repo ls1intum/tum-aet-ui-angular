@@ -1,9 +1,9 @@
 import { FormsModule } from '@angular/forms';
 import { moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fn, waitFor } from 'storybook/test';
 
-import { formStoryDecorator } from '../../../.storybook/story-decorators';
+import preview from '../../../.storybook/preview';
+import { formStoryDecorator, storyId } from '../../../.storybook/story-decorators';
 import { TumAetUiRadioButtonComponent, TumAetUiRadioButtonSelectEvent } from './tumaet-ui-radio-button.component';
 
 interface RadioOption {
@@ -12,7 +12,6 @@ interface RadioOption {
 }
 
 interface RadioButtonStoryArgs {
-    groupId: string;
     legend: string;
     options: readonly RadioOption[];
     selectedValue: string | undefined;
@@ -26,7 +25,8 @@ const OPTIONS: readonly RadioOption[] = [
     { label: 'Never', value: 'never' },
 ];
 
-const meta = {
+const meta = preview.meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Forms/Radio Button',
     component: TumAetUiRadioButtonComponent,
     decorators: [
@@ -36,7 +36,6 @@ const meta = {
         }),
     ],
     args: {
-        groupId: 'email-summary-default',
         legend: 'Email summary',
         options: OPTIONS,
         selectedValue: 'weekly',
@@ -44,9 +43,11 @@ const meta = {
         selected: fn(),
     },
     argTypes: {
-        groupId: {
-            table: { disable: true },
-        },
+        name: { control: false },
+        inputId: { control: false },
+        ariaLabel: { control: false },
+        value: { control: false },
+        checked: { control: false },
         options: {
             control: false,
         },
@@ -58,17 +59,16 @@ const meta = {
             control: false,
         },
     },
-    render: (args) => {
+    render: (args: RadioButtonStoryArgs) => {
         return {
-            props: { ...args },
+            props: { ...args, groupId: storyId('email-summary') },
             template: `
                 <form>
                     <fieldset>
                         <legend>{{ legend }}</legend>
                         @for (option of options; track option.value) {
-                            <label [for]="groupId + '-' + option.value">
+                            <label>
                                 <tumaet-ui-radio-button
-                                    [inputId]="groupId + '-' + option.value"
                                     [name]="groupId"
                                     [value]="option.value"
                                     [ngModel]="selectedValue"
@@ -85,21 +85,57 @@ const meta = {
             `,
         };
     },
-} satisfies Meta<RadioButtonStoryArgs>;
+});
 
-export default meta;
+/** Give the options a shared `name` and bind them to the same `ngModel` property. The option whose `value` matches that property is selected. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TumAetUiRadioButtonComponent } from '@tumaet/ui-angular/radio-button';
 
-type Story = StoryObj<RadioButtonStoryArgs>;
-
-export const Default: Story = {};
-
-export const Selection: Story = {
-    args: {
-        groupId: 'email-summary-selection',
+@Component({
+    selector: 'app-example',
+    standalone: true,
+    imports: [FormsModule, TumAetUiRadioButtonComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template:
+        '<form>' +
+        '<fieldset>' +
+        '<legend>Email summary</legend>' +
+        '@for (option of options; track option.value) {' +
+        '<label>' +
+        '<tumaet-ui-radio-button name="summary" [value]="option.value" ' +
+        '[(ngModel)]="frequency" /> {{ option.label }}' +
+        '</label>' +
+        '}' +
+        '</fieldset>' +
+        '</form>',
+})
+export class ExampleComponent {
+    readonly options = [
+        { value: 'daily', label: 'Daily' },
+        { value: 'weekly', label: 'Weekly' },
+        { value: 'never', label: 'Never' },
+    ];
+    frequency = 'weekly';
+}`,
+            },
+        },
     },
+});
+
+export const Selection = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ args, canvas, userEvent }) => {
-        await expect(canvas.getByRole('radio', { name: 'Weekly' })).toBeChecked();
+        await expect(canvas.getByRole('group', { name: 'Email summary' })).toBeVisible();
+        const weekly = canvas.getByRole('radio', { name: 'Weekly' });
+        await expect(weekly).toBeChecked();
+        await userEvent.tab();
+        await expect(weekly).toHaveFocus();
         await userEvent.click(canvas.getByRole('radio', { name: 'Daily' }));
         await waitFor(() => expect(canvas.getByRole('radio', { name: 'Daily' })).toBeChecked());
         await waitFor(() => expect(canvas.getByRole('radio', { name: 'Weekly' })).not.toBeChecked());
@@ -115,14 +151,19 @@ export const Selection: Story = {
         });
         await expect(args.selected).toHaveBeenCalledWith(expect.objectContaining({ value: 'daily' }));
     },
-};
+});
 
-export const Disabled: Story = {
+/** Disable every option to keep the current frequency visible while preventing changes. */
+export const Disabled = meta.story({
     args: {
-        groupId: 'email-summary-disabled',
         disabled: true,
     },
-};
+    play: async ({ canvas }) => {
+        for (const name of ['Daily', 'Weekly', 'Never']) {
+            await expect(canvas.getByRole('radio', { name })).toBeDisabled();
+        }
+    },
+});
 
 /**
  * A radio button keeps its round shape when the row around it runs out of room.
@@ -131,14 +172,14 @@ export const Disabled: Story = {
  * used to squeeze it into an oval. Zooming the page reproduces it the same way, because that is what shrinks the space
  * the label has to fit in. The row below is deliberately too narrow for its label.
  */
-export const StaysRoundInATightRow: Story = {
+export const StaysRoundInATightRow = meta.story({
     tags: ['!dev', '!autodocs'],
     render: (args) => ({
-        props: { ...args },
+        props: { ...args, fixtureId: storyId('radio') },
         template: `
             <div style="display: flex; align-items: center; gap: 8px; width: 120px;">
-                <tumaet-ui-radio-button inputId="tight" name="tight" value="tight" data-testid="tight-radio-button" />
-                <label for="tight">A label far too long to fit beside the control in this row</label>
+                <tumaet-ui-radio-button [inputId]="fixtureId + '-tight'" [name]="fixtureId + '-tight'" value="tight" data-testid="tight-radio-button" />
+                <label [for]="fixtureId + '-tight'">A label far too long to fit beside the control in this row</label>
             </div>
         `,
     }),
@@ -149,7 +190,7 @@ export const StaysRoundInATightRow: Story = {
         await expect(width).toBeGreaterThan(0);
         await expect(width).toBeCloseTo(height, 1);
     },
-};
+});
 
 /**
  * A selected radio button still shows its dot where the spacing token does not reach.
@@ -158,21 +199,21 @@ export const StaysRoundInATightRow: Story = {
  * ring would still render and the control would look unselected while being selected, which is worse than a wrong size:
  * the state the user is looking at would be wrong.
  */
-export const ShowsTheSelectedDotWithoutTheSpacingToken: Story = {
+export const ShowsTheSelectedDotWithoutTheSpacingToken = meta.story({
     tags: ['!dev', '!autodocs'],
     render: (args) => ({
-        props: { ...args },
+        props: { ...args, fixtureId: storyId('radio') },
         template: `
             <div style="--tumaet-ui-spacing: initial; display: flex; align-items: center; gap: 8px;">
                 <tumaet-ui-radio-button
-                    inputId="untokened"
-                    name="untokened"
+                    [inputId]="fixtureId + '-untokened'"
+                    [name]="fixtureId + '-untokened'"
                     value="picked"
                     ngModel="picked"
                     [ngModelOptions]="{ standalone: true }"
                     data-testid="untokened-radio-button"
                 />
-                <label for="untokened">Selected in a context that carries no spacing token</label>
+                <label [for]="fixtureId + '-untokened'">Selected in a context that carries no spacing token</label>
             </div>
         `,
     }),
@@ -186,4 +227,4 @@ export const ShowsTheSelectedDotWithoutTheSpacingToken: Story = {
         await expect(indicator.width, 'the dot is round').toBeCloseTo(indicator.height, 1);
         await expect(indicator.width, 'the dot fits inside the ring').toBeLessThan(host.width);
     },
-};
+});

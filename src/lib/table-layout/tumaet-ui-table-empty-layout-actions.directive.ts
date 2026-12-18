@@ -1,8 +1,8 @@
 import { Directive } from '@angular/core';
 
 /**
- * Marks an element projected into `tumaet-ui-table-layout` as an action of its empty state, such as a button that creates the first
- * entry. Put it on a direct child of the layout; the element is shown only while `empty` is set.
+ * Offer an action such as creating the first entry when a table is empty. Mark a direct child of `tumaet-ui-table-layout`
+ * with `tumAetUiTableEmptyLayoutActions`. It appears only while `empty` is true.
  */
 @Directive({ selector: '[tumAetUiTableEmptyLayoutActions]' })
 export class TumAetUiTableEmptyLayoutActionsDirective {}

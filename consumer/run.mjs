@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import semver from 'semver';
+import { checkExamples } from './storybook.mjs';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const root = resolve(directory, '..');
@@ -27,6 +28,8 @@ const dependencies = Object.fromEntries(Object.entries(manifest.peerDependencies
 for (const name of ['@angular/compiler', '@angular/platform-browser']) {
     dependencies[name] = dependencies['@angular/core'];
 }
+const withExamples = process.argv.includes('--storybook');
+if (withExamples) dependencies['@fortawesome/free-solid-svg-icons'] = manifest.dependencies['@fortawesome/free-solid-svg-icons'];
 dependencies[manifest.name] = `file:${tarball}`;
 const devDependencies = {
     '@angular/build': mode === 'minimum' ? catalog['@angular/build'] : `^${catalog['@angular/build']}`,
@@ -53,6 +56,7 @@ try {
     execFileSync('npm', ['install', '--ignore-scripts', '--strict-peer-deps', '--no-audit', '--no-fund'], options);
     execFileSync('npm', ['ls', '--depth=0'], options);
     execFileSync('npm', ['audit', '--omit=dev', '--audit-level=high'], options);
+    if (withExamples) await checkExamples(resolve(root, 'build/storybook'), consumer);
     execFileSync('node', ['node_modules/@angular/cli/bin/ng.js', 'build'], options);
     execFileSync('pnpm', ['exec', 'playwright', 'test', '--config', 'consumer/playwright.config.ts'], {
         cwd: resolve(directory, '..'),

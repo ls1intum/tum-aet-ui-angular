@@ -1,14 +1,70 @@
-import { Meta, Subtitle, Title } from '@storybook/addon-docs/blocks';
+import { Meta, Story, Subtitle } from '@storybook/addon-docs/blocks';
 import { tumAetUiGuideUrl } from '../.storybook/preview-guide-url';
-import * as IntroductionStories from './introduction.stories';
+import * as Introduction from './introduction.stories';
+import * as Intervals from './lib/select-button/tumaet-ui-select-button.component.stories';
+import * as Notifications from './lib/toggle-switch/tumaet-ui-toggle-switch.component.stories';
+import * as Dialog from './lib/dialog/tumaet-ui-dialog.component.stories';
+import * as Foundations from './guides/foundations.stories';
 
-<Meta of={IntroductionStories} />
+<Meta of={Introduction} name="Docs" />
 
-<Title />
+# TUM AET UI
 
-<Subtitle>Angular components from the Applied Education Technologies research group at TUM.</Subtitle>
+<Subtitle>Angular components for Artemis and other learning tools at the Technical University of Munich.</Subtitle>
 
-TUM AET UI is used by Artemis. Use the sidebar to inspect supported states, controls,
-accessibility results, and generated API documentation. The <a href={tumAetUiGuideUrl} target="_top">README</a> covers
-installation, theming and translations, and <a href="https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CONTRIBUTING.md" target="_top">CONTRIBUTING.md</a>
-the contribution rules and local commands.
+[Install for Angular](./?path=/docs/introduction--install) · [Choose a control](./?path=/docs/foundations--choosing-controls) · [Contribute](https://github.com/ls1intum/tum-aet-ui-angular/blob/main/CONTRIBUTING.md)
+
+## Explore the components
+
+Open a component to try its variants, check its inputs and outputs, and copy a standalone Angular example.
+
+<div className="tumaet-ui-story-samples">
+    <div>
+
+[Select Button](./?path=/docs/forms-select-button--docs)
+
+Switch between related views.
+
+<Story of={Intervals.Default} meta={Intervals} />
+
+    </div>
+    <div>
+
+[Toggle Switch](./?path=/docs/forms-toggle-switch--docs)
+
+Turn a setting on or off immediately.
+
+<Story of={Notifications.Default} meta={Notifications} />
+
+    </div>
+    <div>
+
+[Tag](./?path=/docs/data-display-tag--docs)
+
+Label a status with text and color.
+
+<Story of={Foundations.StatusLabels} meta={Foundations} />
+
+    </div>
+    <div>
+
+[Dialog](./?path=/docs/overlays-dialog--docs)
+
+Ask for confirmation before enrolling.
+
+<Story of={Dialog.Default} meta={Dialog} />
+
+    </div>
+
+</div>
+
+## Design guides
+
+- [Find an exercise](./?path=/docs/patterns-find-an-exercise--docs) shows how a search field, status tags and an empty state work together.
+- Compare [buttons and links](./?path=/docs/actions-button--usage), then [check the keyboard interaction](./?path=/docs/foundations--accessible-interaction).
+- Explore [color and type](./?path=/docs/foundations--color-and-type) in both themes and [translate labels and messages](./?path=/docs/foundations--words-and-translation).
+
+## Using the package
+
+The Applied Education Technologies group at TUM publishes <a href={tumAetUiGuideUrl} target="_top">`@tumaet/ui-angular`</a>.
+This Storybook follows development. Check the [release notes](https://github.com/ls1intum/tum-aet-ui-angular/releases) for the version in your app.

@@ -10,9 +10,13 @@ const NAV_BUTTON_CLASSES =
     'tumaet:inline-flex tumaet:h-7 tumaet:min-w-7 tumaet:shrink-0 tumaet:cursor-pointer tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:rounded-md tumaet:border-0 tumaet:bg-transparent tumaet:px-1.5 tumaet:text-xs tumaet:tabular-nums tumaet:text-text tumaet:transition-colors tumaet:hover:bg-hover-background tumaet:disabled:pointer-events-none tumaet:disabled:opacity-40';
 
 /**
- * Controlled, single-line paginator (at most 40px high) with zero-based page indexes. It never changes `page` or `pageSize` itself:
- * handle `pageChange` and `pageSizeChange` and bind the new values back. It adapts to its own width rather than the viewport, and is
- * meant for the footer of `tumaet-ui-table-layout`, marked with `tumAetUiTableFooter`.
+ * Page through records when your application controls the current page and page size. Page indexes start at zero.
+ *
+ * Handle `pageChange` and `pageSizeChange` and bind the new values back to `page` and `pageSize`. The paginator never
+ * updates either input itself.
+ *
+ * In a `tumaet-ui-table-layout`, mark the paginator with `tumAetUiTableFooter`. It adapts to its own width, stays on
+ * one line and is at most 40px high.
  */
 @Component({
     selector: 'tumaet-ui-paginator',

@@ -1,0 +1,42 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as Exercises from './find-an-exercise.stories';
+
+<Meta of={Exercises} name="Docs" />
+
+# Find an exercise
+
+A student who remembers “graph” can find **Graph traversal** and see that it’s a programming exercise due soon.
+Show the format and a [status tag](./?path=/docs/data-display-tag--docs) beside each title so students can recognize a match without opening it.
+
+<Canvas of={Exercises.Search} sourceState="none" story={{ autoplay: false }} />
+
+## Make the search scope clear
+
+This example searches titles. The query `graph` finds one of three exercises. The query `quiz` finds none because **Quiz** is the format of **Sorting algorithms**.
+If students also search by format, include it in the filter and label the field **Search by title or format**.
+
+Bind [Search Field](./?path=/docs/forms-search-field--docs) to a string signal with `[(value)]="term"`.
+The field reports each edit. In the page component, use `computed` and `signal` from `@angular/core` to filter the local `exercises` array.
+
+```ts
+readonly term = signal('');
+readonly matches = computed(() => {
+    const query = this.term().trim().toLowerCase();
+    return exercises.filter(({ title }) => title.toLowerCase().includes(query));
+});
+```
+
+## Announce the count without moving focus
+
+Keep one `role="status"` element beside the heading, outside the list. Update its text as the results change.
+With `aria-atomic="true"`, a screen reader can announce **1 of 3 exercises** as a whole while the student keeps typing.
+
+Keep the query visible even when the last match disappears. **Clear search** restores all three exercises and returns focus to the input.
+
+## Distinguish an empty list from a failed search
+
+- **No matches.** Keep the field and show an [Empty State](./?path=/docs/data-display-empty-state--docs) with **Try a shorter title or clear the search.**
+- **No exercises yet.** Explain when exercises will appear. A shorter query won’t help.
+- **Search failed.** Keep the query and offer **Try again**.
+
+For server searches, debounce requests and ignore responses for older queries. A slow response for `graph` should never replace the results for `graphs`.

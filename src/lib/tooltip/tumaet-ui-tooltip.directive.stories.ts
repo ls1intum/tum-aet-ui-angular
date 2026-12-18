@@ -1,17 +1,11 @@
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, screen, waitForElementToBeRemoved } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiTooltipDirective } from './tumaet-ui-tooltip.directive';
 
-interface TooltipStoryArgs {
-    tumAetUiTooltip: string;
-    tumAetUiTooltipPlacement: 'top' | 'right' | 'bottom' | 'left';
-    showDelayMs: number;
-    hideDelayMs: number;
-}
-
-const meta = {
+const meta = preview.type<{ args: { tumAetUiTooltip: string; tumAetUiTooltipPlacement: 'top' | 'right' | 'bottom' | 'left' } }>().meta({
+    parameters: { docs: { source: { code: '' } } },
     title: 'Overlays/Tooltip',
     component: TumAetUiTooltipDirective,
     args: {
@@ -21,6 +15,9 @@ const meta = {
         hideDelayMs: 100,
     },
     argTypes: {
+        tumAetUiTooltip: { control: 'text' },
+        showDelayMs: { control: { type: 'number', min: 0, step: 50 } },
+        hideDelayMs: { control: { type: 'number', min: 0, step: 50 } },
         tumAetUiTooltipPlacement: {
             control: 'inline-radio',
             options: ['top', 'right', 'bottom', 'left'],
@@ -33,17 +30,33 @@ const meta = {
     ],
     render: (args) => ({
         props: args,
-        template: `<button tumAetUiButton ${argsToTemplate(args)}>Export</button>`,
+        template: `<button type="button" tumAetUiButton ${argsToTemplate(args)}>Export</button>`,
     }),
-} satisfies Meta<TooltipStoryArgs>;
+});
 
-export default meta;
+/** Hover over Export or focus it with the keyboard to learn the file format. Escape dismisses the hint without moving focus. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component } from '@angular/core';
+import { TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
+import { TumAetUiTooltipDirective } from '@tumaet/ui-angular/tooltip';
 
-type Story = StoryObj<TooltipStoryArgs>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiButtonDirective, TumAetUiTooltipDirective],
+    template: '<button type="button" tumAetUiButton tumAetUiTooltip="Downloads the current result as a CSV file">Export</button>',
+})
+export class ExampleComponent {}`,
+            },
+        },
+    },
+});
 
-export const Default: Story = {};
-
-export const Open: Story = {
+/** While the hint is visible, `aria-describedby` links the Export button to the tooltip text. */
+export const Open = meta.story({
     tags: ['!autodocs'],
     play: async ({ canvas, userEvent }) => {
         const trigger = canvas.getByRole('button', { name: 'Export' });
@@ -51,21 +64,26 @@ export const Open: Story = {
 
         const tooltip = await screen.findByRole('tooltip', { name: 'Downloads the current result as a CSV file' });
         await expect(trigger).toHaveAttribute('aria-describedby', tooltip.id);
+        await expect(trigger).toHaveAccessibleDescription('Downloads the current result as a CSV file');
     },
-};
+});
 
-export const DismissesWithEscape: Story = {
+export const DismissesWithEscape = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ canvas, userEvent }) => {
+        const trigger = canvas.getByRole('button', { name: 'Export' });
         await userEvent.tab();
+        await expect(trigger).toHaveFocus();
         const tooltip = await screen.findByRole('tooltip', { name: 'Downloads the current result as a CSV file' });
         const tooltipRemoved = waitForElementToBeRemoved(tooltip);
         await userEvent.keyboard('{Escape}');
         await tooltipRemoved;
+        await expect(trigger).toHaveFocus();
+        await expect(trigger).not.toHaveAttribute('aria-describedby');
     },
-};
+});
 
-export const Hoverable: Story = {
+export const Hoverable = meta.story({
     tags: ['!dev', '!autodocs'],
     play: async ({ canvas, userEvent }) => {
         const trigger = canvas.getByRole('button', { name: 'Export' });
@@ -83,4 +101,4 @@ export const Hoverable: Story = {
         await userEvent.keyboard('{Escape}');
         await tooltipRemoved;
     },
-};
+});

@@ -1,0 +1,51 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as Foundations from './foundations.stories';
+import * as Radio from '../lib/radio-button/tumaet-ui-radio-button.component.stories';
+import * as Select from '../lib/select/tumaet-ui-select.component.stories';
+import * as MultiSelect from '../lib/multi-select/tumaet-ui-multi-select.component.stories';
+
+<Meta of={Foundations} name="Choosing controls" />
+
+# Choosing controls
+
+Keep short lists visible so people can compare the options. Use a dropdown when the list would crowd the page.
+
+- **One answer** — [Radio Button](./?path=/docs/forms-radio-button--docs) shows every option. [Select](./?path=/docs/forms-select--docs) shows the current choice.
+- **Several answers** — [Checkbox](./?path=/docs/forms-checkbox--docs) gives each option its own control. [Multi Select](./?path=/docs/forms-multi-select--docs) collects the choices in one field.
+- **An immediate change** — [Toggle Switch](./?path=/docs/forms-toggle-switch--docs) turns a setting on or off. [Select Button](./?path=/docs/forms-select-button--docs) switches between views such as day, week and month.
+
+## Compare a few choices
+
+**Daily**, **Weekly** and **Never** are mutually exclusive. Group the radio buttons under one question or label and give them the same `name`.
+Here **Weekly** is already selected. Leave the group empty when the student needs to make an explicit choice.
+
+<Canvas of={Radio.Default} meta={Radio} />
+
+For a view switch that must always have a selection, give Select Button an initial value and set `[allowEmpty]="false"`.
+By default, pressing the active button again clears it.
+
+## Store one value from a list
+
+A student chooses **German**. The form stores `de`. Select reads the name from `optionLabel="label"` and the value from `optionValue="code"`.
+
+<Canvas of={Select.Default} meta={Select} />
+
+With **English** selected and **German** highlighted in the open list, **Escape** keeps English.
+**Enter** chooses German. **Tab** chooses German and moves focus on.
+
+When [loading options from a server](./?path=/story/forms-select--server-search), keep the selected option in `options` so Select can still display its name.
+
+## Keep several values in one field
+
+A student can include both **Lectures** and **Exams** in the calendar.
+Multi Select keeps the list open between choices and writes an array of codes to the form, such as `['lectures', 'exams']`.
+
+<Canvas of={MultiSelect.Default} meta={MultiSelect} />
+
+**Space** toggles the highlighted option immediately. **Escape** closes the list and keeps those changes.
+
+## Decide what typing should do
+
+- **Narrow the allowed choices.** A [filterable Select](./?path=/story/forms-select--filterable) lets someone type part of a language name and choose a match.
+- **Offer suggestions.** In single-value [Autocomplete](./?path=/docs/forms-autocomplete--docs), the form holds the typed text until someone picks a suggestion. The selected item then becomes the value.
+- **Filter a page.** [Search Field](./?path=/docs/forms-search-field--docs) exposes the query through `[(value)]`. The [exercise list](./?path=/docs/patterns-find-an-exercise--docs) updates as the student types.

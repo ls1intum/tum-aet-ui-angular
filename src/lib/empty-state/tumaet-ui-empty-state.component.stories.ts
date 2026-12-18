@@ -1,6 +1,7 @@
+import { expect } from 'storybook/test';
 import { faFileImport, faList, faMagnifyingGlass, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { moduleMetadata } from '@storybook/angular-vite';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import preview from '../../../.storybook/preview';
 
 import { TumAetUiButtonComponent } from '../button/tumaet-ui-button.component';
 import { TumAetUiEmptyStateComponent } from './tumaet-ui-empty-state.component';
@@ -13,11 +14,9 @@ interface EmptyStateStoryArgs {
     title: string;
     description: string;
     variant: TumAetUiEmptyStateVariant;
-    actions?: never;
-    documentation?: never;
 }
 
-const meta = {
+const meta = preview.meta({
     title: 'Data Display/Empty State',
     component: TumAetUiEmptyStateComponent,
     subcomponents: { EmptyStateActions: TumAetUiEmptyStateActionsDirective, EmptyStateDocumentation: TumAetUiEmptyStateDocumentationDirective },
@@ -27,27 +26,10 @@ const meta = {
         variant: 'outlined',
     },
     argTypes: {
+        icon: { control: false },
         variant: {
             control: 'select',
             options: variants,
-        },
-        actions: {
-            description: 'Optional actions, each in an `<ng-template tumAetUiEmptyStateActions>`.',
-            control: false,
-            table: {
-                category: 'Content projection',
-                type: { summary: 'HTML content' },
-                defaultValue: { summary: 'optional' },
-            },
-        },
-        documentation: {
-            description: 'Optional link below the actions, in an `<ng-template tumAetUiEmptyStateDocumentation>`.',
-            control: false,
-            table: {
-                category: 'Content projection',
-                type: { summary: 'HTML link' },
-                defaultValue: { summary: 'optional' },
-            },
         },
     },
     decorators: [
@@ -62,27 +44,51 @@ const meta = {
         },
         template: `<tumaet-ui-empty-state [icon]="icon" [title]="title" [description]="description" [variant]="variant" />`,
     }),
-} satisfies Meta<EmptyStateStoryArgs>;
+    parameters: { docs: { source: { code: '' } } },
+});
 
-export default meta;
+/** Explain what will appear here and how to get started. Bind the heading with `[title]` to avoid a native browser tooltip. */
+export const Default = meta.story({
+    parameters: {
+        docs: {
+            canvas: { sourceState: 'hidden' },
+            source: {
+                code: `import { Component } from '@angular/core';
+import { faList } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiEmptyStateComponent } from '@tumaet/ui-angular/empty-state';
 
-type Story = StoryObj<EmptyStateStoryArgs>;
+@Component({
+    selector: 'app-example',
+    imports: [TumAetUiEmptyStateComponent],
+    template:
+        '<tumaet-ui-empty-state [icon]="listIcon" [title]="heading"' +
+        ' description="Exercises you create for this course will be listed here. You can also import exercises from an existing course." />',
+})
+export class ExampleComponent {
+    readonly heading = 'No exercises yet';
+    readonly listIcon = faList;
+}`,
+            },
+        },
+    },
+});
 
-export const Default: Story = {};
-
-export const Solid: Story = {
+/** Use `solid` to give the icon a filled background in the theme’s primary color. */
+export const Solid = meta.story({
     args: {
         variant: 'solid',
     },
-};
+});
 
-export const Plain: Story = {
+/** Use `plain` to remove the icon’s border and background when the surrounding view already provides a frame. */
+export const Plain = meta.story({
     args: {
         variant: 'plain',
     },
-};
+});
 
-export const EmptySearchResults: Story = {
+/** When a search returns no matches, suggest a broader query or fewer filters. */
+export const EmptySearchResults = meta.story({
     args: {
         title: 'No matching exercises',
         description: 'Try adjusting your search or filters to find what you are looking for.',
@@ -94,9 +100,9 @@ export const EmptySearchResults: Story = {
         },
         template: `<tumaet-ui-empty-state [icon]="icon" [title]="title" [description]="description" [variant]="variant" />`,
     }),
-};
+});
 
-const renderWithProjectedContent = (args: EmptyStateStoryArgs, content: string) => ({
+const renderWithProjectedContent = (args: Partial<EmptyStateStoryArgs>, content: string) => ({
     props: {
         ...args,
         icon: faList,
@@ -127,15 +133,22 @@ const documentationContent = `
     </ng-template>
 `;
 
-export const WithActions: Story = {
+/** Give each button its own `ng-template` with `tumAetUiEmptyStateActions` so the buttons can wrap onto separate lines. */
+export const WithActions = meta.story({
     render: (args) => renderWithProjectedContent(args, actionsContent),
-};
+});
 
-export const WithDocumentation: Story = {
+/** Place a help link in an `ng-template` with `tumAetUiEmptyStateDocumentation` when readers may need guidance before getting started. */
+export const WithDocumentation = meta.story({
     render: (args) => renderWithProjectedContent(args, documentationContent),
-};
+});
 
-export const WithActionsAndDocumentation: Story = {
+/** The help link appears below both actions, keeping the options to create or import an exercise together. */
+export const WithActionsAndDocumentation = meta.story({
     name: 'With Actions & Documentation',
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('button', { name: 'Add exercise' })).toBeVisible();
+        await expect(canvas.getByRole('link', { name: 'Learn about exercises' })).toHaveAttribute('href', 'https://docs.artemis.tum.de/instructor/exercises/intro');
+    },
     render: (args) => renderWithProjectedContent(args, actionsContent + documentationContent),
-};
+});

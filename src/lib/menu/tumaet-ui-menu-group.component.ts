@@ -3,10 +3,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 let nextMenuGroupId = 0;
 
 /**
- * A set of related entries in a {@link TumAetUiMenuComponent} under a visible label.
+ * Give related entries in a {@link TumAetUiMenuComponent} a visible label. Groups cannot nest.
+ * A `tumaet-ui-menu-separator` divides entries without a label.
  *
- * The group is announced with its label when focus enters it. The label is text, not an entry: the arrow keys, Home,
- * End and typeahead move between the entries only, across groups.
+ * Screen readers announce the label when focus enters the group. Arrow keys, Home, End and typeahead skip labels
+ * and move between entries across groups.
  *
  * ```html
  * <tumaet-ui-menu>
@@ -19,10 +20,8 @@ let nextMenuGroupId = 0;
  * </tumaet-ui-menu>
  * ```
  *
- * The label follows `--tumaet-ui-menu-group-label-padding` and `--tumaet-ui-menu-group-label-font-size`, set on the group
- * or an ancestor, so a menu with its own entry size can align the label with its entries.
- *
- * Nested groups are not supported.
+ * To align the label with custom-sized entries, set `--tumaet-ui-menu-group-label-padding` and
+ * `--tumaet-ui-menu-group-label-font-size` on the group or an ancestor.
  */
 @Component({
     selector: 'tumaet-ui-menu-group',
