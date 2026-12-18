@@ -3,13 +3,19 @@
 All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes increment the minor version.
 
 ## Unreleased
-- Pressing Escape in an open Select or Multi Select now closes the list and keeps the surrounding dialog open.
 
-- Storybook: add Angular setup and design guides, standalone examples using public imports, and keyboard and theme checks for the component catalog.
+## 0.4.1
 
-Fixed:
+### Fixes
 
-- Message: prevent content from being clipped in Safari, including inside dialogs.
+- Pressing Escape in an open Select or Multi Select closes the list and returns focus to the control. The surrounding dialog
+  stays open, so you keep any unsaved changes ([#6](https://github.com/ls1intum/tum-aet-ui-angular/pull/6)).
+- Message content no longer gets clipped in Safari, including inside dialogs ([#10](https://github.com/ls1intum/tum-aet-ui-angular/pull/10)).
+
+### Documentation
+
+- [Storybook](https://ls1intum.github.io/tum-aet-ui-angular/) now includes Angular setup and design guides, interactive examples
+  and copyable recipes tested against the packaged library ([#2](https://github.com/ls1intum/tum-aet-ui-angular/pull/2)).
 
 ## 0.4.0
 
