@@ -206,7 +206,7 @@ describe('TumAetUiTableComponent', () => {
         expect(host.componentInstance.edited).toBe(updated);
     });
 
-    it('does not transfer focus to a different record when the focused row disappears', async () => {
+    it('returns focus to the table when the focused row disappears', async () => {
         const host = TestBed.createComponent(ActionsHostComponent);
         await host.whenStable();
         const body = (host.nativeElement as HTMLElement).querySelector('tbody')!;
@@ -215,7 +215,20 @@ describe('TumAetUiTableComponent', () => {
         await host.whenStable();
 
         expect(body.rows[0].querySelector('button')!.textContent).toContain('Edit Beta');
-        expect(body.contains(document.activeElement)).toBe(false);
+        expect(document.activeElement).toBe(body.closest('table'));
+    });
+
+    it('leaves focus with the search field when the reader moves there during a refresh', async () => {
+        const host = TestBed.createComponent(ActionsHostComponent);
+        await host.whenStable();
+        const table = host.nativeElement as HTMLElement;
+        const search = table.querySelector('input')!;
+        table.querySelector<HTMLButtonElement>('tbody button')!.focus();
+        host.componentInstance.rows.set([]);
+        search.focus();
+        await host.whenStable();
+
+        expect(document.activeElement).toBe(search);
     });
 
     it('keeps headers and data aligned when columns move and refresh', async () => {

@@ -16,7 +16,7 @@
     </div>
     <ng-content select="[tumAetUiTableToolbar]" ngProjectAs="[tumAetUiTableToolbar]" />
 
-    <table #table [class]="tableClasses()">
+    <table #table tabindex="-1" [class]="tableClasses()">
         <thead class="tumaet:sticky tumaet:top-0 tumaet:z-10 tumaet:bg-table-header">
             <tr>
                 @for (col of columns(); track columnName(col, $index)) {

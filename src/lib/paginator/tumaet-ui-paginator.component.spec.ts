@@ -95,11 +95,49 @@ describe('TumAetUiPaginatorComponent', () => {
         expect(current?.textContent?.trim()).toBe('5');
     });
 
-    it('emits pageChange when a page-number button is clicked', () => {
+    it('requests a different page once and waits for the controlled value before moving the window', () => {
         const spy = vi.spyOn(component.pageChange, 'emit');
-        setInputs(500, 4, 50);
+        setInputs(500, 4);
+        const [previous, current] = pageButtons();
+        current.click();
+        previous.click();
+        expect(spy.mock.calls).toEqual([[3]]);
+        expect(current.getAttribute('aria-current')).toBe('page');
+
+        setInputs(500, 3);
+        expect(pageButtons().map((button) => button.textContent.trim())).toEqual(['3', '4', '5']);
+        expect(pageButtons()[1]).toBe(previous);
+        expect(previous.getAttribute('aria-current')).toBe('page');
+        expect(spy.mock.calls).toEqual([[3]]);
+    });
+
+    it('clamps a stale page for the range and navigation without emitting on a data refresh', () => {
+        const spy = vi.spyOn(component.pageChange, 'emit');
+        setInputs(500, 9);
+        setInputs(130, 9);
+        expect(pageButtons().map((button) => button.textContent.trim())).toEqual(['1', '2', '3']);
+        expect((fixture.nativeElement as HTMLElement).querySelector('[aria-live="polite"]')?.textContent).toContain('101–130 of 130');
+        pageButtons()[2].click();
+        navButton('Previous').click();
+        expect(spy.mock.calls).toEqual([[1]]);
+    });
+
+    it('natively disables all buttons while a page is pending and enables them again', () => {
+        const spy = vi.spyOn(component.pageChange, 'emit');
+        fixture.componentRef.setInput('disabled', true);
+        setInputs(500, 4);
+        const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
+        for (const button of buttons) {
+            expect(button.disabled).toBe(true);
+            button.click();
+        }
+        expect(spy).not.toHaveBeenCalled();
+
+        fixture.componentRef.setInput('disabled', false);
+        fixture.detectChanges();
+        expect(buttons.every((button) => !button.disabled)).toBe(true);
         pageButtons()[0].click();
-        expect(spy).toHaveBeenCalledWith(3);
+        expect(spy.mock.calls).toEqual([[3]]);
     });
 
     it('clamps the display when the page input exceeds the last valid page', () => {

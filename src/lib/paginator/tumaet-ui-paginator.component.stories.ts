@@ -1,7 +1,8 @@
+import { signal } from '@angular/core';
 import { componentWrapperDecorator } from '@storybook/angular-vite';
 import preview from '../../../.storybook/preview';
 import { useArgs } from 'storybook/preview-api';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
 import { TumAetUiPaginatorComponent } from './tumaet-ui-paginator.component';
 
 interface PaginatorStoryArgs {
@@ -99,51 +100,80 @@ export const Empty = meta.story({
 export const Compact = meta.story({
     args: { compactPageSize: true, page: 5240, totalRecords: 120000 },
     decorators: [componentWrapperDecorator((story) => `<div style="width: 18rem; max-width: 100%">${story}</div>`)],
-    play: async ({ canvas, userEvent }) => {
-        const nav = canvas.getByRole('navigation', { name: 'Participants' });
-        await expect(nav.clientHeight).toBe(40);
-        await expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
-        await userEvent.tab();
-        await expect(canvas.getByRole('combobox', { name: 'Rows per page' })).toHaveFocus();
-        await userEvent.tab();
-        await expect(canvas.getByRole('button', { name: 'Previous page' })).toHaveFocus();
-        await userEvent.tab();
-        await expect(canvas.getByRole('button', { name: 'Next page' })).toHaveFocus();
-    },
+});
+
+Compact.test('skips unavailable steps in the tab order', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const nav = canvas.getByRole('navigation', { name: 'Participants' });
+    await expect(nav.clientHeight).toBe(40);
+    await expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
+    await userEvent.tab();
+    await expect(canvas.getByRole('combobox', { name: 'Rows per page' })).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'Previous page' })).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'Next page' })).toHaveFocus();
 });
 
 /** Set `disabled` while a request is pending to prevent changes to both the page and the page size. */
 export const Disabled = meta.story({
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole('combobox', { name: 'Rows per page' })).toBeDisabled();
-        await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
-    },
     args: {
         compactPageSize: true,
         disabled: true,
     },
 });
 
+Disabled.test('disables navigation and page size changes', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    await expect(canvas.getByRole('combobox', { name: 'Rows per page' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
+});
+
 /** A surrounding `dir="rtl"` mirrors the arrows and their positions while Next still advances the page index. */
 export const RightToLeft = meta.story({
     decorators: [componentWrapperDecorator((story) => `<div dir="rtl">${story}</div>`)],
-    play: async ({ canvas }) => {
-        const previous = canvas.getByRole('button', { name: 'Previous page' });
-        const next = canvas.getByRole('button', { name: 'Next page' });
-        await expect(next.getBoundingClientRect().left).toBeLessThan(previous.getBoundingClientRect().left);
-        for (const button of [previous, next]) {
-            await expect(getComputedStyle(button.firstElementChild!).scale).toBe('-1 1');
-        }
-    },
 });
 
-export const AdvancePage = meta.story({
+RightToLeft.test('places the next step on the left', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    const previous = canvas.getByRole('button', { name: 'Previous page' });
+    const next = canvas.getByRole('button', { name: 'Next page' });
+    await expect(next.getBoundingClientRect().left).toBeLessThan(previous.getBoundingClientRect().left);
+    for (const button of [previous, next]) {
+        await expect(getComputedStyle(button.firstElementChild!).scale).toBe('-1 1');
+    }
+});
+
+Default.test('requests the next page', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByRole('navigation', { name: 'Participants' })).toBeVisible();
+    canvas.getByRole('button', { name: 'Next page' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.pageChange).toHaveBeenCalledTimes(1);
+    await expect(args.pageChange).toHaveBeenCalledWith(3);
+});
+
+export const PageLinkFocus = meta.story({
     tags: ['!dev', '!autodocs', '!manifest'],
+    render: ({ pageChange }) => ({
+        props: { current: signal(2), pageChange },
+        template: `
+            <tumaet-ui-paginator [totalRecords]="500" [page]="current()" [pageSize]="50"
+                (pageChange)="current.set($event); pageChange($event)" />
+        `,
+    }),
     play: async ({ args, canvas, userEvent }) => {
-        await expect(canvas.getByRole('navigation', { name: 'Participants' })).toBeVisible();
-        canvas.getByRole('button', { name: 'Next page' }).focus();
+        const fourth = canvas.getByRole('button', { name: '4' });
+        fourth.focus();
         await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(fourth).toHaveAttribute('aria-current', 'page'));
+        await expect(fourth).toHaveFocus();
+        await expect(canvas.getByRole('button', { name: '5' })).toBeVisible();
+        await userEvent.keyboard(' ');
         await expect(args.pageChange).toHaveBeenCalledTimes(1);
         await expect(args.pageChange).toHaveBeenCalledWith(3);
+        await userEvent.tab({ shift: true });
+        const third = canvas.getByRole('button', { name: '3' });
+        await expect(third).toHaveFocus();
+        await userEvent.keyboard(' ');
+        await waitFor(() => expect(third).toHaveAttribute('aria-current', 'page'));
+        await expect(third).toHaveFocus();
+        await expect(args.pageChange).toHaveBeenCalledTimes(2);
     },
 });

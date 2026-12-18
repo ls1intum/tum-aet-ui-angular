@@ -11,9 +11,11 @@ import {
     computed,
     inject,
     input,
+    linkedSignal,
     signal,
     viewChild,
 } from '@angular/core';
+import { preserveFocusOnMove } from '../internal/preserve-focus-on-move';
 import { TumAetUiTableSize } from './tumaet-ui-table.directive';
 
 const BUFFER_ROWS = 3;
@@ -33,7 +35,8 @@ const HEADER_PADDING: Record<TumAetUiTableSize, string> = {
 
 /**
  * Display a large in-memory collection when every row has the same height. Set `itemSize` to that height in pixels.
- * Only rows in or near the viewport enter the DOM.
+ * Only rows in or near the viewport and the row with keyboard focus enter the DOM. If that row disappears,
+ * focus returns to the scrolling area.
  *
  * The table uses ARIA roles in place of a native `<table>`. Project headers with `role="columnheader"` and give each
  * cell in `rowTemplate` the `role="cell"` attribute. Match each header's width to its cells to align the columns.
@@ -65,7 +68,7 @@ export class TumAetUiTableVirtualScrollComponent<T> {
     /** Minimum width of the table as a CSS length. In a narrower container, header and rows scroll sideways together. */
     readonly minWidth = input<string | undefined>(undefined);
 
-    /** Identifies rows when `items` changes. Defaults to the item itself. */
+    /** A stable, unique key keeps focused controls with their row when `items` changes. Defaults to the item itself. */
     readonly trackBy = input<TrackByFunction<T> | undefined>(undefined);
     readonly ariaDescribedBy = input<string | undefined>(undefined);
 
@@ -83,20 +86,57 @@ export class TumAetUiTableVirtualScrollComponent<T> {
         const first = Math.floor(this.scrollTop() / this.itemSize());
         return Math.max(0, Math.min(first, this.items().length - this.visibleCount()));
     });
-    protected readonly start = computed(() => Math.max(0, this.firstVisible() - BUFFER_ROWS));
-    protected readonly visibleRows = computed(() => {
-        const start = this.start();
-        const end = this.firstVisible() + this.visibleCount() + BUFFER_ROWS;
-        const trackBy = this.trackBy();
-        return this.items()
-            .slice(start, end)
-            .map((item, offset) => {
-                const index = start + offset;
-                return { item, index, key: trackBy ? trackBy(index, item) : item };
-            });
+    // Look up a moved key only on data changes. Scrolling and resizing never scan the collection.
+    protected readonly focusedRow = linkedSignal<readonly T[], { index: number; key: unknown } | undefined>({
+        source: this.items,
+        computation: (items, previous) => {
+            const row = previous?.value;
+            if (!row) {
+                return undefined;
+            }
+            const matches = (item: T, index: number) => Object.is(this.rowKey(index, item), row.key);
+            if (row.index < items.length && matches(items[row.index], row.index)) {
+                return row;
+            }
+            const index = items.findIndex(matches);
+            return index < 0 ? undefined : { index, key: row.key };
+        },
     });
 
+    protected readonly visibleRows = computed(() => {
+        const items = this.items();
+        const start = Math.max(0, this.firstVisible() - BUFFER_ROWS);
+        const end = Math.min(items.length, this.firstVisible() + this.visibleCount() + BUFFER_ROWS);
+        const indices = Array.from({ length: end - start }, (_, offset) => start + offset);
+        const focused = this.focusedRow()?.index;
+        if (focused !== undefined) {
+            if (focused < start) {
+                indices.unshift(focused);
+            } else if (focused >= end) {
+                indices.push(focused);
+            }
+        }
+        return indices.map((index) => ({ index, item: items[index], key: this.rowKey(index, items[index]) }));
+    });
+
+    private rowKey(index: number, item: T): unknown {
+        const trackBy = this.trackBy();
+        return trackBy ? trackBy(index, item) : item;
+    }
+
+    protected releaseFocus(): void {
+        // A move can fire focusout before Angular has reinserted the control and restored focus.
+        const viewport = this.viewport().nativeElement;
+        queueMicrotask(() => {
+            const active = viewport.ownerDocument.activeElement;
+            if (active === viewport || !viewport.contains(active)) {
+                this.focusedRow.set(undefined);
+            }
+        });
+    }
+
     constructor() {
+        preserveFocusOnMove(this.viewport, this.visibleRows, 'container');
         const destroyRef = inject(DestroyRef);
         afterNextRender(() => {
             if (typeof ResizeObserver === 'undefined') {
@@ -116,7 +156,8 @@ export class TumAetUiTableVirtualScrollComponent<T> {
     });
 
     protected readonly rowClasses = computed(() => {
-        const base = 'tumaet-ui-vs-row tumaet:box-border tumaet:flex tumaet:items-center tumaet:text-sm tumaet:text-text tumaet:border-b tumaet:border-border';
+        const base =
+            'tumaet-ui-vs-row tumaet:absolute tumaet:w-full tumaet:box-border tumaet:flex tumaet:items-center tumaet:text-sm tumaet:text-text tumaet:border-b tumaet:border-border';
         const hover = this.rowHover() ? ' tumaet:hover:bg-hover-background' : '';
         return `${base}${hover} ${HEADER_PADDING[this.size()]}`;
     });

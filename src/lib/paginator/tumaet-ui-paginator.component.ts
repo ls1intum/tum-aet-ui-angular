@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, numberAttribute, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, input, numberAttribute, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Pagination, PaginationLink, PaginationState } from '@ui-sdk/angular/pagination';
 import { TumAetUiIconComponent, chevronDownIcon, chevronLeftIcon, chevronRightIcon, firstIcon, lastIcon } from '../internal/icon';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 
@@ -20,7 +21,7 @@ const NAV_BUTTON_CLASSES =
     selector: 'tumaet-ui-paginator',
     templateUrl: './tumaet-ui-paginator.component.html',
     styleUrl: './tumaet-ui-paginator.component.css',
-    imports: [TumAetUiIconComponent, FormsModule, TumAetUiTranslatePipe],
+    imports: [TumAetUiIconComponent, FormsModule, TumAetUiTranslatePipe, Pagination, PaginationLink],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiPaginatorComponent {
@@ -58,53 +59,15 @@ export class TumAetUiPaginatorComponent {
 
     protected readonly navButtonClasses = NAV_BUTTON_CLASSES;
 
-    protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalRecords() / Math.max(1, this.pageSize()))));
-    protected readonly clampedPage = computed(() => Math.min(Math.max(0, this.page()), this.totalPages() - 1));
-    protected readonly isFirst = computed(() => this.clampedPage() <= 0);
-    protected readonly isLast = computed(() => this.clampedPage() >= this.totalPages() - 1);
-    protected readonly rangeBegin = computed(() => (this.totalRecords() === 0 ? 0 : this.clampedPage() * this.pageSize() + 1));
-    protected readonly rangeEnd = computed(() => Math.min(this.totalRecords(), (this.clampedPage() + 1) * this.pageSize()));
-
-    protected readonly visiblePages = computed(() => {
-        const total = this.totalPages();
-        const size = Math.min(PAGE_LINK_SIZE, total);
-        let start = Math.max(0, this.clampedPage() - Math.floor(size / 2));
-        const end = Math.min(total, start + size);
-        start = Math.max(0, end - size);
-        return Array.from({ length: end - start }, (_, i) => start + i);
-    });
-
-    protected goToPage(target: number): void {
-        if (!this.disabled() && target !== this.page() && target >= 0 && target < this.totalPages()) {
-            this.pageChange.emit(target);
-        }
+    protected report(page: number) {
+        const total = this.totalRecords();
+        const size = this.pageSize();
+        return { first: total === 0 ? 0 : (page - 1) * size + 1, second: Math.min(total, page * size), total };
     }
 
-    protected goToFirst(): void {
-        if (!this.disabled() && !this.isFirst()) {
-            this.pageChange.emit(0);
-        }
-    }
-
-    protected goToPrevious(): void {
-        if (!this.disabled() && !this.isFirst()) {
-            this.pageChange.emit(this.clampedPage() - 1);
-        }
-    }
-
-    protected goToNext(): void {
-        if (!this.disabled() && !this.isLast()) {
-            this.pageChange.emit(this.clampedPage() + 1);
-        }
-    }
-
-    protected goToLast(): void {
-        if (!this.disabled() && !this.isLast()) {
-            this.pageChange.emit(this.totalPages() - 1);
-        }
-    }
-
-    protected onPageSizeChange(value: number): void {
-        this.pageSizeChange.emit(value);
+    // Keep three adjacent page numbers even at the ends. The SDK's default range reserves space for ellipses.
+    protected visiblePages({ page, pageCount }: PaginationState) {
+        const start = Math.max(1, Math.min(page - 1, pageCount - PAGE_LINK_SIZE + 1));
+        return Array.from({ length: Math.min(pageCount, PAGE_LINK_SIZE) }, (_, index) => ({ page: start + index }));
     }
 }

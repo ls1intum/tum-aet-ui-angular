@@ -1,5 +1,19 @@
 <!-- Container queries follow the table width, including inside dialogs. -->
-<nav [attr.aria-label]="ariaLabel() ?? ('tumAetUi.paginator.ariaLabel' | tumAetUiTranslate)" class="tumaet:@container tumaet:w-full">
+<nav
+    uiPagination
+    #pagination="uiPagination"
+    [page]="page() + 1"
+    [total]="totalRecords()"
+    [pageSize]="pageSize()"
+    [disabled]="disabled()"
+    (pageChange)="pageChange.emit($event - 1)"
+    [attr.aria-label]="ariaLabel() ?? ('tumAetUi.paginator.ariaLabel' | tumAetUiTranslate)"
+    class="tumaet:@container tumaet:w-full"
+>
+    @let state = pagination.state();
+    <!-- SDK step directives keep unavailable steps focusable. Use the handle so native disabled skips them on Tab. -->
+    @let atStart = disabled() || state.page === 1;
+    @let atEnd = disabled() || state.page === state.pageCount;
     <div
         class="tumaet:box-border tumaet:flex tumaet:h-10 tumaet:items-center tumaet:gap-2 tumaet:px-2 tumaet:text-xs tumaet:whitespace-nowrap tumaet:text-muted"
         [class.tumaet:border-t]="showSeparator()"
@@ -8,7 +22,7 @@
         @if (showCurrentPageReport()) {
             <span class="tumaet:min-w-0 tumaet:truncate tumaet:tabular-nums" aria-live="polite" data-testid="paginator-report">
                 <span dir="auto" class="tumaet:sr-only tumaet:@md:not-sr-only">
-                    {{ 'tumAetUi.paginator.compactReport' | tumAetUiTranslate: { first: rangeBegin(), second: rangeEnd(), total: totalRecords() } }}
+                    {{ 'tumAetUi.paginator.compactReport' | tumAetUiTranslate: report(state.page) }}
                 </span>
                 <span aria-hidden="true" class="tumaet:@md:hidden">{{ totalRecords() }}</span>
             </span>
@@ -23,7 +37,7 @@
                             class="tumaet:box-border tumaet:h-7 tumaet:min-w-16 tumaet:cursor-pointer tumaet:appearance-none tumaet:rounded-md tumaet:border tumaet:border-control-border tumaet:bg-control-background tumaet:ps-2.5 tumaet:pe-7 tumaet:text-xs tumaet:font-medium tumaet:tabular-nums tumaet:text-text tumaet:enabled:hover:border-control-border-hover tumaet:disabled:cursor-default tumaet:disabled:bg-disabled-background tumaet:disabled:text-disabled"
                             [ngModel]="pageSize()"
                             [disabled]="disabled()"
-                            (ngModelChange)="onPageSizeChange($event)"
+                            (ngModelChange)="pageSizeChange.emit($event)"
                         >
                             @for (option of pageSizeOptions(); track option) {
                                 <option [ngValue]="option">{{ option }}</option>
@@ -37,8 +51,8 @@
             <button
                 type="button"
                 [class]="navButtonClasses"
-                [disabled]="disabled() || isFirst()"
-                (click)="goToFirst()"
+                [disabled]="atStart"
+                (click)="pagination.handle.api.first()"
                 [attr.aria-label]="'tumAetUi.paginator.first' | tumAetUiTranslate"
             >
                 <tumaet-ui-icon [path]="firstPageIcon" />
@@ -46,27 +60,25 @@
             <button
                 type="button"
                 [class]="navButtonClasses"
-                [disabled]="disabled() || isFirst()"
-                (click)="goToPrevious()"
+                [disabled]="atStart"
+                (click)="pagination.handle.api.previous()"
                 [attr.aria-label]="'tumAetUi.paginator.previous' | tumAetUiTranslate"
             >
                 <tumaet-ui-icon [path]="previousPageIcon" />
             </button>
 
             <span class="tumaet:hidden tumaet:items-center tumaet:gap-0.5 tumaet:@xl:inline-flex">
-                @for (p of visiblePages(); track p) {
-                    <button type="button" [class]="navButtonClasses" [disabled]="disabled()" (click)="goToPage(p)" [attr.aria-current]="p === clampedPage() ? 'page' : null">
-                        {{ p + 1 }}
-                    </button>
+                @for (link of visiblePages(state); track link.page) {
+                    <button type="button" uiPaginationLink [page]="link.page" [class]="navButtonClasses" [disabled]="disabled()">{{ link.page }}</button>
                 }
             </span>
-            <span dir="ltr" class="tumaet:px-1 tumaet:tabular-nums tumaet:@xl:hidden" data-testid="paginator-page-of">{{ clampedPage() + 1 }} / {{ totalPages() }}</span>
+            <span dir="ltr" class="tumaet:px-1 tumaet:tabular-nums tumaet:@xl:hidden" data-testid="paginator-page-of">{{ state.page }} / {{ state.pageCount }}</span>
 
             <button
                 type="button"
                 [class]="navButtonClasses"
-                [disabled]="disabled() || isLast()"
-                (click)="goToNext()"
+                [disabled]="atEnd"
+                (click)="pagination.handle.api.next()"
                 [attr.aria-label]="'tumAetUi.paginator.next' | tumAetUiTranslate"
             >
                 <tumaet-ui-icon [path]="nextPageIcon" />
@@ -74,8 +86,8 @@
             <button
                 type="button"
                 [class]="navButtonClasses"
-                [disabled]="disabled() || isLast()"
-                (click)="goToLast()"
+                [disabled]="atEnd"
+                (click)="pagination.handle.api.last()"
                 [attr.aria-label]="'tumAetUi.paginator.last' | tumAetUiTranslate"
             >
                 <tumaet-ui-icon [path]="lastPageIcon" />

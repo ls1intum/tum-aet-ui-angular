@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { storyId } from '../../../.storybook/story-decorators';
 import { argsToTemplate } from '@storybook/angular-vite';
 import preview from '../../../.storybook/preview';
@@ -106,18 +107,18 @@ export class ExampleComponent {
             },
         },
     },
+});
 
-    play: async ({ args, canvas }) => {
-        const table = canvas.getByRole('table');
-        await expect(table).toHaveAttribute('aria-rowcount', '1001');
-        await expect(table).toHaveAccessibleDescription('Participant scores for the current course');
+Default.test('respects the configured viewport height', { tags: ['!dev', '!manifest'] }, async ({ args, canvas }) => {
+    const table = canvas.getByRole('table');
+    await expect(table).toHaveAttribute('aria-rowcount', '1001');
+    await expect(table).toHaveAccessibleDescription('Participant scores for the current course');
 
-        const viewport = canvas.getByRole('rowgroup');
-        const firstParticipant = canvas.getByRole('cell', { name: 'Participant 1' });
-        await expect(firstParticipant).toBeVisible();
-        await expect(viewport.getBoundingClientRect().height).toBe(Number.parseFloat(args.scrollHeight));
-        await expect(firstParticipant.closest('[role="row"]')?.getBoundingClientRect().height).toBe(args.itemSize);
-    },
+    const viewport = canvas.getByRole('rowgroup');
+    const firstParticipant = canvas.getByRole('cell', { name: 'Participant 1' });
+    await expect(firstParticipant).toBeVisible();
+    await expect(viewport.getBoundingClientRect().height).toBe(Number.parseFloat(args.scrollHeight));
+    await expect(firstParticipant.closest('[role="row"]')?.getBoundingClientRect().height).toBe(args.itemSize);
 });
 
 export const DeepScroll = meta.story({
@@ -140,6 +141,62 @@ export const DeepScroll = meta.story({
         await expect(last.getBoundingClientRect().bottom).toBe(viewport.getBoundingClientRect().bottom);
         await expect(canvas.getAllByRole('row').length).toBeLessThan(20);
         await expect(viewport).toHaveFocus();
+    },
+});
+
+export const FocusedRow = meta.story({
+    tags: ['!dev', '!autodocs', '!manifest'],
+    render: () => {
+        const records = signal(items);
+        return {
+            props: {
+                records,
+                byId: (_index: number, row: (typeof items)[number]) => row.id,
+                reverse: () => records.update((rows) => rows.toReversed().map((row) => ({ ...row }))),
+                shorten: () => records.update((rows) => rows.slice(0, 40)),
+            },
+            template: `
+                <button type="button" (click)="reverse()">Reverse order</button>
+                <tumaet-ui-table-virtual-scroll [items]="records()" [trackBy]="byId" [itemSize]="56" [rowTemplate]="row" scrollHeight="280px">
+                    <div role="columnheader">Participant</div>
+                    <div role="columnheader">Actions</div>
+                </tumaet-ui-table-virtual-scroll>
+                <ng-template #row let-participant>
+                    <div role="cell">{{ participant.name }}</div>
+                    <div role="cell">
+                        <button type="button" [attr.aria-label]="'Reverse from ' + participant.name" (click)="reverse()">Reverse</button>
+                        <button type="button" [attr.aria-label]="'Keep first 40 from ' + participant.name" (click)="shorten()">Keep first 40</button>
+                    </div>
+                </ng-template>
+            `,
+        };
+    },
+    play: async ({ canvas, userEvent }) => {
+        const viewport = canvas.getByRole('rowgroup');
+        const action = canvas.getByRole('button', { name: 'Reverse from Participant 1' });
+        action.focus();
+        viewport.scrollTop = 500 * 56;
+        await canvas.findByRole('cell', { name: 'Participant 501' });
+        await expect(action).toHaveFocus();
+
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(action.closest('[role="row"]')).toHaveAttribute('aria-rowindex', '1001'));
+        await expect(action).toHaveFocus();
+        await expect(viewport.scrollTop).toBe(500 * 56);
+        await expect(canvas.getAllByRole('row').length).toBeLessThan(20);
+
+        await userEvent.tab();
+        await expect(canvas.getByRole('button', { name: 'Keep first 40 from Participant 1' })).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(viewport).toHaveFocus());
+        const last = await canvas.findByRole('row', { name: /^Participant 961 / });
+        await expect(last.getBoundingClientRect().bottom).toBe(viewport.getBoundingClientRect().bottom);
+
+        const outside = canvas.getByRole('button', { name: 'Reverse order' });
+        canvas.getByRole('button', { name: 'Reverse from Participant 961' }).focus();
+        await userEvent.click(outside);
+        await canvas.findByRole('cell', { name: 'Participant 1000' });
+        await expect(outside).toHaveFocus();
     },
 });
 
@@ -184,7 +241,8 @@ export const FlexibleHeight = meta.story({
     args: {
         scrollHeight: 'flex',
     },
-    play: async ({ args, canvas }) => {
-        await expect(canvas.getByRole('rowgroup').getBoundingClientRect().height).toBeGreaterThan(args.itemSize * 5);
-    },
+});
+
+FlexibleHeight.test('fills the available space with rows', { tags: ['!dev', '!manifest'] }, async ({ args, canvas }) => {
+    await expect(canvas.getByRole('rowgroup').getBoundingClientRect().height).toBeGreaterThan(args.itemSize * 5);
 });

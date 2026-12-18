@@ -13,6 +13,7 @@
     <div
         #viewport
         (scroll)="scrollTop.set(viewport.scrollTop)"
+        (focusout)="releaseFocus()"
         class="tumaet-ui-vs-viewport"
         [style.flex]="isFlexHeight() ? '1 1 0%' : null"
         [style.min-height]="isFlexHeight() ? 0 : null"
@@ -20,9 +21,16 @@
         role="rowgroup"
         tabindex="0"
     >
-        <div class="tumaet:box-border" [style.height.px]="items().length * itemSize()" [style.padding-top.px]="start() * itemSize()">
+        <div class="tumaet:relative" [style.height.px]="items().length * itemSize()">
             @for (row of visibleRows(); track row.key) {
-                <div role="row" [attr.aria-rowindex]="row.index + 2" [class]="rowClasses() + stripeClass(row.index)" [style.height.px]="itemSize()">
+                <div
+                    role="row"
+                    (focusin)="focusedRow.set(row)"
+                    [style.top.px]="row.index * itemSize()"
+                    [attr.aria-rowindex]="row.index + 2"
+                    [class]="rowClasses() + stripeClass(row.index)"
+                    [style.height.px]="itemSize()"
+                >
                     <ng-container [ngTemplateOutlet]="rowTemplate()" [ngTemplateOutletContext]="{ $implicit: row.item, index: row.index }" />
                 </div>
             }

@@ -182,18 +182,19 @@ export const HeaderHelp = meta.story({
     args: {
         columns: [columns[0], { ...columns[1], headerTooltip: 'Points earned out of 100' }, columns[2]],
     },
-    play: async ({ canvas, userEvent }) => {
-        const score = canvas.getByRole('button', { name: 'Score' });
-        const help = canvas.getByRole('button', { name: 'Points earned out of 100' });
-        score.focus();
-        await userEvent.tab();
-        await expect(help).toHaveFocus();
-        await waitFor(() => expect(canvas.getByRole('tooltip', { name: 'Points earned out of 100' })).toBeVisible());
-        await userEvent.keyboard('{Escape}');
-        await waitFor(() => expect(canvas.queryByRole('tooltip')).toBeNull());
-        await expect(help).toHaveFocus();
-        await expect(canvas.getByRole('columnheader', { name: /Score/ })).toHaveAttribute('aria-sort', 'none');
-    },
+});
+
+HeaderHelp.test('returns focus from help without changing the sort', { tags: ['!dev', '!manifest'] }, async ({ canvas, userEvent }) => {
+    const score = canvas.getByRole('button', { name: 'Score' });
+    const help = canvas.getByRole('button', { name: 'Points earned out of 100' });
+    score.focus();
+    await userEvent.tab();
+    await expect(help).toHaveFocus();
+    await waitFor(() => expect(canvas.getByRole('tooltip', { name: 'Points earned out of 100' })).toBeVisible());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('tooltip')).toBeNull());
+    await expect(help).toHaveFocus();
+    await expect(canvas.getByRole('columnheader', { name: /Score/ })).toHaveAttribute('aria-sort', 'none');
 });
 
 /** Set `initialSortField` and `initialSortDirection` to request names in ascending order on the first load. */
@@ -245,30 +246,28 @@ export const CompactViewport = meta.story({
 export const FixedHeight = meta.story({
     args: { fill: true },
     decorators: [componentWrapperDecorator((story) => `<div style="height: 20rem">${story}</div>`)],
-    play: async ({ canvas }) => {
-        const table = canvas.getByRole('table');
-        const scroller = table.parentElement!;
-        const header = canvas.getByRole('columnheader', { name: 'Participant' });
-        const top = header.getBoundingClientRect().top;
-        const first = canvas.getByRole('cell', { name: 'Ada Lovelace' });
-        scroller.scrollTop = scroller.scrollHeight;
-        await expect(first.getBoundingClientRect().top).toBeLessThan(top);
-        await expect(header.getBoundingClientRect().top).toBeCloseTo(top);
-        scroller.scrollTop = 0;
-    },
 });
 
-export const SearchFromSecondPage = meta.story({
-    tags: ['!dev', '!autodocs', '!manifest'],
-    play: async ({ args, canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('button', { name: 'Next page' }));
-        await expect(await canvas.findByRole('cell', { name: 'Participant 11' })).toBeVisible();
-        await userEvent.type(canvas.getByRole('searchbox', { name: 'Search' }), 'Ada');
-        await waitFor(async () => {
-            await expect(args.dataRequest).toHaveBeenLastCalledWith(expect.objectContaining({ pageIndex: 0, searchTerm: 'Ada' }));
-            await expect(canvas.getByRole('cell', { name: 'Ada Lovelace' })).toBeVisible();
-            await expect(canvas.queryByRole('cell', { name: 'Grace Hopper' })).not.toBeInTheDocument();
-            await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
-        });
-    },
+FixedHeight.test('keeps the column headings visible while rows scroll', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    const table = canvas.getByRole('table');
+    const scroller = table.parentElement!;
+    const header = canvas.getByRole('columnheader', { name: 'Participant' });
+    const top = header.getBoundingClientRect().top;
+    const first = canvas.getByRole('cell', { name: 'Ada Lovelace' });
+    scroller.scrollTop = scroller.scrollHeight;
+    await expect(first.getBoundingClientRect().top).toBeLessThan(top);
+    await expect(header.getBoundingClientRect().top).toBeCloseTo(top);
+    scroller.scrollTop = 0;
+});
+
+Default.test('starts a new search on the first page', { tags: ['!dev', '!manifest'] }, async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Next page' }));
+    await expect(await canvas.findByRole('cell', { name: 'Participant 11' })).toBeVisible();
+    await userEvent.type(canvas.getByRole('searchbox', { name: 'Search' }), 'Ada');
+    await waitFor(async () => {
+        await expect(args.dataRequest).toHaveBeenLastCalledWith(expect.objectContaining({ pageIndex: 0, searchTerm: 'Ada' }));
+        await expect(canvas.getByRole('cell', { name: 'Ada Lovelace' })).toBeVisible();
+        await expect(canvas.queryByRole('cell', { name: 'Grace Hopper' })).not.toBeInTheDocument();
+        await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    });
 });

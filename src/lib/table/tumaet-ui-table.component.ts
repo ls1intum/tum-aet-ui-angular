@@ -4,7 +4,6 @@ import {
     Component,
     DestroyRef,
     ElementRef,
-    Injector,
     TemplateRef,
     TrackByFunction,
     afterNextRender,
@@ -22,6 +21,7 @@ import {
 import { TumAetUiIconComponent, helpIcon, searchIcon, sortDownIcon, sortIcon, sortUpIcon } from '../internal/icon';
 import { TumAetUiPaginatorComponent } from '../paginator/tumaet-ui-paginator.component';
 import { CellRendererParams, ColumnDef, TumAetUiSortDirection, TumAetUiSortState, TumAetUiTableQueryEvent } from './tumaet-ui-table.types';
+import { preserveFocusOnMove } from '../internal/preserve-focus-on-move';
 import { TumAetUiTableLayoutComponent } from '../table-layout/tumaet-ui-table-layout.component';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/angular/tooltip';
@@ -46,6 +46,9 @@ const HIDE_BELOW_CLASSES: Record<NonNullable<ColumnDef<unknown>['hideBelow']>, s
  * A column with `field: 'name'` reads `row.name`. Use `accessor: row => row.owner?.name` for nested data.
  * Add `field: 'owner.name', sort: true` to that accessor to request sorting by the server key `owner.name`.
  * Use `templateRef` for custom cell markup. Its implicit context includes `data` (the row) and `value` (the resolved cell).
+ *
+ * Set `trackBy` to a stable key to keep focus on a row action when records refresh or change order. When that action
+ * disappears, focus returns to the table.
  *
  * Project extra controls beside the search field with `[tumAetUiTableToolbar]`.
  */
@@ -125,25 +128,15 @@ export class TumAetUiTableComponent<T> {
             }
             this.emitDataRequest();
         });
-        // Moving a tracked row or column can briefly detach its focused control.
-        const injector = inject(Injector);
-        effect(() => {
-            this.rows();
-            this.columns();
-            const table = this.table()?.nativeElement;
-            const active = table?.ownerDocument.activeElement;
-            if (table && active instanceof HTMLElement && table.contains(active)) {
-                afterNextRender(
-                    () => {
-                        const doc = table.ownerDocument;
-                        if (doc.activeElement === doc.body && table.contains(active)) {
-                            active.focus({ preventScroll: true });
-                        }
-                    },
-                    { injector },
-                );
-            }
-        });
+        preserveFocusOnMove(
+            this.table,
+            () => {
+                this.rows();
+                this.columns();
+                this.rowActions();
+            },
+            'container',
+        );
         effect(() => {
             const total = this.totalRecords();
             const rows = this.effectivePageSize();

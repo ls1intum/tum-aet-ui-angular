@@ -20,12 +20,13 @@ interface Row {
             <div role="columnheader">Name</div>
         </tumaet-ui-table-virtual-scroll>
         <ng-template #rowTpl let-row let-index="index">
-            <div role="cell">{{ index }}. {{ row.name }}</div>
+            <div role="cell">{{ index }}. {{ row.name }} <button type="button" (click)="edited = row">Edit</button></div>
         </ng-template>
     `,
     imports: [TumAetUiTableVirtualScrollComponent],
 })
 class HostComponent {
+    edited?: Row;
     readonly size = signal(40);
     readonly items = signal(Array.from({ length: 10_000 }, (_, i) => ({ name: `logger-${i}` })));
     readonly trackBy = vi.fn((_index: number, row: Row) => row.name);
@@ -77,6 +78,43 @@ describe('TumAetUiTableVirtualScrollComponent', () => {
         host.items.update((items) => items.map((item) => ({ ...item })));
         fixture.detectChanges();
         expect(viewport.querySelector('[aria-rowindex="8002"]')).toBe(row);
+    });
+
+    it('retains the focused key across deep scrolling and reordering without scanning on scroll', async () => {
+        const host = fixture.componentInstance;
+        const action = viewport.querySelector('button')!;
+        action.focus();
+        host.trackBy.mockClear();
+        scrollToRow(8000);
+        expect(host.trackBy.mock.calls.length).toBeLessThan(20);
+        expect(document.activeElement).toBe(action);
+        expect(viewport.querySelectorAll('[role="row"]').length).toBeLessThan(20);
+
+        const refreshed = { ...host.items()[0] };
+        host.items.update((items) => [...items.slice(1), refreshed]);
+        await fixture.whenStable();
+        expect(viewport.querySelector('[aria-rowindex="10001"] button')).toBe(action);
+        expect(document.activeElement).toBe(action);
+        expect(viewport.scrollTop).toBe(8000 * 40);
+        action.click();
+        expect(host.edited).toBe(refreshed);
+
+        viewport.focus();
+        await fixture.whenStable();
+        expect(document.activeElement).toBe(viewport);
+        expect(action.isConnected).toBe(false);
+    });
+
+    it('returns focus to the viewport when the focused row disappears, including an empty result', async () => {
+        const host = fixture.componentInstance;
+        viewport.querySelector('button')!.focus();
+        host.items.update((items) => items.slice(1));
+        await fixture.whenStable();
+        expect(document.activeElement).toBe(viewport);
+        viewport.querySelector('button')!.focus();
+        host.items.set([]);
+        await fixture.whenStable();
+        expect(document.activeElement).toBe(viewport);
     });
 
     it('clamps a stale scroll offset immediately when the collection shrinks or empties', () => {

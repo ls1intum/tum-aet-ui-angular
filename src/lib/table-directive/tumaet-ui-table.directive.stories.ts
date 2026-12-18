@@ -129,11 +129,11 @@ export class ExampleComponent {
             },
         },
     },
+});
 
-    play: async ({ canvas }) => {
-        const participantHeader = canvas.getByRole('columnheader', { name: /Participant/ });
-        await expect(participantHeader).toHaveAttribute('aria-sort', 'ascending');
-    },
+Default.test('announces the active sort direction on the header', { tags: ['!dev', '!manifest'] }, async ({ canvas }) => {
+    const participantHeader = canvas.getByRole('columnheader', { name: /Participant/ });
+    await expect(participantHeader).toHaveAttribute('aria-sort', 'ascending');
 });
 
 /** With `sortOrder` at zero, even the active column starts in `defaultSortOrder`. Here the first selection sorts descending. */
