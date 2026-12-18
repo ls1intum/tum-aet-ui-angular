@@ -20,9 +20,13 @@
         gap: inherit;
     }
 
-    /* Keep a pending action readable while the native button blocks repeat clicks. */
+    /* Mute the action without fading the label and spinner into the page. */
     button:disabled[aria-busy='true'] {
         opacity: 1;
+
+        @media (forced-colors: none) {
+            filter: saturate(0.5);
+        }
     }
 
     .tumaet-ui-button-content:empty {
