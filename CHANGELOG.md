@@ -24,8 +24,8 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
   Use `TumAetUiDialogParts` or `TumAetUiSelectParts` for direct composition.
 - Provide an `ariaLabel` for Progress Bar. Fixed Select Button choices use radio semantics.
   Multi Select renders its summary in a button. Keep interactive elements outside that summary.
-- Mark a leading Button icon with `tumAetUiIcon` to keep its label visible during loading. Loading buttons use
-  muted colors and keep the label and spinner at full opacity. Icon-only buttons match text button heights.
+- Mark a leading Button icon with `tumAetUiIcon` to keep its label visible during loading. Loading buttons keep
+  their original color at 80% opacity and use full opacity in forced colors. Icon-only buttons match text button heights.
   Filled actions have distinct hover and pressed colors in both themes.
 - Select and Multi Select remove the gap above results. Select Button fills the selected segment.
   The paginator shows the page-size label when space permits and keeps the native selector.
