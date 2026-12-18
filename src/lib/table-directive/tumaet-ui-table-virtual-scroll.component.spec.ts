@@ -80,6 +80,18 @@ describe('TumAetUiTableVirtualScrollComponent', () => {
         expect(viewport.querySelector('[aria-rowindex="8002"]')).toBe(row);
     });
 
+    it('keeps the same window and keys when focus moves between mounted rows', async () => {
+        const { trackBy } = fixture.componentInstance;
+        const buttons = viewport.querySelectorAll('button');
+        trackBy.mockClear();
+        buttons[0].focus();
+        await fixture.whenStable();
+        buttons[1].focus();
+        await fixture.whenStable();
+        expect(document.activeElement).toBe(buttons[1]);
+        expect(trackBy).not.toHaveBeenCalled();
+    });
+
     it('retains the focused key across deep scrolling and reordering without scanning on scroll', async () => {
         const host = fixture.componentInstance;
         const action = viewport.querySelector('button')!;
@@ -89,6 +101,11 @@ describe('TumAetUiTableVirtualScrollComponent', () => {
         expect(host.trackBy.mock.calls.length).toBeLessThan(20);
         expect(document.activeElement).toBe(action);
         expect(viewport.querySelectorAll('[role="row"]').length).toBeLessThan(20);
+
+        host.items.update((items) => items.map((item) => ({ ...item })));
+        await fixture.whenStable();
+        action.click();
+        expect(host.edited).toBe(host.items()[0]);
 
         const refreshed = { ...host.items()[0] };
         host.items.update((items) => [...items.slice(1), refreshed]);

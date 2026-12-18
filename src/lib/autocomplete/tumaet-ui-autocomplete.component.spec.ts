@@ -101,6 +101,20 @@ describe('Autocomplete', () => {
         return Array.from(document.querySelectorAll('[role="group"]'), (chip) => chip.getAttribute('aria-label')!);
     }
 
+    it('rejects duplicate custom keys in the suggestions before registering rows', async () => {
+        host.people.set([ada, { ...grace, login: ada.login }]);
+        await render();
+        field.focus();
+        expect(() => fixture.detectChanges()).toThrow(/Autocomplete suggestions must have unique keys/);
+        expect(host.selected).not.toHaveBeenCalled();
+    });
+
+    it('rejects duplicate custom keys in the form before a chip can remove another value', () => {
+        host.multiple.set(true);
+        host.control.setValue([ada, { ...grace, login: ada.login }]);
+        expect(() => fixture.detectChanges()).toThrow(/Autocomplete chips must have unique keys/);
+    });
+
     it.each([false, true])('cancels the pending search on Escape, then accepts the next edit (multiple=%s)', async (multiple) => {
         host.multiple.set(multiple);
         await render();
@@ -543,5 +557,165 @@ describe('Autocomplete', () => {
         await modelFixture.whenStable();
         expect(input.value).toBe('');
         expect(modelFixture.componentInstance.topic).toBeUndefined();
+    });
+});
+
+@Component({
+    imports: [TumAetUiAutoCompleteComponent, ReactiveFormsModule],
+    template: `
+        <form>
+            <tumaet-ui-autocomplete
+                name="assessor"
+                ariaLabel="Assessor"
+                optionLabel="label"
+                completeOnFocus
+                [formControl]="control"
+                [suggestions]="options()"
+                [multiple]="multiple"
+                (optionSelected)="selected($event.value)"
+                (optionRemoved)="removed($event.value)"
+            />
+        </form>
+    `,
+})
+class DefaultIdentityHost {
+    readonly control = new FormControl<unknown>(null);
+    readonly options = signal<unknown[]>([]);
+    multiple = false;
+    readonly selected = vi.fn();
+    readonly removed = vi.fn();
+}
+
+describe('Autocomplete without an explicit key', () => {
+    let fixture: ComponentFixture<DefaultIdentityHost>;
+    let host: DefaultIdentityHost;
+    let field: HTMLInputElement;
+    let form: HTMLFormElement;
+
+    beforeEach(() => {
+        fixture = TestBed.createComponent(DefaultIdentityHost);
+        host = fixture.componentInstance;
+    });
+
+    async function open(options: unknown[]): Promise<void> {
+        host.options.set(options);
+        fixture.detectChanges();
+        form = fixture.nativeElement.querySelector('form');
+        field = form.querySelector<HTMLInputElement>('[role="combobox"]')!;
+        field.focus();
+        await fixture.whenStable();
+    }
+
+    function rows(): HTMLElement[] {
+        return Array.from(document.querySelectorAll('[role="option"]'));
+    }
+
+    function press(key: string): void {
+        field.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        fixture.detectChanges();
+    }
+
+    it('rejects duplicate default keys even when labels differ', async () => {
+        await expect(
+            open([
+                { id: 1, label: 'Alice' },
+                { id: 1, label: 'Bob' },
+            ]),
+        ).rejects.toThrow(/must have unique keys/);
+        expect(host.selected).not.toHaveBeenCalled();
+    });
+
+    it.each(['click', 'keyboard'])('commits the first nested object with duplicate labels by %s', async (action) => {
+        const people = ['alice', 'bob'].map((login) => ({ assessor: { login }, label: 'Reviewer' }));
+        await open(people);
+        field.value = 'rev';
+        field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        fixture.detectChanges();
+        const [alice, bob] = rows();
+        expect(alice.id).not.toBe(bob.id);
+        press('ArrowDown');
+        expect(field.getAttribute('aria-activedescendant')).toBe(alice.id);
+        press('ArrowDown');
+        expect(field.getAttribute('aria-activedescendant')).toBe(bob.id);
+        if (action === 'click') {
+            alice.click();
+        } else {
+            press('ArrowUp');
+            press('Enter');
+        }
+        await fixture.whenStable();
+        expect(host.control.value).toBe(people[0]);
+        expect(host.selected).toHaveBeenCalledOnce();
+        expect(host.selected.mock.calls[0][0]).toBe(people[0]);
+        expect(new FormData(form).get('assessor')).toBe('Reviewer');
+    });
+
+    it('drops the highlight when an unkeyed object is replaced with an equal-looking row', async () => {
+        const first = { label: 'Reviewer', assessor: { login: 'alice' } };
+        await open([first]);
+        press('ArrowDown');
+        const active = rows()[0];
+        expect(field.getAttribute('aria-activedescendant')).toBe(active.id);
+        const replacement = { ...first, assessor: { login: 'bob' } };
+        host.options.set([replacement]);
+        fixture.detectChanges();
+        press('Enter');
+        expect(host.selected).not.toHaveBeenCalled();
+        await fixture.whenStable();
+        expect(field.hasAttribute('aria-activedescendant')).toBe(false);
+        expect(rows()[0]).not.toBe(active);
+        press('Enter');
+        expect(host.selected).not.toHaveBeenCalled();
+    });
+
+    it('keeps the active sign of zero after programmatic changes', async () => {
+        host.control.setValue(0);
+        await open([0, -0]);
+        expect(rows().map((row) => row.getAttribute('aria-selected'))).toEqual(['true', 'false']);
+        host.control.setValue(-0);
+        await fixture.whenStable();
+        field.blur();
+        field.focus();
+        await fixture.whenStable();
+        expect(rows().map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true']);
+    });
+
+    it('keeps typed primitives distinct for selection and removal while submitting their original text', async () => {
+        host.multiple = true;
+        host.control.setValue([1, false]);
+        await open([1, '1', false, 'false']);
+        expect(rows().map((row) => row.getAttribute('aria-selected'))).toEqual(['true', 'false', 'true', 'false']);
+        press('ArrowDown');
+        expect(field.getAttribute('aria-activedescendant')).toBe(rows()[1].id);
+        press('Enter');
+        await fixture.whenStable();
+        expect(host.control.value).toEqual([1, false, '1']);
+        expect(new FormData(form).getAll('assessor')).toEqual(['1', 'false', '1']);
+        form.querySelector<HTMLButtonElement>('button')!.click();
+        await fixture.whenStable();
+        expect(host.removed).toHaveBeenCalledExactlyOnceWith(1);
+        expect(host.control.value).toEqual([false, '1']);
+    });
+
+    it('retains the active key across a reorder, commits the fresh object and preserves the original chip', async () => {
+        host.multiple = true;
+        const picked = { id: 1, label: 'Same' };
+        const other = { id: '1', label: 'Same' };
+        host.control.setValue([picked]);
+        await open([{ ...picked }, other]);
+        press('ArrowDown');
+        const active = rows()[1];
+        expect(field.getAttribute('aria-activedescendant')).toBe(active.id);
+        const refreshed = { ...other };
+        host.options.set([refreshed, { ...picked }]);
+        await fixture.whenStable();
+        expect(rows()[0]).toBe(active);
+        expect(rows()[1].getAttribute('aria-disabled')).toBe('true');
+        expect(field.getAttribute('aria-activedescendant')).toBe(active.id);
+        press('Enter');
+        await fixture.whenStable();
+        expect(host.selected.mock.calls[0][0]).toBe(refreshed);
+        expect((host.control.value as unknown[])[0]).toBe(picked);
+        expect(new FormData(form).getAll('assessor')).toEqual(['1', '1']);
     });
 });

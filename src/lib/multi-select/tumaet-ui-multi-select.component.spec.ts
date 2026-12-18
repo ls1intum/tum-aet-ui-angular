@@ -55,6 +55,55 @@ describe('TumAetUiMultiSelectComponent', () => {
         fixture.detectChanges();
     }
 
+    it('ignores Enter immediately after the highlighted option is removed', async () => {
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        trigger().focus();
+        press('ArrowDown');
+        await vi.waitFor(() => expect(trigger().getAttribute('aria-activedescendant')).toBe(options()[0].id));
+        fixture.componentRef.setInput('options', OPTIONS.slice(1));
+        fixture.detectChanges();
+        press('Enter');
+        expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('rejects duplicate optionValue keys before the SDK can select the wrong row', () => {
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        fixture.componentRef.setInput('options', [OPTIONS[0], { ...OPTIONS[1], value: OPTIONS[0].value }]);
+        expect(() => fixture.detectChanges()).toThrow(/must have unique keys/);
+        expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('rejects duplicate values from the form instead of toggling both at once', () => {
+        expect(() => component.writeValue(['a', 'a'])).toThrow(/must have unique keys/);
+    });
+
+    it('preserves the typed selection and keyboard highlight when options are refreshed', async () => {
+        const data = [
+            { label: 'Number', value: 1 },
+            { label: 'String', value: '1' },
+        ];
+        fixture.componentRef.setInput('options', data);
+        component.writeValue([1]);
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        fixture.detectChanges();
+        trigger().focus();
+        press('ArrowDown');
+        await vi.waitFor(() => expect(trigger().getAttribute('aria-activedescendant')).toBe(options()[0].id));
+        press('End');
+        const string = options()[1];
+        fixture.componentRef.setInput('options', [{ ...data[1] }, { ...data[0], label: 'Renamed' }]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(triggerText()).toBe('Renamed');
+        expect(options()[0]).toBe(string);
+        expect(trigger().getAttribute('aria-activedescendant')).toBe(string.id);
+        press('Enter');
+        expect(changed).toHaveBeenCalledExactlyOnceWith([1, '1']);
+    });
+
     it('renders the placeholder when nothing is chosen', () => {
         fixture.componentRef.setInput('placeholder', 'Pick some');
         fixture.detectChanges();

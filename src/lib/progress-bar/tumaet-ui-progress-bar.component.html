@@ -1,4 +1,4 @@
-<div uiProgress [value]="normalizedValue()" [attr.aria-label]="ariaLabel()" [format]="formatPercent">
+<div uiProgress [attr.data-size]="size()" [attr.data-severity]="severity()" [value]="normalizedValue()" [attr.aria-label]="ariaLabel()" [format]="formatPercent">
     <div uiProgressTrack>
         <div uiProgressIndicator></div>
     </div>

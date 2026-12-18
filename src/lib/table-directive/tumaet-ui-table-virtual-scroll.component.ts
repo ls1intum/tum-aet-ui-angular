@@ -87,7 +87,7 @@ export class TumAetUiTableVirtualScrollComponent<T> {
         return Math.max(0, Math.min(first, this.items().length - this.visibleCount()));
     });
     // Look up a moved key only on data changes. Scrolling and resizing never scan the collection.
-    protected readonly focusedRow = linkedSignal<readonly T[], { index: number; key: unknown } | undefined>({
+    protected readonly focusedRow = linkedSignal<readonly T[], { index: number; item: T; key: unknown } | undefined>({
         source: this.items,
         computation: (items, previous) => {
             const row = previous?.value;
@@ -95,28 +95,35 @@ export class TumAetUiTableVirtualScrollComponent<T> {
                 return undefined;
             }
             const matches = (item: T, index: number) => Object.is(this.rowKey(index, item), row.key);
-            if (row.index < items.length && matches(items[row.index], row.index)) {
-                return row;
-            }
-            const index = items.findIndex(matches);
-            return index < 0 ? undefined : { index, key: row.key };
+            const index = row.index < items.length && matches(items[row.index], row.index) ? row.index : items.findIndex(matches);
+            return index < 0 ? undefined : { index, item: items[index], key: row.key };
         },
     });
 
-    protected readonly visibleRows = computed(() => {
+    private readonly windowRows = computed(() => {
         const items = this.items();
         const start = Math.max(0, this.firstVisible() - BUFFER_ROWS);
         const end = Math.min(items.length, this.firstVisible() + this.visibleCount() + BUFFER_ROWS);
-        const indices = Array.from({ length: end - start }, (_, offset) => start + offset);
-        const focused = this.focusedRow()?.index;
-        if (focused !== undefined) {
-            if (focused < start) {
-                indices.unshift(focused);
-            } else if (focused >= end) {
-                indices.push(focused);
-            }
+        return Array.from({ length: end - start }, (_, offset) => {
+            const index = start + offset;
+            return { index, item: items[index], key: this.rowKey(index, items[index]) };
+        });
+    });
+
+    // Tabbing between mounted controls need not rebuild the window or recalculate its keys.
+    protected readonly visibleRows = computed(() => {
+        const rows = this.windowRows();
+        const focused = this.focusedRow();
+        if (!focused || !rows.length) {
+            return rows;
         }
-        return indices.map((index) => ({ index, item: items[index], key: this.rowKey(index, items[index]) }));
+        if (focused.index < rows[0].index) {
+            return [focused, ...rows];
+        }
+        if (focused.index > rows[rows.length - 1].index) {
+            return [...rows, focused];
+        }
+        return rows;
     });
 
     private rowKey(index: number, item: T): unknown {

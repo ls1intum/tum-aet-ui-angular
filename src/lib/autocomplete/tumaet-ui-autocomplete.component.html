@@ -8,10 +8,9 @@
     [query]="query()"
     [open]="open()"
     [disabled]="isDisabled()"
-    [name]="multiple() ? name() : undefined"
     [filter]="false"
-    [itemToLabel]="valueLabel"
-    [itemToValue]="itemToValue()"
+    [itemToLabel]="itemLabel"
+    [itemToValue]="itemKey"
     (beforeQueryChange)="onQueryChange($event)"
     (beforeValueChange)="onSelection($event)"
     (beforeOpenChange)="onOpenChange($event)"
@@ -34,20 +33,21 @@
 
     @if (multiple()) {
         <div uiComboboxChips>
-            @for (item of chips(); track trackItem(item)) {
+            @for (item of chips(); track item.key) {
                 <span uiComboboxChip [value]="item">
-                    <span class="tumaet:truncate">{{ valueLabel(item) }}</span>
-                    <button
-                        uiComboboxChipRemove
-                        type="button"
-                        [attr.aria-label]="(removeAriaLabel() ?? ('tumAetUi.autocomplete.remove' | tumAetUiTranslate)) + ' ' + valueLabel(item)"
-                    >
+                    <span class="tumaet:truncate">{{ item.label }}</span>
+                    <button uiComboboxChipRemove type="button" [attr.aria-label]="(removeAriaLabel() ?? ('tumAetUi.autocomplete.remove' | tumAetUiTranslate)) + ' ' + item.label">
                         <tumaet-ui-icon [path]="closeIcon" />
                     </button>
                 </span>
             }
             <ng-container [ngTemplateOutlet]="field" />
         </div>
+        @if (name(); as fieldName) {
+            @for (item of chips(); track item.key) {
+                <input type="hidden" [name]="fieldName" value="{{ item.submission }}" [disabled]="isDisabled()" />
+            }
+        }
     } @else {
         <ng-container [ngTemplateOutlet]="field" />
     }
@@ -55,24 +55,24 @@
     <div *uiComboboxContent="{ anchor: anchor, sideOffset: 4 }">
         <div uiComboboxEmpty>{{ emptyMessage() ?? ('tumAetUi.autocomplete.empty' | tumAetUiTranslate) }}</div>
         <div uiComboboxList>
-            @for (option of suggestions(); track trackItem(option)) {
+            @for (option of rows(); track option.key) {
                 <div
                     uiComboboxItem
                     #row="uiComboboxItem"
                     [value]="option"
-                    [label]="valueLabel(option)"
-                    [disabled]="isOptionDisabled(option) || (multiple() && row.state().selected)"
+                    [label]="option.label"
+                    [disabled]="isOptionDisabled(option.item) || (multiple() && row.state().selected)"
                 >
                     @if (optionTemplate(); as template) {
-                        <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: option }" />
+                        <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: option.item }" />
                     } @else {
-                        <span class="tumaet:truncate">{{ valueLabel(option) }}</span>
+                        <span class="tumaet:truncate">{{ option.label }}</span>
                     }
                 </div>
             }
         </div>
         @if (footerMessage(); as message) {
-            <div role="status">{{ message }}</div>
+            <div role="status" class="tumaet-ui-autocomplete-footer">{{ message }}</div>
         }
     </div>
 </div>

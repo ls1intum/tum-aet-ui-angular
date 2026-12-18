@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, TemplateRef, computed, contentChild
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { TumAetUiIconComponent, checkIcon, chevronDownIcon } from '../internal/icon';
-import { Select, SelectContent, SelectEmpty, SelectItem, SelectItemIndicator, SelectList, SelectTrigger } from '@ui-sdk/angular/select';
+import { Select, SelectContent, SelectEmpty, SelectItem, SelectItemIndicator, SelectList, SelectTrigger, type SelectValueChange } from '@ui-sdk/angular/select';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
+import { requireUniqueKeys } from '../internal/option-control';
 import { SelectControl } from '../select/select-control';
 
 export type TumAetUiMultiSelectSize = 'small' | 'large';
@@ -39,11 +40,10 @@ export class TumAetUiMultiSelectComponent extends SelectControl<unknown[]> {
     protected readonly chevronDownIcon = chevronDownIcon;
     protected readonly checkIcon = checkIcon;
     protected readonly values = signal<unknown[]>([]);
-    protected readonly items = computed(() => this.options().map((option) => ({ value: this.resolveValue(option), label: this.label(option), option })));
     protected readonly selectedOptions = computed(() => {
-        const selected = new Set(this.values());
-        return this.items()
-            .filter((item) => selected.has(item.value))
+        const selected = new Set(this.values().map(this.itemKey));
+        return this.resolvedOptions()
+            .filter((item) => selected.has(item.key))
             .map((item) => item.option);
     });
     protected readonly summary = computed(() =>
@@ -53,10 +53,22 @@ export class TumAetUiMultiSelectComponent extends SelectControl<unknown[]> {
     );
 
     writeValue(value: unknown): void {
-        this.values.set(Array.isArray(value) ? value : []);
+        const values = Array.isArray(value) ? value : [];
+        requireUniqueKeys(values, this.itemKey, 'Multi Select values');
+        this.values.set(values);
     }
 
-    protected select(values: unknown[]): void {
+    protected select(change: SelectValueChange<unknown[]>): void {
+        const values = change.value;
+        if (change.reason === 'item-press') {
+            // Only the toggled value must still be present. A filter may hide other selected values.
+            const previous = this.values();
+            const toggled = values.length > previous.length ? values.at(-1) : previous.find((value, index) => !Object.is(value, values[index]));
+            if (!this.resolvedOptions().some((item) => Object.is(item.value, toggled))) {
+                change.cancel();
+                return;
+            }
+        }
         this.values.set(values);
         this.onChange([...values]);
         this.selectionChange.emit([...values]);

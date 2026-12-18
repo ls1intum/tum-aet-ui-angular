@@ -1,0 +1,77 @@
+@layer tumaet-ui {
+    [data-slot='progress'] {
+        display: flex;
+        align-items: center;
+        gap: calc(3 * var(--tumaet-ui-spacing));
+        min-block-size: calc(5 * var(--tumaet-ui-spacing));
+    }
+
+    [data-slot='progress-track'] {
+        flex: 1;
+        overflow: hidden;
+        block-size: calc(2.5 * var(--tumaet-ui-spacing));
+        background: var(--tumaet-ui-border-color);
+        border-radius: var(--tumaet-ui-radius-md);
+    }
+
+    [data-slot='progress-indicator'] {
+        block-size: 100%;
+        border-radius: inherit;
+        background: var(--tumaet-ui-primary-color);
+    }
+
+    [data-slot='progress'][data-severity='success'] [data-slot='progress-indicator'] {
+        background: var(--tumaet-ui-state-success);
+    }
+
+    [data-slot='progress'][data-severity='warn'] [data-slot='progress-indicator'] {
+        background: var(--tumaet-ui-state-warning);
+    }
+
+    [data-slot='progress'][data-severity='danger'] [data-slot='progress-indicator'] {
+        background: var(--tumaet-ui-state-danger);
+    }
+
+    [data-slot='progress'][data-severity='info'] [data-slot='progress-indicator'] {
+        background: var(--tumaet-ui-state-info);
+    }
+
+    .tumaet-ui-progress-bar-label {
+        max-inline-size: 60%;
+        overflow-wrap: anywhere;
+        font-size: var(--tumaet-ui-font-size-sm);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--tumaet-ui-text-color);
+    }
+
+    .tumaet-ui-progress-bar-label:empty,
+    [data-slot='progress'][data-size='small'] .tumaet-ui-progress-bar-label {
+        display: none;
+    }
+
+    [data-slot='progress'][data-size='small'] {
+        min-block-size: 0;
+    }
+
+    [data-slot='progress'][data-size='small'] [data-slot='progress-track'] {
+        block-size: calc(1.5 * var(--tumaet-ui-spacing));
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        [data-slot='progress-indicator'] {
+            transition: width var(--tumaet-ui-progress-bar-transition-duration) ease-in-out;
+        }
+    }
+
+    @media (forced-colors: active) {
+        [data-slot='progress-track'] {
+            border: 1px solid CanvasText;
+        }
+
+        [data-slot='progress'][data-severity] [data-slot='progress-indicator'] {
+            background: Highlight;
+            forced-color-adjust: none;
+        }
+    }
+}

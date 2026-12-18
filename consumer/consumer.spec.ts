@@ -12,7 +12,7 @@ test('links the published library and supplies forms, overlays, icons, typograph
         const style = getComputedStyle(button);
         return { fontFamily: style.fontFamily, lineHeight: style.lineHeight };
     });
-    await trigger.click();
+    await trigger.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Published package' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
@@ -95,15 +95,17 @@ test('applies the app accent to the selected tab only inside the AET theme', asy
     await expect(page.getByRole('tabpanel')).toHaveText(['Settings panel']);
 });
 
-test('Escape dismisses help without discarding the dialog draft', async ({ page }) => {
+test('Escape dismisses help without discarding the dialog draft', async ({ page, browserName }) => {
     await page.goto('/');
     await page.getByRole('checkbox', { name: 'Accept terms' }).check();
     const opener = page.getByRole('button', { name: 'Open dialog' });
-    await opener.click();
+    await expect(opener).toBeEnabled();
+    await opener.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Published package' });
     const title = dialog.getByRole('textbox', { name: 'Title' });
     await title.fill('Algorithms');
-    await page.keyboard.press('Tab');
+    // macOS WebKit reserves plain Tab for text controls by default.
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
     const help = dialog.getByRole('button', { name: 'Title help' });
     await expect(help).toBeFocused();
     const tooltip = page.getByRole('tooltip');
@@ -133,7 +135,8 @@ for (const { name, selection, protectedDialog } of [
             await page.getByRole('checkbox', { name: 'Close dialog on Escape' }).uncheck();
         }
         const opener = page.getByRole('button', { name: 'Open dialog' });
-        await opener.click();
+        await expect(opener).toBeEnabled();
+        await opener.press('Enter');
         const dialog = page.getByRole('dialog', { name: 'Published package' });
         const title = dialog.getByRole('textbox', { name: 'Title' });
         await title.fill('Draft');
@@ -168,5 +171,29 @@ for (const { name, selection, protectedDialog } of [
         }
         await expect(dialog).toBeHidden();
         await expect(opener).toBeFocused();
+    });
+}
+
+for (const input of ['keyboard', 'pointer']) {
+    test(`commits the chosen reviewer from nested search results by ${input}`, async ({ page }) => {
+        await page.goto('/');
+        await page.getByRole('checkbox', { name: 'Accept terms' }).check();
+        await page.getByRole('button', { name: 'Open dialog' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Published package' });
+        const search = dialog.getByRole('combobox', { name: 'Reviewer' });
+        await search.fill('Turner');
+        const options = page.getByRole('option');
+        await expect(options).toHaveText(['Alice Turner', 'Bob Turner']);
+        if (input === 'keyboard') {
+            await search.press('ArrowDown');
+            await expect(search).toHaveAttribute('aria-activedescendant', (await options.first().getAttribute('id'))!);
+            await search.press('Enter');
+        } else {
+            await options.first().click();
+        }
+        await expect(dialog.getByRole('status', { name: 'Assigned login' })).toHaveText('alice');
+        await expect(search).toHaveValue('Alice Turner');
+        await expect(search).toBeFocused();
+        await expect(search).toHaveAttribute('aria-expanded', 'false');
     });
 }

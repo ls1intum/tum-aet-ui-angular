@@ -12,11 +12,16 @@ export default defineConfig({
     forbidOnly: true,
     retries: 0,
     workers: 1,
+    projects: [
+        { name: 'chromium', use: { browserName: 'chromium' } },
+        { name: 'firefox', use: { browserName: 'firefox' } },
+        { name: 'webkit', use: { browserName: 'webkit' } },
+    ],
     reporter: 'list',
     outputDir: process.env.TUM_AET_UI_CONSUMER_RESULTS ?? resolve(process.cwd(), 'build/test-results/consumer'),
     use: { baseURL: 'http://127.0.0.1:6206', trace: 'retain-on-failure' },
     webServer: {
-        command: 'pnpm exec vite preview --outDir "$TUM_AET_UI_CONSUMER_DIR/dist/browser" --host 127.0.0.1 --port 6206 --strictPort',
+        command: 'pnpm exec vite preview "$TUM_AET_UI_CONSUMER_DIR" --outDir dist/browser --host 127.0.0.1 --port 6206 --strictPort',
         cwd: process.cwd(),
         env: { TUM_AET_UI_CONSUMER_DIR: consumerDirectory },
         url: 'http://127.0.0.1:6206',

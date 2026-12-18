@@ -3,6 +3,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { bootstrapApplication } from '@angular/platform-browser';
 // Most components come from their entry points, the way a consuming application imports them. The tabs come from the package root,
 // which exports the same symbols: both paths of the published package have to work.
+import { TumAetUiAutoCompleteComponent } from '@tumaet/ui-angular/autocomplete';
 import { TumAetUiButtonComponent, TumAetUiButtonDirective } from '@tumaet/ui-angular/button';
 import { TumAetUiCheckboxComponent } from '@tumaet/ui-angular/checkbox';
 import { TumAetUiDialogComponent } from '@tumaet/ui-angular/dialog';
@@ -21,6 +22,7 @@ import { TumAetUiTabsParts } from '@tumaet/ui-angular';
         TumAetUiTabsParts,
         TumAetUiTooltipParts,
         ReactiveFormsModule,
+        TumAetUiAutoCompleteComponent,
         TumAetUiButtonComponent,
         TumAetUiButtonDirective,
         TumAetUiCheckboxComponent,
@@ -44,6 +46,11 @@ import { TumAetUiTabsParts } from '@tumaet/ui-angular';
             <tumaet-ui-select ariaLabel="Format" [options]="['PDF', 'Video']" [formControl]="format" />
             <tumaet-ui-select ariaLabel="Lecture" [options]="['Week 1', 'Week 2']" [formControl]="lecture" filter filterAriaLabel="Filter lectures" />
             <tumaet-ui-multi-select ariaLabel="Groups" [options]="['A', 'B']" [formControl]="groups" />
+            @defer (when visible()) {
+                <label for="reviewer">Reviewer</label>
+                <tumaet-ui-autocomplete inputId="reviewer" optionLabel="label" [suggestions]="reviewers" [formControl]="reviewer" [debounceMs]="0" [minLength]="0" />
+                <output aria-label="Assigned login">{{ assignedLogin() }}</output>
+            }
         </tumaet-ui-dialog>
         <ng-container uiMenu (action)="chosen.set($event.value)">
             <button type="button" tumAetUiButton uiMenuTrigger>Course actions</button>
@@ -92,6 +99,17 @@ class ConsumerApp {
     readonly lecture = new FormControl('Week 1');
     readonly groups = new FormControl(['A']);
     readonly chosen = signal('nothing');
+    // Search results can wrap a person without a top-level id.
+    readonly reviewers = [
+        { person: { login: 'alice' }, label: 'Alice Turner' },
+        { person: { login: 'bob' }, label: 'Bob Turner' },
+    ];
+    readonly reviewer = new FormControl<(typeof this.reviewers)[number] | string | null | undefined>(null);
+
+    assignedLogin(): string {
+        const value = this.reviewer.value;
+        return value && typeof value === 'object' ? value.person.login : '';
+    }
 }
 
 void bootstrapApplication(ConsumerApp);

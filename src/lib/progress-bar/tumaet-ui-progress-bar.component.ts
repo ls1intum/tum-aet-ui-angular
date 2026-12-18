@@ -15,7 +15,7 @@ export type TumAetUiProgressBarSize = 'small' | 'default';
 @Component({
     selector: 'tumaet-ui-progress-bar',
     templateUrl: './tumaet-ui-progress-bar.component.html',
-    styleUrl: './tumaet-ui-progress-bar.component.css',
+    styleUrls: ['./tumaet-ui-progress-bar.component.css', './parts.css'],
     imports: [Progress, ProgressTrack, ProgressIndicator, ProgressValue],
     host: {
         class: 'tumaet-ui-progress-bar',

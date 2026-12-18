@@ -3,13 +3,12 @@
     virtualFocus
     [open]="isDisabled() ? false : undefined"
     [items]="items()"
-    [itemToValue]="itemKey"
     [value]="selected()?.value ?? null"
     [disabled]="isDisabled()"
     [required]="required()"
     [filter]="match()"
     (beforeQueryChange)="!$event.composing && filterTextChange.emit($event.value.trim())"
-    (valueChange)="select($event)"
+    (beforeValueChange)="select($event)"
     (openChange)="!$event && onTouched()"
 >
     <button

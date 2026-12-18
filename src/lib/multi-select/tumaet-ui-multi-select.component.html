@@ -3,12 +3,12 @@
     multiple
     virtualFocus
     [open]="isDisabled() ? false : undefined"
-    [items]="items()"
+    [items]="resolvedOptions()"
     [itemToValue]="itemKey"
     [value]="values()"
     [disabled]="isDisabled()"
     [required]="required()"
-    (valueChange)="select($event)"
+    (beforeValueChange)="select($event)"
     (openChange)="!$event && onTouched()"
 >
     <button
@@ -41,7 +41,7 @@
     <div *uiSelectContent="{ align: 'start', sideOffset: 4 }">
         <div uiSelectEmpty>{{ emptyMessage() ?? ('tumAetUi.select.empty' | tumAetUiTranslate) }}</div>
         <div uiSelectList>
-            @for (item of items(); track item.value) {
+            @for (item of resolvedOptions(); track item.key) {
                 <div uiSelectItem #row="uiSelectItem" [value]="item.value" [label]="item.label">
                     <span aria-hidden="true" class="tumaet-ui-multi-select-box">
                         <tumaet-ui-icon *uiSelectItemIndicator [path]="checkIcon" />

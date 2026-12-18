@@ -41,6 +41,14 @@ describe('TumAetUiSelectButtonComponent', () => {
         return Array.from(host.querySelectorAll('button'));
     }
 
+    it('rejects duplicate optionValue keys before the SDK can select the wrong row', () => {
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        fixture.componentRef.setInput('options', [OPTIONS[0], { ...OPTIONS[1], value: OPTIONS[0].value }]);
+        expect(() => fixture.detectChanges()).toThrow(/must have unique keys/);
+        expect(changed).not.toHaveBeenCalled();
+    });
+
     it('exposes a toggle-button group and renders one option per entry with its label', () => {
         expect(host.querySelector('[role="group"]')).not.toBeNull();
         const rendered = buttons();

@@ -17,7 +17,7 @@ let nextPanelId = 0;
 @Component({
     selector: 'tumaet-ui-panel',
     templateUrl: './tumaet-ui-panel.component.html',
-    styleUrl: './tumaet-ui-panel.component.css',
+    styleUrls: ['./tumaet-ui-panel.component.css', './parts.css'],
     imports: [Collapsible, CollapsibleTrigger, CollapsiblePanel],
     host: {
         class: 'tumaet-ui-panel tumaet:border tumaet:border-border tumaet:rounded-md tumaet:bg-content-background tumaet:text-text',

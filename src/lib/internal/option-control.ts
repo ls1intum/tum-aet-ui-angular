@@ -15,8 +15,20 @@ export function createOptionKey(): (value: unknown) => string {
             }
             return key;
         }
-        return `${typeof value}:${String(value)}`;
+        return `${typeof value}:${Object.is(value, -0) ? '-0' : String(value)}`;
     };
+}
+
+// A duplicate overwrites the SDK's registered item, so even clicking the first row can commit the last.
+export function requireUniqueKeys<T>(items: readonly T[], keyOf: (item: T) => string, source: string): void {
+    const seen = new Set<string>();
+    for (const item of items) {
+        const key = keyOf(item);
+        if (seen.has(key)) {
+            throw new Error(`${source} must have unique keys. Two entries resolve to the same key.`);
+        }
+        seen.add(key);
+    }
 }
 
 export function optionText(value: unknown): string {
@@ -26,12 +38,13 @@ export function optionText(value: unknown): string {
 /** Common option and value semantics for single-value and multi-value listbox controls. */
 @Directive()
 export abstract class OptionControl {
+    /** Supply distinct values. Null and missing values are omitted, and duplicate values are rejected. */
     readonly options = input<readonly unknown[]>([]);
 
     /** Property name used as the visible label for object options. */
     readonly optionLabel = input<string>();
 
-    /** Property name written to the form value; omit it to write the option itself. */
+    /** Property written to the form. Use a stable primitive to match refreshed options or omit it to write the option itself. Object values match by reference. */
     readonly optionValue = input<string>();
 
     readonly placeholder = input<string>();

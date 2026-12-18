@@ -3,7 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/angular/segmented-control';
 import { Toggle, ToggleGroup } from '@ui-sdk/angular/toggle';
-import { createOptionKey, optionText } from '../internal/option-control';
+import { createOptionKey, optionText, requireUniqueKeys } from '../internal/option-control';
 
 export type TumAetUiSelectButtonOption = unknown;
 
@@ -36,7 +36,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 @Component({
     selector: 'tumaet-ui-select-button',
     templateUrl: './tumaet-ui-select-button.component.html',
-    styleUrl: './tumaet-ui-select-button.component.css',
+    styleUrls: ['./tumaet-ui-select-button.component.css', './parts.css'],
     imports: [NgTemplateOutlet, SegmentedControl, SegmentedControlIndicator, SegmentedControlItem, Toggle, ToggleGroup],
     host: {
         class: 'tumaet-ui-select-button',
@@ -49,13 +49,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export class TumAetUiSelectButtonComponent implements ControlValueAccessor {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-    /** Use distinct, non-null values. Options without a value, or without a label or item template, are omitted. */
+    /** Duplicate values are rejected. Options without a value, or without a label or item template, are omitted. */
     readonly options = input<readonly TumAetUiSelectButtonOption[]>([]);
 
     /** Object property used as the visible option label. */
     readonly optionLabel = input<string>();
 
-    /** Object property written to the form value; omit it to write the option. */
+    /** Property written to the form. Use a stable primitive to match refreshed options or omit it to write the option itself. */
     readonly optionValue = input<string>();
     readonly size = input<TumAetUiSelectButtonSize>();
 
@@ -86,7 +86,7 @@ export class TumAetUiSelectButtonComponent implements ControlValueAccessor {
     protected readonly normalizedOptions = computed<NormalizedOption[]>(() => {
         const labelKey = this.optionLabel();
         const valueKey = this.optionValue();
-        return this.options().flatMap((raw) => {
+        const items = this.options().flatMap((raw) => {
             const record = isRecord(raw) ? raw : undefined;
             if ((labelKey !== undefined || valueKey !== undefined) && !record) {
                 return [];
@@ -95,6 +95,8 @@ export class TumAetUiSelectButtonComponent implements ControlValueAccessor {
             const label = optionText(labelKey !== undefined ? record![labelKey] : raw);
             return value == null || (!label.trim() && !this.itemTemplate()) ? [] : [{ raw, value, label, key: this.itemKey(value) }];
         });
+        requireUniqueKeys(items, (item) => item.key, 'Select Button options');
+        return items;
     });
 
     protected readonly selectedKey = computed(() => this.normalizedOptions().find((option) => Object.is(option.value, this.value()))?.key ?? null);
@@ -115,7 +117,11 @@ export class TumAetUiSelectButtonComponent implements ControlValueAccessor {
     }
 
     protected select(key: string | null | undefined): void {
-        const next = this.normalizedOptions().find((option) => option.key === key)?.value;
+        const option = this.normalizedOptions().find((option) => option.key === key);
+        if (key != null && !option) {
+            return;
+        }
+        const next = option?.value;
         this.value.set(next);
         this.onChange(next);
         this.changed.emit(next);

@@ -1,7 +1,7 @@
 import { Directive, computed, effect, inject, input, signal } from '@angular/core';
 import type { ControlValueAccessor } from '@angular/forms';
 import { TUM_AET_UI_FORM_FIELD } from '../form-field/tumaet-ui-form-field.token';
-import { OptionControl, createOptionKey } from '../internal/option-control';
+import { OptionControl, createOptionKey, requireUniqueKeys } from '../internal/option-control';
 
 /** Shared Angular forms and field wiring. The SDK owns the popup and selection interaction. */
 @Directive()
@@ -50,4 +50,12 @@ export abstract class SelectControl<Value> extends OptionControl implements Cont
     }
 
     protected readonly itemKey = createOptionKey();
+    protected readonly resolvedOptions = computed(() => {
+        const items = this.options().flatMap((option) => {
+            const value = this.resolveValue(option);
+            return value == null ? [] : [{ value, key: this.itemKey(value), label: this.label(option), option }];
+        });
+        requireUniqueKeys(items, (item) => item.key, 'Select options');
+        return items;
+    });
 }

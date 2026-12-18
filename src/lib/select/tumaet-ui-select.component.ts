@@ -14,6 +14,7 @@ import {
     SelectList,
     SelectTrigger,
     SelectValue,
+    type SelectValueChange,
 } from '@ui-sdk/angular/select';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 import { optionText } from '../internal/option-control';
@@ -86,13 +87,13 @@ export class TumAetUiSelectComponent extends SelectControl<unknown> {
     protected readonly items = computed(() => {
         const disabled = this.optionDisabled();
         const keys = this.searchKeys();
-        return this.options().map((option) => {
+        return this.resolvedOptions().map(({ value, key, label, option }) => {
             const fields = option !== null && typeof option === 'object' ? (option as Record<string, unknown>) : undefined;
-            const value = this.resolveValue(option);
             return {
-                value,
+                value: key,
+                formValue: value,
                 dataValue: typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : null,
-                label: this.label(option),
+                label,
                 disabled: !!(disabled && fields?.[disabled]),
                 option,
                 keywords: fields && keys?.length ? keys.map((key) => optionText(fields[key])) : undefined,
@@ -104,17 +105,24 @@ export class TumAetUiSelectComponent extends SelectControl<unknown> {
             ? (item, query) => (item.keywords ?? [item.label]).some((text) => text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
             : 'contains',
     );
-    protected readonly selected = computed(() => this.items().find((item) => Object.is(item.value, this.value())));
+    protected readonly selected = computed(() => this.items().find((item) => Object.is(item.formValue, this.value())));
 
     writeValue(value: unknown): void {
         this.value.set(value ?? null);
     }
 
-    protected select(value: unknown): void {
+    protected select(change: SelectValueChange<string | null>): void {
+        const key = change.value;
+        const match = this.items().find((item) => item.value === key);
+        if (key !== null && (!match || match.disabled)) {
+            change.cancel();
+            return;
+        }
+        const value = match?.formValue;
         this.writeValue(value);
-        this.onChange(value ?? undefined);
-        this.selectionChange.emit(value ?? undefined);
-        if (value === null) {
+        this.onChange(value);
+        this.selectionChange.emit(value);
+        if (key === null) {
             this.onTouched();
         }
     }

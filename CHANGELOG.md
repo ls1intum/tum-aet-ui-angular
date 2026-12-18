@@ -41,12 +41,16 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
 - Interactive line, bar and doughnut charts have one Tab stop per plot. Use arrows to move between categories and series,
   Home or End to reach a series boundary, and Enter or Space to select a mark. Hidden series and slices follow their labels when data moves.
 - Virtual tables retain the focused row during scrolling. Provide a stable `trackBy` when replacing records.
-  Removing the focused row returns focus to the viewport.
+  Removing the focused row returns focus to the viewport. Tabbing within the visible rows no longer rebuilds the row list.
 - Place projected `#header` and `#footer` templates directly inside their Dialog. Consecutive confirmations
   wait for dismissal and focus Cancel for each new request.
 - Radio Button emits `selected` on click before the native change commits the form value. Read `$event.value`
   in that handler or use `ngModelChange` for committed changes. Canceled clicks leave the model unchanged.
-- Autocomplete skips previously selected keys after a results refresh. Search, date and number inputs wait for
+- Autocomplete distinguishes nested objects by reference. For refreshed results, supply `itemToValue` unless each
+  item has a unique scalar `value` or `id`. Selected items stay disabled after a refresh with matching keys.
+  Autocomplete, Select, Multi Select and Select Button reject duplicate keys. The three select controls omit
+  null and missing values.
+- Search, date and number inputs wait for
   text composition to finish. Input Number preserves pasted edits when a rounded display hides extra precision.
 - Search Field clears the term on Escape before dismissing a dialog and hides Clear when disabled. Autocomplete
   keeps focus inside the field when a form reorders or removes the focused chip.

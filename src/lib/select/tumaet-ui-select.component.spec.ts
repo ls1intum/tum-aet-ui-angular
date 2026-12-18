@@ -62,6 +62,44 @@ describe('TumAetUiSelectComponent', () => {
         return input;
     }
 
+    it('ignores Enter immediately after the highlighted option is removed', async () => {
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        triggerButton().focus();
+        press('ArrowDown');
+        await vi.waitFor(() => expect(triggerButton().getAttribute('aria-activedescendant')).toBe(options()[0].id));
+        fixture.componentRef.setInput('options', OPTIONS.slice(1));
+        fixture.detectChanges();
+        press('Enter');
+        expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('rejects duplicate optionValue keys before the SDK can select the wrong row', () => {
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        fixture.componentRef.setInput('options', [OPTIONS[0], { ...OPTIONS[1], value: OPTIONS[0].value }]);
+        expect(() => fixture.detectChanges()).toThrow(/must have unique keys/);
+        expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('omits missing values and retains the selected typed key when labels change', () => {
+        component.writeValue(false);
+        fixture.componentRef.setInput('options', [{ label: 'Missing' }, { label: 'None', value: null }, { label: 'Boolean', value: false }]);
+        fixture.detectChanges();
+        expect(labelText()).toBe('Boolean');
+        openPanel();
+        expect(options()).toHaveLength(1);
+        const selected = options()[0];
+        fixture.componentRef.setInput('options', [
+            { label: 'Text', value: 'false' },
+            { label: 'Renamed', value: false },
+        ]);
+        fixture.detectChanges();
+        expect(options()[1]).toBe(selected);
+        expect(options().map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true']);
+        expect(labelText()).toBe('Renamed');
+    });
+
     it('shows the placeholder, reflects writes without emitting and responds to reset', async () => {
         const changed = vi.fn();
         component.selectionChange.subscribe(changed);
@@ -125,6 +163,24 @@ describe('TumAetUiSelectComponent', () => {
         fixture.detectChanges();
         expect(changed).toHaveBeenCalledExactlyOnceWith(value);
         expect(labelText()).toBe('Option ' + index);
+    });
+
+    it('distinguishes positive and negative zero when changing a selection', () => {
+        fixture.componentRef.setInput('options', [
+            { label: 'Plus', value: 0 },
+            { label: 'Minus', value: -0 },
+        ]);
+        const changed = vi.fn();
+        component.registerOnChange(changed);
+        component.writeValue(0);
+        fixture.detectChanges();
+        openPanel();
+        options()[1].click();
+        fixture.detectChanges();
+        expect(changed.mock.calls[0][0]).toBe(-0);
+        expect(labelText()).toBe('Minus');
+        openPanel();
+        expect(options().map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true']);
     });
 
     it('keeps distinct object references even when their labels and ids coincide', () => {

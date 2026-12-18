@@ -10,9 +10,9 @@ import { TumAetUiAutoCompleteComponent, type TumAetUiAutoCompleteSearchEvent } f
 
 const people = ['Ada Lovelace', 'Grace Hopper', 'Margaret Hamilton'];
 const tutors = [
-    { id: 1, name: 'Ada Lovelace', group: 'Tuesday · 10:00' },
-    { id: 3, name: 'Margaret Hamilton', group: 'Friday · 09:00 · Full', unavailable: true },
-    { id: 2, name: 'Grace Hopper', group: 'Thursday · 14:00' },
+    { account: { login: 'ada' }, name: 'Ada Lovelace', group: 'Tuesday · 10:00' },
+    { account: { login: 'margaret' }, name: 'Margaret Hamilton', group: 'Friday · 09:00 · Full', unavailable: true },
+    { account: { login: 'grace' }, name: 'Grace Hopper', group: 'Thursday · 14:00' },
 ];
 
 const meta = preview.meta({
@@ -143,7 +143,7 @@ NoResults.test('explains when no people match', { tags: ['!dev', '!manifest'] },
     await expect(screen.queryByRole('option')).not.toBeInTheDocument();
 });
 
-/** Search by name or session. Each lookup returns fresh objects. Picked tutors stay disabled by ID, and full sessions are unavailable. Remove a chip to make its tutor available again. */
+/** Search by name or session. Each lookup returns fresh objects. Use `[itemToValue]="tutorLogin"` to match tutors by account login after a refresh. Selected tutors and full sessions stay disabled. */
 export const Multiple = meta.story({
     args: {
         multiple: true,
@@ -164,7 +164,14 @@ export const Multiple = meta.story({
             ),
         );
         return {
-            props: { ...args, fieldId: storyId('tutors'), matches, searches, reviewers: new FormControl([tutors[0]], { nonNullable: true }) },
+            props: {
+                ...args,
+                fieldId: storyId('tutors'),
+                matches,
+                searches,
+                tutorLogin: (tutor: (typeof tutors)[number]) => tutor.account.login,
+                reviewers: new FormControl([tutors[0]], { nonNullable: true }),
+            },
             template: `
                 <label [for]="fieldId" [id]="fieldId + '-label'">Review tutors</label>
                 <ng-template #tutorRow let-tutor>
@@ -177,11 +184,12 @@ export const Multiple = meta.story({
                 <tumaet-ui-autocomplete
                     [inputId]="fieldId"
                     [formControl]="reviewers"
+                    [itemToValue]="tutorLogin"
                     [suggestions]="results ?? []"
                     [emptyMessage]="results === null ? 'Finding tutors…' : emptyMessage"
                     [optionTemplate]="tutorRow"
                     (searchRequested)="searches.next($event.query); searchRequested($event)"
-                    ${argsToTemplate(args, { exclude: ['inputId', 'suggestions', 'searchRequested', 'optionTemplate', 'emptyMessage'] })}
+                    ${argsToTemplate(args, { exclude: ['inputId', 'suggestions', 'searchRequested', 'optionTemplate', 'emptyMessage', 'itemToValue'] })}
                 />
             `,
         };

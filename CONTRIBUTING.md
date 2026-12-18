@@ -47,7 +47,9 @@ The matching reference ships in `node_modules/@ui-sdk/angular/docs`.
   The [Angular directives](src/lib/chart/tumaet-ui-chart-navigation.directive.ts) bind those behaviors to the plot and its marks.
 - **Styling.** Target documented slots and state attributes. Scope shared part rules under `:where([data-tumaet])` in
   the entry's `sdk.css`. Import it in [src/sdk.css](src/sdk.css) so the same rules style direct parts and Angular components.
-  Keep host layout in the component. Use semantic tokens, logical properties and explicit classes for visual variants.
+  For parts used only inside a component, load [parts.css](src/lib/panel/parts.css) through its `styleUrls` so
+  consumers only pay for the controls they use. Keep Angular host layout in the component stylesheet.
+  Use semantic tokens, logical properties and explicit classes for visual variants.
   Changing how a control gets its accessible name must not change its appearance.
 - **Verification.** Exercise the accessible name, focus after dismissal, one event per user action and form values after
   the options change. Test the behavior with a keyboard in a browser. For virtual rows, check a deep scroll, a resize and a shorter list.
@@ -105,11 +107,11 @@ contains code from the proposed changes. Only run builds you trust.
 
 ## Local workflow
 
-Use the Node version in `.nvmrc` and the pnpm version in `packageManager` (`corepack enable`). After `pnpm install`, install Chromium
+Use the Node version in `.nvmrc` and the pnpm version in `packageManager` (`corepack enable`). After `pnpm install`, install the Playwright browsers
 for the browser tests, and repeat this after upgrading Playwright:
 
 ```bash
-pnpm exec playwright install --with-deps --only-shell chromium
+pnpm exec playwright install --with-deps --only-shell chromium firefox webkit
 ```
 
 | Command                                     | Purpose                                                                   |
@@ -134,7 +136,7 @@ Angular peer ranges start at the development versions in `package.json` that bui
 development versions; development upgrades do not require raising the consumer minimums. `pnpm test:rules` checks these constraints.
 After building Storybook, append `--storybook` to either consumer command to compile the public examples with strict Angular templates. CI and `pnpm validate` do this for both peer sets.
 The consumer tests install the tarball outside the repository with strict peer resolution, build an Angular production application,
-and exercise forms, icons, dialog focus and theme overrides in Chromium. Server-side rendering is not supported.
+and exercise forms, icons, dialog focus and theme overrides in Chromium, Firefox and WebKit. Server-side rendering is not supported.
 
 `pnpm pack:check` writes the validated tarball and its integrity metadata to `build/package`. publint and AreTheTypesWrong are not
 dependencies: `pack.mjs` fetches them with `pnpm dlx` at the versions it declares. Consumer failures keep the npm manifest, the

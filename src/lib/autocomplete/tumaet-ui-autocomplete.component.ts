@@ -36,7 +36,7 @@ import {
 import { isComposing, keepFocus } from '@ui-sdk/core';
 import { TUM_AET_UI_FORM_FIELD } from '../form-field/tumaet-ui-form-field.token';
 import { TumAetUiIconComponent, closeIcon } from '../internal/icon';
-import { optionText } from '../internal/option-control';
+import { createOptionKey, optionText, requireUniqueKeys } from '../internal/option-control';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 
 export interface TumAetUiAutoCompleteSearchEvent {
@@ -47,6 +47,25 @@ export interface TumAetUiAutoCompleteSearchEvent {
 export interface TumAetUiAutoCompleteOptionEvent<T = unknown> {
     originalEvent?: Event;
     value: T;
+}
+
+interface Suggestion<T> {
+    readonly item: T;
+    readonly key: string;
+    readonly label: string;
+    readonly submission: unknown;
+}
+
+function suggestionIdentity(item: unknown): unknown {
+    if (item !== null && typeof item === 'object') {
+        const { value, id } = item as { value?: unknown; id?: unknown };
+        for (const key of [value, id]) {
+            if (key != null && typeof key !== 'object' && typeof key !== 'function') {
+                return key;
+            }
+        }
+    }
+    return item;
 }
 
 /**
@@ -65,7 +84,7 @@ export interface TumAetUiAutoCompleteOptionEvent<T = unknown> {
 @Component({
     selector: 'tumaet-ui-autocomplete',
     templateUrl: './tumaet-ui-autocomplete.component.html',
-    styleUrl: './tumaet-ui-autocomplete.component.css',
+    styleUrls: ['./tumaet-ui-autocomplete.component.css', './parts.css'],
     imports: [
         TumAetUiIconComponent,
         Combobox,
@@ -87,15 +106,16 @@ export interface TumAetUiAutoCompleteOptionEvent<T = unknown> {
 export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueAccessor {
     private readonly formField = inject(TUM_AET_UI_FORM_FIELD, { optional: true });
 
-    /** Suggestions to display as supplied. Each item needs a unique string identity. */
+    /** Supply non-null suggestions with distinct keys. Duplicate keys are rejected. */
     readonly suggestions = input<readonly T[]>([]);
     /** Property containing the display text for object suggestions. */
     readonly optionLabel = input<string>();
     /** Boolean property marking suggestions that cannot be chosen. */
     readonly optionDisabled = input<string>();
     /**
-     * Return a stable, unique string for each suggestion. Supply this for objects without a unique `value` or `id`,
-     * and for mixed types whose string forms collide. The form still receives the original items.
+     * Return a stable, unique string for each suggestion. By default primitives keep their type and objects
+     * use a scalar `value` or `id`, falling back to reference identity. Supply a key to match other objects
+     * across refreshed results. The Angular form still receives the original items.
      */
     readonly itemToValue = input<(item: T) => string>();
     /** Render rich content inside each option. Use `optionLabel` for the text shown after selection. */
@@ -114,7 +134,7 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
     readonly inputId = input<string>();
     /** Communicate a required field to assistive technology. Validation stays with the Angular form. */
     readonly required = input(false, { transform: booleanAttribute });
-    /** Native submission includes the displayed text in single mode or one key per selected chip in multiple mode. */
+    /** Submit displayed text in single mode or one string per chip. Use `itemToValue` when different chips would submit the same text. */
     readonly name = input<string>();
     /** Use when no visible label is available. A placeholder only hints at what to enter. */
     readonly ariaLabel = input<string>();
@@ -140,12 +160,16 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
     protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
 
     private readonly chipSelection = signal<{ items: T[]; fromForm: boolean }>({ items: [], fromForm: false });
-    protected readonly chips = computed(() => this.chipSelection().items);
+    protected readonly chips = computed(() => this.normalize(this.chipSelection().items, 'Autocomplete chips'));
+    protected readonly rows = computed(() => this.normalize(this.suggestions(), 'Autocomplete suggestions'));
     private readonly chipElements = viewChildren<ComboboxChip, ElementRef<HTMLElement>>(ComboboxChip, { read: ElementRef });
     private readonly field = viewChild<ComboboxInput, ElementRef<HTMLInputElement>>(ComboboxInput, { read: ElementRef });
     private refreshingChip?: HTMLElement;
     private readonly selected = signal<T | null>(null);
-    protected readonly selection = computed(() => (this.multiple() ? this.chips() : this.selected()));
+    protected readonly selection = computed(() => {
+        const item = this.selected();
+        return this.multiple() ? this.chips() : item === null ? null : this.suggestion(item);
+    });
     protected readonly query = signal('');
     protected readonly open = signal(false);
     private debounceTimer?: ReturnType<typeof setTimeout>;
@@ -229,20 +253,35 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
         this.open.set(false);
     }
 
-    protected readonly valueLabel = (value: unknown): string => {
+    private valueLabel(value: unknown): string {
         const key = this.optionLabel();
         const label = key && value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : value;
         return optionText(label);
-    };
+    }
 
-    // Retain the focused chip and mounted rows across fresh responses. The SDK owns selection.
-    protected trackItem(item: T): unknown {
-        const key = this.itemToValue();
-        if (key) {
-            return key(item);
+    private readonly typedKey = createOptionKey();
+    protected readonly itemKey = (row: Suggestion<T>) => row.key;
+    protected readonly itemLabel = (row: Suggestion<T>) => row.label;
+
+    private normalize(items: readonly T[], source: string): Suggestion<T>[] {
+        const rows = items.map((item) => this.suggestion(item));
+        requireUniqueKeys(rows, this.itemKey, source);
+        return rows;
+    }
+
+    // Keep the SDK and Angular on one key. Only the original item and submission text leave the control.
+    private suggestion(item: T): Suggestion<T> {
+        if (item == null) {
+            throw new Error('Autocomplete requires non-null items.');
         }
-        const option = item as { value?: unknown; id?: unknown };
-        return option?.value ?? option?.id ?? item;
+        const explicit = this.itemToValue();
+        const submission = explicit ? explicit(item) : suggestionIdentity(item);
+        if (explicit && typeof submission !== 'string') {
+            throw new Error('Autocomplete itemToValue must return a string.');
+        }
+        const prefix = explicit ? 'custom:' : Object.is(item, submission) ? '' : 'property:';
+        const key = prefix + this.typedKey(submission);
+        return { item, key, label: this.valueLabel(item), submission };
     }
 
     protected isOptionDisabled(option: T): boolean {
@@ -323,30 +362,40 @@ export class TumAetUiAutoCompleteComponent<T = unknown> implements ControlValueA
         this.searchRequested.emit({ originalEvent, query: this.query() });
     }
 
-    protected onSelection(change: ComboboxValueChange<T | T[] | null>): void {
+    protected onSelection(change: ComboboxValueChange<Suggestion<T> | Suggestion<T>[] | null>): void {
         if (change.value === null || (change.reason !== 'item-press' && change.reason !== 'remove-press')) {
             change.cancel();
             return;
         }
         const { value, event: originalEvent } = change;
         if (Array.isArray(value) && change.reason === 'remove-press') {
-            const removed = this.chips().find((item, index) => !Object.is(item, value[index]));
-            this.chipSelection.set({ items: value, fromForm: false });
-            this.onChange(value);
-            if (removed !== undefined) {
-                this.optionRemoved.emit({ originalEvent, value: removed });
+            const removed = this.chips().find((row, index) => row.key !== value[index]?.key);
+            const items = value.map((row) => row.item);
+            this.chipSelection.set({ items, fromForm: false });
+            this.onChange(items);
+            if (removed) {
+                this.optionRemoved.emit({ originalEvent, value: removed.item });
             }
             return;
         }
-        if (Array.isArray(value)) {
-            this.chipSelection.set({ items: value, fromForm: false });
-            this.query.set('');
-        } else {
-            this.selected.set(value);
-            this.query.set(this.valueLabel(value));
+        // The SDK can still remember a removed highlight until its next microtask.
+        const picked = Array.isArray(value) ? value.at(-1) : value;
+        if (!picked || !this.rows().includes(picked) || this.isOptionDisabled(picked.item) || (Array.isArray(value) && value.length !== this.chips().length + 1)) {
+            change.cancel();
+            return;
         }
-        this.hide();
-        this.onChange(value);
-        this.optionSelected.emit({ originalEvent, value: Array.isArray(value) ? value[value.length - 1] : value });
+        if (Array.isArray(value)) {
+            const items = value.map((row) => row.item);
+            this.chipSelection.set({ items, fromForm: false });
+            this.query.set('');
+            this.hide();
+            this.onChange(items);
+        } else {
+            this.selected.set(value.item);
+            this.query.set(value.label);
+            this.hide();
+            this.onChange(value.item);
+        }
+        this.optionSelected.emit({ originalEvent, value: picked.item });
     }
 }

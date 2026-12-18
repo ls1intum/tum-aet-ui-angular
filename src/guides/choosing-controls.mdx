@@ -48,4 +48,5 @@ Multi Select keeps the list open between choices and writes an array of codes to
 
 - **Narrow the allowed choices.** A [filterable Select](./?path=/story/forms-select--filterable) lets someone type part of a language name and choose a match.
 - **Offer suggestions.** In single-value [Autocomplete](./?path=/docs/forms-autocomplete--docs), the form holds the typed text until someone picks a suggestion. The selected item then becomes the value.
+  If a search returns fresh objects, give each result a stable key. [Review tutors](./?path=/story/forms-autocomplete--multiple) uses `itemToValue` to match results by login even when two people have the same name.
 - **Filter a page.** [Search Field](./?path=/docs/forms-search-field--docs) exposes the query through `[(value)]`. The [exercise list](./?path=/docs/patterns-find-an-exercise--docs) updates as the student types.
