@@ -1,8 +1,8 @@
 <tumaet-ui-table-layout [loading]="loading()" [fill]="fill()" [striped]="striped()" [empty]="rows().length === 0 && !loading()" [emptyTitle]="emptyMessage()">
     <!-- Two siblings in the toolbar slot, so the frame can hide the toolbar when the search is off and the consumer projects nothing. -->
     <div tumAetUiTableToolbar class="tumaet:relative tumaet:min-w-16 tumaet:max-w-lg tumaet:flex-1" [hidden]="!showSearch()">
-        <fa-icon
-            [icon]="faMagnifyingGlass"
+        <tumaet-ui-icon
+            [path]="searchIcon"
             class="tumaet:pointer-events-none tumaet:absolute tumaet:start-2.5 tumaet:top-1/2 tumaet:-translate-y-1/2 tumaet:text-xs tumaet:text-muted"
         />
         <input
@@ -27,7 +27,7 @@
                         [class]="headerCellClasses(col)"
                         class="tumaet:bg-table-header tumaet:h-[30px] tumaet:px-4 tumaet:py-0 tumaet:text-start tumaet:font-semibold tumaet:text-text"
                     >
-                        <span data-tumaet class="tumaet:inline-flex tumaet:items-center tumaet:gap-1">
+                        <span data-tumaet class="tumaet:inline-flex tumaet:items-center">
                             @if (col.sort && col.field) {
                                 <button
                                     type="button"
@@ -39,7 +39,7 @@
                                     } @else {
                                         <span>{{ col.header }}</span>
                                     }
-                                    <fa-icon [icon]="sortIcon(col)" class="tumaet:shrink-0 tumaet:text-muted" />
+                                    <tumaet-ui-icon [path]="sortIconFor(col)" class="tumaet:shrink-0 tumaet:text-muted" />
                                 </button>
                             } @else if (col.headerKey) {
                                 <span>{{ col.headerKey | tumAetUiTranslate }}</span>
@@ -51,9 +51,9 @@
                                     <button
                                         uiTooltipTrigger
                                         type="button"
-                                        class="tumaet:inline-flex tumaet:cursor-help tumaet:appearance-none tumaet:items-center tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-muted"
+                                        class="tumaet:inline-flex tumaet:h-6 tumaet:w-6 tumaet:cursor-help tumaet:appearance-none tumaet:items-center tumaet:justify-center tumaet:border-0 tumaet:bg-transparent tumaet:p-0 tumaet:text-muted"
                                     >
-                                        <fa-icon [icon]="faCircleQuestion" />
+                                        <tumaet-ui-icon [path]="helpIcon" />
                                     </button>
                                     <span *uiTooltipContent class="tumaet:font-normal tumaet:whitespace-normal">{{ headerTooltip | tumAetUiTranslate }}</span>
                                 </ng-container>

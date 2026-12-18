@@ -1,5 +1,4 @@
 import { Injectable, TemplateRef, signal } from '@angular/core';
-import { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { TumAetUiButtonSeverity } from '../button/tumaet-ui-button.variants';
 
 /** Content and callbacks for one confirmation decision. */
@@ -22,8 +21,8 @@ export interface TumAetUiConfirmationRequest {
     acceptSeverity?: TumAetUiButtonSeverity;
     /** Cancel button severity (default `'secondary'`). */
     rejectSeverity?: TumAetUiButtonSeverity;
-    /** Optional leading icon shown before the message. */
-    icon?: IconProp;
+    /** Template for a decorative icon before the message. */
+    icon?: TemplateRef<unknown>;
     /** Routes the request to a dialog with the same key. */
     key?: string;
 }

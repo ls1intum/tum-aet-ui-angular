@@ -2,7 +2,6 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { TumAetUiTableComponent } from './tumaet-ui-table.component';
 import { ColumnDef } from './tumaet-ui-table.types';
 
@@ -30,7 +29,7 @@ const ROWS: Row[] = [
         <tumaet-ui-table
             [columns]="[
                 { field: 'name', header: 'Name' },
-                { field: 'count', header: 'Count', templateRef: count },
+                { field: 'count', header: 'Count', accessor: formatCount, templateRef: count },
             ]"
             [rows]="rows()"
             [totalRecords]="rows().length"
@@ -41,6 +40,7 @@ const ROWS: Row[] = [
 })
 class ActionsHostComponent {
     readonly rows = signal(ROWS);
+    readonly formatCount = (row: Row) => `${row.count} items`;
     readonly byName = (_index: number, row: Row) => row.name;
     edited?: Row;
 }
@@ -51,7 +51,7 @@ describe('TumAetUiTableComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [TumAetUiTableComponent, ActionsHostComponent, FontAwesomeTestingModule],
+            imports: [TumAetUiTableComponent, ActionsHostComponent],
         }).compileComponents();
         fixture = TestBed.createComponent<TumAetUiTableComponent<Row>>(TumAetUiTableComponent);
         component = fixture.componentInstance;
@@ -72,17 +72,43 @@ describe('TumAetUiTableComponent', () => {
         return fixture.debugElement.queryAll(By.css('tbody td')).map((d) => d.nativeElement);
     }
 
-    it('renders one header per column and cells with dot-path values', async () => {
-        fixture.componentRef.setInput('columns', [COLUMNS[0], { field: 'stats.count', header: 'Count' }]);
-        fixture.componentRef.setInput(
-            'rows',
-            ROWS.map((row) => ({ name: row.name, stats: { count: row.count } })),
-        );
+    it('renders one header per column and reads literal field names', async () => {
+        const rows = [
+            { name: 'Alpha', 'stats.count': 3, stats: { count: 99 } },
+            { name: 'Beta', stats: { count: 7 } },
+        ];
+        const columns: ColumnDef<(typeof rows)[number]>[] = [
+            { field: 'name', header: 'Name', width: '200px' },
+            { field: 'stats.count', header: 'Count' },
+        ];
+        fixture.componentRef.setInput('columns', columns);
+        fixture.componentRef.setInput('rows', rows);
         fixture.detectChanges();
         await fixture.whenStable();
         expect(headerCells().length).toBe(2);
         expect(headerCells()[0].style.minWidth).toBe('200px');
-        expect(dataCells().map((cell) => cell.textContent.trim())).toEqual(['Alpha', '3', 'Beta', '7']);
+        expect(dataCells().map((cell) => cell.textContent.trim())).toEqual(['Alpha', '3', 'Beta', '']);
+    });
+
+    it('uses the accessor for display and the exact field for initial and toggled sorting', async () => {
+        const columns: ColumnDef<Row>[] = [
+            { header: 'Label', accessor: (row) => row.name.toUpperCase() },
+            { field: 'stats.count', header: 'Count', accessor: (row) => row.count, sort: true },
+            { field: 'name', header: 'Alias', accessor: () => undefined },
+        ];
+        fixture.componentRef.setInput('columns', columns);
+        fixture.componentRef.setInput('initialSortField', 'stats.count');
+        const spy = vi.spyOn(component.dataRequest, 'emit');
+        await fixture.whenStable();
+
+        expect(dataCells().map((cell) => cell.textContent.trim())).toEqual(['ALPHA', '3', '', 'BETA', '7', '']);
+        expect(headerCells()[0].querySelector('button')).toBeNull();
+        expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ sort: { field: 'stats.count', direction: 'asc' } }));
+        expect(headerCells()[1].getAttribute('aria-sort')).toBe('ascending');
+        headerCells()[1].querySelector('button')!.click();
+        await fixture.whenStable();
+        expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ sort: { field: 'stats.count', direction: 'desc' } }));
+        expect(headerCells()[1].getAttribute('aria-sort')).toBe('descending');
     });
 
     it('marks only the rows the highlight predicate accepts', async () => {
@@ -172,8 +198,8 @@ describe('TumAetUiTableComponent', () => {
         host.componentInstance.rows.set([updated, { ...ROWS[0] }]);
         await host.whenStable();
 
-        expect(body.rows[0].cells[1].textContent.trim()).toBe('0 Count Beta 42');
-        expect(body.rows[1].cells[1].textContent.trim()).toBe('1 Count Alpha 3');
+        expect(body.rows[0].cells[1].textContent.trim()).toBe('0 Count Beta 42 items');
+        expect(body.rows[1].cells[1].textContent.trim()).toBe('1 Count Alpha 3 items');
         expect(body.rows[0].querySelector('button')).toBe(action);
         expect(document.activeElement).toBe(action);
         action.click();

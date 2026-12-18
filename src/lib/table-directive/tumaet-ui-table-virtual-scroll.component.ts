@@ -1,7 +1,29 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ScrollingModule } from '@angular/cdk/scrolling';
-import { ChangeDetectionStrategy, Component, TemplateRef, TrackByFunction, booleanAttribute, computed, input } from '@angular/core';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    DestroyRef,
+    ElementRef,
+    TemplateRef,
+    TrackByFunction,
+    afterNextRender,
+    booleanAttribute,
+    computed,
+    inject,
+    input,
+    signal,
+    viewChild,
+} from '@angular/core';
 import { TumAetUiTableSize } from './tumaet-ui-table.directive';
+
+const BUFFER_ROWS = 3;
+
+function positiveRowHeight(size: number): number {
+    if (!Number.isFinite(size) || size <= 0) {
+        throw new RangeError('itemSize must be a positive, finite row height in pixels.');
+    }
+    return size;
+}
 
 const HEADER_PADDING: Record<TumAetUiTableSize, string> = {
     small: 'tumaet:px-2 tumaet:py-1.5',
@@ -20,14 +42,14 @@ const HEADER_PADDING: Record<TumAetUiTableSize, string> = {
     selector: 'tumaet-ui-table-virtual-scroll',
     templateUrl: './tumaet-ui-table-virtual-scroll.component.html',
     styleUrl: './tumaet-ui-table-virtual-scroll.component.css',
-    imports: [ScrollingModule, NgTemplateOutlet],
+    imports: [NgTemplateOutlet],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiTableVirtualScrollComponent<T> {
     readonly items = input.required<readonly T[]>();
 
-    /** Row height in CSS pixels used by the CDK fixed-size virtual-scroll strategy. */
-    readonly itemSize = input.required<number>();
+    /** Positive fixed row height in CSS pixels, including padding and borders. */
+    readonly itemSize = input.required<number, number>({ transform: positiveRowHeight });
 
     readonly rowTemplate = input.required<TemplateRef<{ $implicit: T; index: number }>>();
 
@@ -49,7 +71,42 @@ export class TumAetUiTableVirtualScrollComponent<T> {
 
     protected readonly isFlexHeight = computed(() => this.scrollHeight() === 'flex');
     protected readonly viewportHeight = computed(() => (this.isFlexHeight() ? undefined : this.scrollHeight()));
-    protected readonly effectiveTrackBy = computed<TrackByFunction<T>>(() => this.trackBy() ?? ((_, item) => item));
+
+    private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
+    // The content box excludes a classic scrollbar, so the header matches the width of the rows.
+    protected readonly bounds = signal<DOMRectReadOnly | undefined>(undefined);
+    protected readonly scrollTop = signal(0);
+
+    // Allow a partial row at each edge. Clamp before the browser updates scrollTop after filtering.
+    private readonly visibleCount = computed(() => Math.ceil((this.bounds()?.height ?? 0) / this.itemSize()) + 1);
+    private readonly firstVisible = computed(() => {
+        const first = Math.floor(this.scrollTop() / this.itemSize());
+        return Math.max(0, Math.min(first, this.items().length - this.visibleCount()));
+    });
+    protected readonly start = computed(() => Math.max(0, this.firstVisible() - BUFFER_ROWS));
+    protected readonly visibleRows = computed(() => {
+        const start = this.start();
+        const end = this.firstVisible() + this.visibleCount() + BUFFER_ROWS;
+        const trackBy = this.trackBy();
+        return this.items()
+            .slice(start, end)
+            .map((item, offset) => {
+                const index = start + offset;
+                return { item, index, key: trackBy ? trackBy(index, item) : item };
+            });
+    });
+
+    constructor() {
+        const destroyRef = inject(DestroyRef);
+        afterNextRender(() => {
+            if (typeof ResizeObserver === 'undefined') {
+                return;
+            }
+            const observer = new ResizeObserver(([entry]) => this.bounds.set(entry.contentRect));
+            observer.observe(this.viewport().nativeElement);
+            destroyRef.onDestroy(() => observer.disconnect());
+        });
+    }
 
     protected readonly headerClasses = computed(() => {
         const base =

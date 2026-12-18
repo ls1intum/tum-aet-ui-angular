@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, forwardRef, input, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, TemplateRef, booleanAttribute, computed, forwardRef, input, output, signal } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import { faCheck, faChevronDown, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, checkIcon, chevronDownIcon, closeIcon } from '../internal/icon';
 import {
     type ListFilter,
     Select,
@@ -31,7 +30,8 @@ export type TumAetUiSelectSize = 'small' | 'large';
     selector: 'tumaet-ui-select',
     templateUrl: './tumaet-ui-select.component.html',
     imports: [
-        FaIconComponent,
+        TumAetUiIconComponent,
+        NgTemplateOutlet,
         TumAetUiTranslatePipe,
         Select,
         SelectTrigger,
@@ -53,8 +53,8 @@ export class TumAetUiSelectComponent extends SelectControl<unknown> {
     readonly matchTriggerWidth = input(true, { transform: booleanAttribute });
     /** Show a button that clears the selection and writes `undefined`. */
     readonly showClear = input(false, { transform: booleanAttribute });
-    /** Object property containing the Font Awesome icon to display before the option label. */
-    readonly optionIcon = input<string>();
+    /** Decorative template before the label in the list and trigger. The implicit context is the original option. */
+    readonly optionIcon = input<TemplateRef<{ $implicit: unknown }>>();
     /** Add a search field above the options. */
     readonly filter = input(false, { transform: booleanAttribute });
     /** Emit the trimmed search text on each edit and an empty string when the SDK clears the query on close. */
@@ -72,9 +72,9 @@ export class TumAetUiSelectComponent extends SelectControl<unknown> {
     /** New form value after user selection, or `undefined` when cleared. */
     readonly selectionChange = output<unknown>();
 
-    protected readonly faChevronDown = faChevronDown;
-    protected readonly faCheck = faCheck;
-    protected readonly faXmark = faXmark;
+    protected readonly chevronDownIcon = chevronDownIcon;
+    protected readonly checkIcon = checkIcon;
+    protected readonly closeIcon = closeIcon;
     protected readonly value = signal<unknown>(null);
     private readonly searchKeys = computed(() =>
         this.filterBy()
@@ -84,7 +84,6 @@ export class TumAetUiSelectComponent extends SelectControl<unknown> {
     );
     protected readonly items = computed(() => {
         const disabled = this.optionDisabled();
-        const icon = this.optionIcon();
         const keys = this.searchKeys();
         return this.options().map((option) => {
             const fields = option !== null && typeof option === 'object' ? (option as Record<string, unknown>) : undefined;
@@ -94,7 +93,7 @@ export class TumAetUiSelectComponent extends SelectControl<unknown> {
                 dataValue: typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : null,
                 label: this.label(option),
                 disabled: !!(disabled && fields?.[disabled]),
-                icon: icon ? (fields?.[icon] as IconProp | undefined) : undefined,
+                option,
                 keywords: fields && keys?.length ? keys.map((key) => this.toText(fields[key])) : undefined,
             };
         });

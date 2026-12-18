@@ -1,5 +1,5 @@
+import { argsToTemplate } from '@storybook/angular-vite';
 import { expect, fn } from 'storybook/test';
-import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 import preview from '../../../.storybook/preview';
 
 import { TumAetUiMessageComponent, TumAetUiMessageSeverity } from './tumaet-ui-message.component';
@@ -18,9 +18,6 @@ const meta = preview.meta({
     argTypes: {
         dismissed: { control: false },
         dismissButtonAriaLabel: { if: { arg: 'dismissible' }, control: 'text' },
-        icon: {
-            control: false,
-        },
         severity: {
             control: 'select',
             options: severities,
@@ -29,9 +26,19 @@ const meta = preview.meta({
     parameters: { docs: { source: { code: '' } } },
 });
 
-/** Use `info` for a routine update such as an opening date. Supply `icon` separately if you want a visual cue. */
+/** Use `info` for a routine update such as an opening date. Mark a projected icon with `tumAetUiIcon` for a visual cue. */
 export const Default = meta.story({
-    render: (args) => ({ props: { ...args, icon: faCircleInfo } }),
+    render: (args) => ({
+        props: args,
+        template: `
+            <tumaet-ui-message ${argsToTemplate(args)}>
+                <svg tumAetUiIcon width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 7v2m0 2v6" />
+                </svg>
+            </tumaet-ui-message>
+        `,
+    }),
     play: async ({ canvas }) => {
         await expect(canvas.getByRole('status')).toHaveTextContent('The exercise opens tomorrow.');
     },
@@ -40,17 +47,21 @@ export const Default = meta.story({
             canvas: { sourceState: 'hidden' },
             source: {
                 code: `import { Component } from '@angular/core';
-import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 import { TumAetUiMessageComponent } from '@tumaet/ui-angular/message';
 
 @Component({
     selector: 'app-example',
     imports: [TumAetUiMessageComponent],
-    template: '<tumaet-ui-message severity="info" [icon]="info" text="The exercise opens tomorrow." />',
+    template: \`
+        <tumaet-ui-message text="The exercise opens tomorrow.">
+            <svg tumAetUiIcon width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 7v2m0 2v6" />
+            </svg>
+        </tumaet-ui-message>
+    \`,
 })
-export class ExampleComponent {
-    readonly info = faCircleInfo;
-}`,
+export class ExampleComponent {}`,
             },
         },
     },

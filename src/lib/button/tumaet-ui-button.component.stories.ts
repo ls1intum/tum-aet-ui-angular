@@ -1,5 +1,4 @@
 import { argsToTemplate } from '@storybook/angular-vite';
-import { faDownload } from '@fortawesome/free-solid-svg-icons';
 import { expect, fn } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { TumAetUiButtonComponent } from './tumaet-ui-button.component';
@@ -37,9 +36,6 @@ const meta = preview.type<{ args: { label: string } }>().meta({
         variant: {
             control: 'select',
             options: variants,
-        },
-        icon: {
-            control: false,
         },
         clicked: {
             control: false,
@@ -116,13 +112,26 @@ export const Disabled = meta.story({
     },
 });
 
-/** While a request is pending, `loading` shows a spinner, marks the button busy and prevents repeat clicks. */
+const downloadIcon = `
+    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+    </svg>
+`;
+
+/** While a request is pending, `loading` shows a spinner in place of the icon and label and prevents repeat clicks. */
 export const Loading = meta.story({
     args: {
         loading: true,
+        label: 'Download results',
     },
+    render: ({ label, ...args }) => ({
+        props: { ...args, label },
+        template: `<tumaet-ui-button ${argsToTemplate(args)}>${downloadIcon} {{ label }}</tumaet-ui-button>`,
+    }),
     play: async ({ canvas }) => {
-        const button = canvas.getByRole('button', { name: 'Continue' });
+        const button = canvas.getByRole('button', { name: 'Download results' });
+        await expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeVisible();
+        await expect(button.querySelector('tumaet-ui-icon')).toBeVisible();
         await expect(button).toBeDisabled();
         await expect(button).toHaveAttribute('aria-busy', 'true');
     },
@@ -132,8 +141,8 @@ export const Loading = meta.story({
 export const IconOnly = meta.story({
     parameters: { controls: { exclude: ['label'] } },
     render: ({ label, ...args }) => ({
-        props: { ...args, icon: faDownload },
-        template: `<tumaet-ui-button ${argsToTemplate(args)} [icon]="icon" />`,
+        props: args,
+        template: `<tumaet-ui-button ${argsToTemplate(args)}>${downloadIcon}</tumaet-ui-button>`,
     }),
     args: {
         ariaLabel: 'Download results',

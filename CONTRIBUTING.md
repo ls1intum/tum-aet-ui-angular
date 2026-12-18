@@ -41,7 +41,9 @@ The matching reference ships in `node_modules/@ui-sdk/angular/docs`.
   the entry's `sdk.css`. Import it into the `tumaet-ui` layer in [tailwind.css](tailwind.css). Keep application-wide resets
   out of the package. Use semantic tokens and logical properties.
 - **Verification.** Exercise the accessible name, focus after dismissal, one event per user action and form values after
-  the options change. Test the behavior with a keyboard in a browser. Use CDK scrolling for virtual rows.
+  the options change. Test the behavior with a keyboard in a browser. For virtual rows, check a deep scroll, a resize and a shorter list.
+- **Dependencies.** Use native elements and projected application content first. The package check compares imports in the
+  built JavaScript and type declarations with the runtime dependencies and peers. Check bundle cost in the production consumer.
 
 ### Stories
 

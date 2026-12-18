@@ -1,4 +1,2 @@
-@if (icon(); as fieldIcon) {
-    <fa-icon [icon]="fieldIcon" class="tumaet-ui-input-icon tumaet:text-muted" aria-hidden="true" />
-}
+<span class="tumaet-ui-input-icon tumaet:text-muted" aria-hidden="true"><ng-content select="[tumAetUiIcon]" /></span>
 <ng-content />

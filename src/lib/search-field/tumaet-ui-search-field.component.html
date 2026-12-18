@@ -1,4 +1,4 @@
-<fa-icon [icon]="faMagnifyingGlass" class="tumaet-ui-search-field-icon tumaet:text-muted" aria-hidden="true" />
+<tumaet-ui-icon [path]="searchIcon" class="tumaet-ui-search-field-icon tumaet:text-muted" aria-hidden="true" />
 
 <input
     #searchInput
@@ -20,6 +20,6 @@
         [attr.aria-label]="'tumAetUi.searchField.clear' | tumAetUiTranslate"
         (click)="clear()"
     >
-        <fa-icon [icon]="faXmark" />
+        <tumaet-ui-icon [path]="closeIcon" />
     </button>
 }

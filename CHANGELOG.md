@@ -10,7 +10,13 @@ All notable changes to `@tumaet/ui-angular`. Before 1.0, incompatible changes in
   `AetAccordion`, `AetMenu`, `AetPopover`, `AetSplitter`, `AetTabs` and `AetTooltip` from the same entry points.
   Compose the SDK parts on native elements. Use string keys for tabs and a new storage key for splitter layouts.
 - Install matching `@ui-sdk/angular` and `@ui-sdk/core` peers. Add `data-tumaet` to a shared ancestor to theme SDK parts.
-  The `ui-sdk` structural layer replaces `tumaet-ui-cdk`. Virtual scrolling still requires Angular CDK. Angular Aria is no longer required.
+  The `ui-sdk` structural layer replaces `tumaet-ui-cdk`. Virtual Scroll Table renders a window of fixed-height rows with
+  native scrolling. The package no longer requires Angular Aria or Angular CDK.
+- Built-in controls use inline SVG. Replace Font Awesome `icon` inputs with projected content in Button and mark the projected
+  icon with `tumAetUiIcon` in Message, Empty State and Icon Field. Pass a template for Select's `optionIcon` and the
+  confirmation request's `icon`. Applications can continue to use their own icon library.
+- Table reads `field` as a literal property name. Replace Lodash paths with a typed `accessor`, such as
+  `row => row.items[0]?.label`. Keep `field` as the sort key on sortable columns.
 - Use Confirm Dialog for urgent decisions. Dialog no longer accepts a custom `role`. Confirmations focus Cancel first.
   Use `AetDialog` or `AetSelect` for direct composition.
 - Provide an `ariaLabel` for Progress Bar. Fixed Select Button choices use radio semantics.

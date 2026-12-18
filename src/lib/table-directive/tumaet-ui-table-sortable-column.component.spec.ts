@@ -64,7 +64,7 @@ describe('TumAetUiTableSortableColumnComponent', () => {
     it('renders a sort icon after the projected header text', () => {
         const login = th('Login');
         expect(login.textContent).toContain('Login');
-        expect(login.querySelector('fa-icon.tumaet-ui-sort-icon')).not.toBeNull();
+        expect(login.querySelector('tumaet-ui-icon.tumaet-ui-sort-icon')).not.toBeNull();
     });
 
     it('reflects the controlled sort state via aria-sort', () => {

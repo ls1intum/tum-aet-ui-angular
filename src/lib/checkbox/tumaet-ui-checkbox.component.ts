@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, forwardRef, input, model, output, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCheck, faMinus } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, checkIcon, minusIcon } from '../internal/icon';
 
 export interface TumAetUiCheckboxChangeEvent {
     originalEvent: Event;
@@ -18,7 +17,7 @@ export interface TumAetUiCheckboxChangeEvent {
     selector: 'tumaet-ui-checkbox',
     templateUrl: './tumaet-ui-checkbox.component.html',
     styleUrl: './tumaet-ui-checkbox.component.css',
-    imports: [FaIconComponent],
+    imports: [TumAetUiIconComponent],
     host: { class: 'tumaet-ui-checkbox' },
     providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => TumAetUiCheckboxComponent), multi: true }],
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,8 +46,8 @@ export class TumAetUiCheckboxComponent implements ControlValueAccessor {
     /** Emits the new state and the native change event when the user toggles the checkbox. A value set through `checked` or a form does not emit. */
     readonly changed = output<TumAetUiCheckboxChangeEvent>();
 
-    protected readonly faCheck = faCheck;
-    protected readonly faMinus = faMinus;
+    protected readonly checkIcon = checkIcon;
+    protected readonly minusIcon = minusIcon;
 
     private readonly cvaDisabled = signal(false);
     protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());

@@ -55,4 +55,4 @@ When you [choose another control](./?path=/docs/foundations--choosing-controls),
 - **Controls look unstyled.** Check the package stylesheet and the `data-tumaet` ancestor.
 - **Buttons lose their padding.** Put global element resets in a [lower cascade layer](./?path=/docs/foundations--color-and-type).
 - **A light dialog opens on a dark page.** Set `data-theme="dark"` on `<html>` so overlays inherit the theme.
-- **An icon import fails.** If your code imports `faDownload` directly, add its package to your app with `npm install @fortawesome/free-solid-svg-icons`.
+- **An icon adds a second label.** Mark decorative artwork with `aria-hidden="true"`. Give an icon-only button an accessible name on the button itself.

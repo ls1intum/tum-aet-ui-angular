@@ -22,7 +22,7 @@
             [disabled]="disabled()"
             [attr.aria-label]="previousMonthLabel()"
         >
-            <fa-icon [icon]="previousMonthIcon" />
+            <tumaet-ui-icon [path]="previousMonthIcon" />
         </button>
         <h2 uiCalendarHeading #heading="uiCalendarHeading" class="tumaet:m-0 tumaet:text-base tumaet:font-semibold tumaet:text-text">{{ heading.state().label }}</h2>
         <button
@@ -32,7 +32,7 @@
             [disabled]="disabled()"
             [attr.aria-label]="nextMonthLabel()"
         >
-            <fa-icon [icon]="nextMonthIcon" />
+            <tumaet-ui-icon [path]="nextMonthIcon" />
         </button>
     </div>
     <table uiCalendarGrid class="tumaet:w-full tumaet:table-fixed tumaet:border-separate tumaet:border-spacing-1 tumaet:text-center tumaet:text-sm">

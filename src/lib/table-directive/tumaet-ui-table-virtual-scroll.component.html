@@ -6,12 +6,13 @@
     [attr.aria-describedby]="ariaDescribedBy()"
     [attr.aria-rowcount]="items().length + 1"
 >
-    <div role="row" aria-rowindex="1" [class]="headerClasses()">
+    <div role="row" aria-rowindex="1" [class]="headerClasses()" [style.width.px]="bounds()?.width">
         <ng-content />
     </div>
 
-    <cdk-virtual-scroll-viewport
-        [itemSize]="itemSize()"
+    <div
+        #viewport
+        (scroll)="scrollTop.set(viewport.scrollTop)"
         class="tumaet-ui-vs-viewport"
         [style.flex]="isFlexHeight() ? '1 1 0%' : null"
         [style.min-height]="isFlexHeight() ? 0 : null"
@@ -19,14 +20,12 @@
         role="rowgroup"
         tabindex="0"
     >
-        <div
-            *cdkVirtualFor="let item of items(); let i = index; trackBy: effectiveTrackBy()"
-            role="row"
-            [attr.aria-rowindex]="i + 2"
-            [class]="rowClasses() + stripeClass(i)"
-            [style.height.px]="itemSize()"
-        >
-            <ng-container [ngTemplateOutlet]="rowTemplate()" [ngTemplateOutletContext]="{ $implicit: item, index: i }" />
+        <div class="tumaet:box-border" [style.height.px]="items().length * itemSize()" [style.padding-top.px]="start() * itemSize()">
+            @for (row of visibleRows(); track row.key) {
+                <div role="row" [attr.aria-rowindex]="row.index + 2" [class]="rowClasses() + stripeClass(row.index)" [style.height.px]="itemSize()">
+                    <ng-container [ngTemplateOutlet]="rowTemplate()" [ngTemplateOutletContext]="{ $implicit: row.item, index: row.index }" />
+                </div>
+            }
         </div>
-    </cdk-virtual-scroll-viewport>
+    </div>
 </div>

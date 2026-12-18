@@ -47,6 +47,20 @@ for (const path of files) {
     assert.match(path, /^(?:package\.json|README\.md|LICENSE|styles\.css|fesm2022\/[^/]+\.mjs(?:\.map)?|types\/[^/]+\.d\.ts)$/u, `Unexpected published file: ${path}`);
 }
 
+// A workspace dependency can hide a missing peer. Conversely, an unused peer
+// makes every application install a package no entry point needs.
+const importedPackages = new Set();
+for (const path of files.filter((file) => file.endsWith('.mjs') || file.endsWith('.d.ts'))) {
+    const source = await readFile(resolve(root, 'dist-pack', path), 'utf8');
+    for (const { fileName } of ts.preProcessFile(source, true, true).importedFiles) {
+        if (fileName.startsWith('.')) continue;
+        const parts = fileName.split('/');
+        importedPackages.add(parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0]);
+    }
+}
+const declaredPackages = new Set(Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies }));
+assert.deepEqual(importedPackages, declaredPackages, 'The package must declare exactly the dependencies its JavaScript and declarations import');
+
 // A subpath can resolve to valid files for the wrong component. Check each published entry against
 // its source barrel, including type-only exports in declarations but excluding them from JavaScript.
 const sources = entries.map(({ source }) => resolve(root, source));

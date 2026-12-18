@@ -9,8 +9,7 @@ import {
     type AlertDialogOpenChange,
     AlertDialogTitle,
 } from '@ui-sdk/angular/alert-dialog';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, closeIcon } from '../internal/icon';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 import { TumAetUiConfirmationService } from './tumaet-ui-confirmation.service';
@@ -35,7 +34,7 @@ import { TumAetUiConfirmationService } from './tumaet-ui-confirmation.service';
         AlertDialogClose,
         NgTemplateOutlet,
         TumAetUiButtonDirective,
-        FaIconComponent,
+        TumAetUiIconComponent,
         TumAetUiTranslatePipe,
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +47,7 @@ export class TumAetUiConfirmDialogComponent {
     readonly key = input<string>();
 
     protected readonly request = computed(() => this.confirmationService.request(this.key()));
-    protected readonly faXmark = faXmark;
+    protected readonly closeIcon = closeIcon;
 
     protected decide(change: AlertDialogOpenChange): void {
         const request = this.request();

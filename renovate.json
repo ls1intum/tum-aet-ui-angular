@@ -38,7 +38,7 @@
             "description": "Changing the Angular build floor requires matching peer minimums and a release decision.",
             "matchManagers": ["npm"],
             "matchDepTypes": ["devDependencies"],
-            "matchPackageNames": ["@angular/cdk", "@angular/common", "@angular/compiler", "@angular/compiler-cli", "@angular/core", "@angular/forms", "@angular/platform-browser"],
+            "matchPackageNames": ["@angular/common", "@angular/compiler", "@angular/compiler-cli", "@angular/core", "@angular/forms", "@angular/platform-browser"],
             "groupName": "Angular",
             "groupSlug": "angular",
             "dependencyDashboardApproval": true,

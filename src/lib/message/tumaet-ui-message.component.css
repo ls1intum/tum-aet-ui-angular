@@ -17,8 +17,13 @@
     }
 
     .tumaet-ui-message-icon {
+        display: flex;
         flex-shrink: 0;
         font-size: var(--tumaet-ui-font-size-lg);
+    }
+
+    .tumaet-ui-message-icon:empty {
+        display: none;
     }
 
     .tumaet-ui-message-dismiss {

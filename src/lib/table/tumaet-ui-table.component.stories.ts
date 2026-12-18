@@ -10,24 +10,24 @@ interface Participant {
     id: number;
     name: string;
     score: number;
-    status: string;
+    submission: { status: string };
 }
 
 const columns: ColumnDef<Participant>[] = [
     { field: 'name', header: 'Participant', sort: true, width: '14rem' },
     { field: 'score', header: 'Score', sort: true },
-    { field: 'status', header: 'Status', hideBelow: 'sm' },
+    { accessor: (row) => row.submission.status, header: 'Status', hideBelow: 'sm' },
 ];
 
 const rows: Participant[] = [
-    { id: 1, name: 'Ada Lovelace', score: 98, status: 'Submitted' },
-    { id: 2, name: 'Grace Hopper', score: 94, status: 'Submitted' },
-    { id: 3, name: 'Margaret Hamilton', score: 91, status: 'In review' },
+    { id: 1, name: 'Ada Lovelace', score: 98, submission: { status: 'Submitted' } },
+    { id: 2, name: 'Grace Hopper', score: 94, submission: { status: 'Submitted' } },
+    { id: 3, name: 'Margaret Hamilton', score: 91, submission: { status: 'In review' } },
     ...Array.from({ length: 20 }, (_, i) => ({
         id: i + 4,
         name: 'Participant ' + (i + 4),
         score: 60 + ((i * 13) % 40),
-        status: i % 3 === 0 ? 'In review' : 'Submitted',
+        submission: { status: i % 3 === 0 ? 'In review' : 'Submitted' },
     })),
 ];
 
@@ -99,7 +99,7 @@ const meta = preview.meta({
     },
 });
 
-/** Search for Ada or sort by score. Each `dataRequest` asks for one page of rows and the total number of matching participants. */
+/** Search for Ada or sort by score. The Status column uses an `accessor` to read each participant’s nested submission status. */
 export const Default = meta.story({
     parameters: {
         docs: {
@@ -117,19 +117,19 @@ import { TumAetUiTableComponent, type ColumnDef, type TumAetUiTableQueryEvent } 
 })
 export class ExampleComponent {
     readonly participants = [
-        { name: 'Ada Lovelace', score: 98, status: 'Submitted' },
-        { name: 'Grace Hopper', score: 94, status: 'Submitted' },
-        { name: 'Margaret Hamilton', score: 91, status: 'In review' },
+        { name: 'Ada Lovelace', score: 98, submission: { status: 'Submitted' } },
+        { name: 'Grace Hopper', score: 94, submission: { status: 'Submitted' } },
+        { name: 'Margaret Hamilton', score: 91, submission: { status: 'In review' } },
         ...Array.from({ length: 20 }, (_, i) => ({
             name: 'Participant ' + (i + 4),
             score: 60 + (i * 13) % 40,
-            status: i % 3 === 0 ? 'In review' : 'Submitted',
+            submission: { status: i % 3 === 0 ? 'In review' : 'Submitted' },
         })),
     ];
     readonly columns: ColumnDef<(typeof this.participants)[number]>[] = [
         { field: 'name', header: 'Participant', sort: true, width: '14rem' },
         { field: 'score', header: 'Score', sort: true },
-        { field: 'status', header: 'Status', hideBelow: 'sm' },
+        { accessor: (row) => row.submission.status, header: 'Status', hideBelow: 'sm' },
     ];
     readonly rows = signal(this.participants.slice(0, 10));
     readonly total = signal(this.participants.length);
@@ -172,7 +172,7 @@ export const RowActions = meta.story({
                     <button tumAetUiButton size="small" type="button" (click)="selected.set(participant)" [attr.aria-label]="'Inspect ' + participant.name">Inspect</button>
                 </ng-template>
             </tumaet-ui-table>
-            <p role="status">@if (selected(); as row) { {{ row.name }} · {{ row.score }} points · {{ row.status }} }</p>
+            <p role="status">@if (selected(); as row) { {{ row.name }} · {{ row.score }} points · {{ row.submission.status }} }</p>
         `,
     }),
 });

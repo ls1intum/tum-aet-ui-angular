@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import dayjs from 'dayjs/esm';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, chevronLeftIcon, chevronRightIcon } from '../internal/icon';
 import { Calendar, CalendarDay, CalendarGrid, CalendarHeading, CalendarNext, CalendarPrevious, CalendarWeekday, CalendarWeekdays, CalendarWeeks } from '@ui-sdk/angular/calendar';
 import { isDayOutsideRange } from './tumaet-ui-date-picker.util';
 import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
@@ -10,7 +9,7 @@ import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
 @Component({
     selector: 'tumaet-ui-calendar',
     templateUrl: './tumaet-ui-calendar.component.html',
-    imports: [Calendar, CalendarDay, CalendarGrid, CalendarHeading, CalendarNext, CalendarPrevious, CalendarWeekday, CalendarWeekdays, CalendarWeeks, FaIconComponent],
+    imports: [Calendar, CalendarDay, CalendarGrid, CalendarHeading, CalendarNext, CalendarPrevious, CalendarWeekday, CalendarWeekdays, CalendarWeeks, TumAetUiIconComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiCalendarComponent {
@@ -24,8 +23,8 @@ export class TumAetUiCalendarComponent {
     readonly daySelected = output<dayjs.Dayjs>();
     readonly monthChange = output<dayjs.Dayjs>();
 
-    protected readonly previousMonthIcon = faChevronLeft;
-    protected readonly nextMonthIcon = faChevronRight;
+    protected readonly previousMonthIcon = chevronLeftIcon;
+    protected readonly nextMonthIcon = chevronRightIcon;
     protected readonly locale = this.translator.locale;
     protected readonly previousMonthLabel = computed(() => this.monthLabel('tumAetUi.datePicker.previousMonth', -1));
     protected readonly nextMonthLabel = computed(() => this.monthLabel('tumAetUi.datePicker.nextMonth', 1));

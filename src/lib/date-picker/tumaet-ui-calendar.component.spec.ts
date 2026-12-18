@@ -2,7 +2,6 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import dayjs from 'dayjs/esm';
 import { TUM_AET_UI_TRANSLATOR } from '../i18n/tumaet-ui-translations';
 import { TumAetUiCalendarComponent } from './tumaet-ui-calendar.component';
@@ -14,7 +13,7 @@ describe('TumAetUiCalendarComponent', () => {
     beforeEach(async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-07-15T12:00:00'));
-        await TestBed.configureTestingModule({ imports: [TumAetUiCalendarComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [TumAetUiCalendarComponent] }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiCalendarComponent);
         component = fixture.componentInstance;
         fixture.componentRef.setInput('activeMonth', dayjs('2026-06-01'));

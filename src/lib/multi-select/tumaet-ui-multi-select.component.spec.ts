@@ -2,7 +2,6 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { vi } from 'vitest';
 import { TumAetUiMultiSelectComponent } from './tumaet-ui-multi-select.component';
 import { TumAetUiFormFieldComponent } from '../form-field/tumaet-ui-form-field.component';
@@ -23,7 +22,7 @@ describe('TumAetUiMultiSelectComponent', () => {
     let fixture: ComponentFixture<TumAetUiMultiSelectComponent>;
 
     beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [TumAetUiMultiSelectComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [TumAetUiMultiSelectComponent] }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiMultiSelectComponent);
         component = fixture.componentInstance;
         fixture.componentRef.setInput('ariaLabel', 'Letters');
@@ -254,7 +253,7 @@ describe('TumAetUiMultiSelectComponent templates and forms', () => {
     let fixture: ComponentFixture<TemplateHostComponent>;
 
     beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [TemplateHostComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [TemplateHostComponent] }).compileComponents();
         fixture = TestBed.createComponent(TemplateHostComponent);
         fixture.detectChanges();
     });
@@ -319,7 +318,7 @@ describe('TumAetUiMultiSelectComponent in a form field', () => {
     let fixture: ComponentFixture<FormFieldHostComponent>;
 
     beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [FormFieldHostComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [FormFieldHostComponent] }).compileComponents();
         fixture = TestBed.createComponent(FormFieldHostComponent);
         fixture.detectChanges();
     });

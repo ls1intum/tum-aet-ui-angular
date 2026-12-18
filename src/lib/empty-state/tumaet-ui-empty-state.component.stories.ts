@@ -1,5 +1,4 @@
 import { expect } from 'storybook/test';
-import { faFileImport, faList, faMagnifyingGlass, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { moduleMetadata } from '@storybook/angular-vite';
 import preview from '../../../.storybook/preview';
 
@@ -26,7 +25,6 @@ const meta = preview.meta({
         variant: 'outlined',
     },
     argTypes: {
-        icon: { control: false },
         variant: {
             control: 'select',
             options: variants,
@@ -37,13 +35,7 @@ const meta = preview.meta({
             imports: [TumAetUiButtonComponent, TumAetUiEmptyStateActionsDirective, TumAetUiEmptyStateDocumentationDirective],
         }),
     ],
-    render: (args) => ({
-        props: {
-            ...args,
-            icon: faList,
-        },
-        template: `<tumaet-ui-empty-state [icon]="icon" [title]="title" [description]="description" [variant]="variant" />`,
-    }),
+    render: (args) => renderEmptyState(args, listIcon),
     parameters: { docs: { source: { code: '' } } },
 });
 
@@ -54,19 +46,24 @@ export const Default = meta.story({
             canvas: { sourceState: 'hidden' },
             source: {
                 code: `import { Component } from '@angular/core';
-import { faList } from '@fortawesome/free-solid-svg-icons';
 import { TumAetUiEmptyStateComponent } from '@tumaet/ui-angular/empty-state';
 
 @Component({
     selector: 'app-example',
     imports: [TumAetUiEmptyStateComponent],
-    template:
-        '<tumaet-ui-empty-state [icon]="listIcon" [title]="heading"' +
-        ' description="Exercises you create for this course will be listed here. You can also import exercises from an existing course." />',
+    template: \`
+        <tumaet-ui-empty-state
+            [title]="heading"
+            description="Exercises you create for this course will be listed here. You can also import exercises from an existing course."
+        >
+            <svg tumAetUiIcon width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 6h2m3 0h13M3 12h2m3 0h13M3 18h2m3 0h13" />
+            </svg>
+        </tumaet-ui-empty-state>
+    \`,
 })
 export class ExampleComponent {
     readonly heading = 'No exercises yet';
-    readonly listIcon = faList;
 }`,
             },
         },
@@ -93,35 +90,49 @@ export const EmptySearchResults = meta.story({
         title: 'No matching exercises',
         description: 'Try adjusting your search or filters to find what you are looking for.',
     },
-    render: (args) => ({
-        props: {
-            ...args,
-            icon: faMagnifyingGlass,
-        },
-        template: `<tumaet-ui-empty-state [icon]="icon" [title]="title" [description]="description" [variant]="variant" />`,
-    }),
+    render: (args) => renderEmptyState(args, searchIcon),
 });
 
-const renderWithProjectedContent = (args: Partial<EmptyStateStoryArgs>, content: string) => ({
-    props: {
-        ...args,
-        icon: faList,
-        addIcon: faPlus,
-        importIcon: faFileImport,
-    },
-    template: `
-        <tumaet-ui-empty-state [icon]="icon" [title]="title" [description]="description" [variant]="variant">
-            ${content}
-        </tumaet-ui-empty-state>
-    `,
-});
+const listIcon = `
+    <svg tumAetUiIcon width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 6h2m3 0h13M3 12h2m3 0h13M3 18h2m3 0h13" />
+    </svg>
+`;
+
+const searchIcon = `
+    <svg tumAetUiIcon width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15 15 6 6" />
+    </svg>
+`;
+
+function renderEmptyState(args: Partial<EmptyStateStoryArgs>, content: string) {
+    return {
+        props: args,
+        template: `
+            <tumaet-ui-empty-state [title]="title" [description]="description" [variant]="variant">
+                ${content}
+            </tumaet-ui-empty-state>
+        `,
+    };
+}
 
 const actionsContent = `
     <ng-template tumAetUiEmptyStateActions>
-        <tumaet-ui-button [icon]="addIcon">Add exercise</tumaet-ui-button>
+        <tumaet-ui-button>
+            <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 12h16M12 4v16" />
+            </svg>
+            Add exercise
+        </tumaet-ui-button>
     </ng-template>
     <ng-template tumAetUiEmptyStateActions>
-        <tumaet-ui-button [icon]="importIcon" variant="outlined">Import from course</tumaet-ui-button>
+        <tumaet-ui-button variant="outlined">
+            <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12h12m-5-5 5 5-5 5M8 3h12v18H8" />
+            </svg>
+            Import from course
+        </tumaet-ui-button>
     </ng-template>
 `;
 
@@ -135,12 +146,12 @@ const documentationContent = `
 
 /** Give each button its own `ng-template` with `tumAetUiEmptyStateActions` so the buttons can wrap onto separate lines. */
 export const WithActions = meta.story({
-    render: (args) => renderWithProjectedContent(args, actionsContent),
+    render: (args) => renderEmptyState(args, listIcon + actionsContent),
 });
 
 /** Place a help link in an `ng-template` with `tumAetUiEmptyStateDocumentation` when readers may need guidance before getting started. */
 export const WithDocumentation = meta.story({
-    render: (args) => renderWithProjectedContent(args, documentationContent),
+    render: (args) => renderEmptyState(args, listIcon + documentationContent),
 });
 
 /** The help link appears below both actions, keeping the options to create or import an exercise together. */
@@ -150,5 +161,5 @@ export const WithActionsAndDocumentation = meta.story({
         await expect(canvas.getByRole('button', { name: 'Add exercise' })).toBeVisible();
         await expect(canvas.getByRole('link', { name: 'Learn about exercises' })).toHaveAttribute('href', 'https://docs.artemis.tum.de/instructor/exercises/intro');
     },
-    render: (args) => renderWithProjectedContent(args, actionsContent + documentationContent),
+    render: (args) => renderEmptyState(args, listIcon + actionsContent + documentationContent),
 });

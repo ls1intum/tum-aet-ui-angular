@@ -199,14 +199,29 @@ classes style the host element. Use component inputs and theme tokens to customi
 
 ## Icons
 
-Built-in controls import individual solid icons through the official Font Awesome Angular
-component. Applications do not need to register these icons or load an icon font.
+Built-in marks use inline SVG and inherit the control's color. No icon library is required.
+Project your own SVG or icon component into a button. Give an icon-only button an accessible name with `ariaLabel`.
 
-For an `icon` input, prefer an explicit icon definition such as `faDownload` from
-`@fortawesome/free-solid-svg-icons`, passed through `[icon]`. Declare any icon pack your own
-application imports as its dependency. Explicit references support tree shaking and avoid
-string-name lookup; see
-[Font Awesome's explicit-reference guide](https://github.com/FortAwesome/angular-fontawesome/blob/main/docs/usage/explicit-reference.md).
+```html
+<tumaet-ui-button>
+    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 3v18M3 12h18" />
+    </svg>
+    Add exercise
+</tumaet-ui-button>
+```
+
+In Message, Empty State and Icon Field, place `tumAetUiIcon` on the projected element to put it in the decorative slot.
+Select accepts an `optionIcon` template whose implicit context is the original option. The confirmation service
+accepts an `icon` template on the request. Keep labels and interactive controls outside these decorative slots.
+
+## Tables
+
+Use `field` for a literal property name. Read nested values with an accessor, for example
+`{ field: 'owner.name', accessor: row => row.owner?.name, sort: true }`. The table sends the field unchanged to the sort handler.
+
+Use Virtual Scroll Table for long lists with a fixed row height. Set `itemSize` in pixels, including borders and padding.
+Use a regular table with pagination for wrapping content or when every row needs to be searchable with the browser's Find command.
 
 ## Translations
 

@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, computed, forwardRef, input, linkedSignal, numberAttribute, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faChevronDown, faChevronUp, faMinus, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, chevronDownIcon, chevronUpIcon, minusIcon, plusIcon } from '../internal/icon';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 import { TumAetUiInputDirective } from '../input/tumaet-ui-input.directive';
 
@@ -25,7 +24,7 @@ interface LocaleNumberSyntax {
     selector: 'tumaet-ui-input-number',
     templateUrl: './tumaet-ui-input-number.component.html',
     styleUrl: './tumaet-ui-input-number.component.css',
-    imports: [TumAetUiInputDirective, FaIconComponent, NgTemplateOutlet, TumAetUiTranslatePipe],
+    imports: [TumAetUiInputDirective, TumAetUiIconComponent, NgTemplateOutlet, TumAetUiTranslatePipe],
     host: {
         class: 'tumaet-ui-input-number',
         '[class.tumaet-ui-input-number-fluid]': 'fluid()',
@@ -101,10 +100,10 @@ export class TumAetUiInputNumberComponent implements ControlValueAccessor {
     private readonly cvaDisabled = signal(false);
     protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
 
-    protected readonly faChevronUp = faChevronUp;
-    protected readonly faChevronDown = faChevronDown;
-    protected readonly faMinus = faMinus;
-    protected readonly faPlus = faPlus;
+    protected readonly chevronUpIcon = chevronUpIcon;
+    protected readonly chevronDownIcon = chevronDownIcon;
+    protected readonly minusIcon = minusIcon;
+    protected readonly plusIcon = plusIcon;
 
     private readonly numberFormatter = computed(() => new Intl.NumberFormat(this.locale(), { useGrouping: this.useGrouping(), maximumFractionDigits: this.maxFractionDigits() }));
     private readonly localeNumberSyntax = computed(() => this.createLocaleNumberSyntax());

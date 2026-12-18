@@ -1,7 +1,5 @@
-import { Component } from '@angular/core';
-import { CdkFixedSizeVirtualScroll, CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { TumAetUiTableVirtualScrollComponent } from './tumaet-ui-table-virtual-scroll.component';
 
 interface Row {
@@ -10,55 +8,86 @@ interface Row {
 
 @Component({
     template: `
-        <tumaet-ui-table-virtual-scroll [items]="items" [itemSize]="40" [rowTemplate]="rowTpl" scrollHeight="20rem" minWidth="30rem" ariaDescribedBy="desc">
-            <div class="flex-1">Name</div>
-        </tumaet-ui-table-virtual-scroll>
-        <ng-template #rowTpl let-row
-            ><span class="row-name">{{ row.name }}</span></ng-template
+        <tumaet-ui-table-virtual-scroll
+            [items]="items()"
+            [itemSize]="size()"
+            [rowTemplate]="rowTpl"
+            [trackBy]="trackBy"
+            scrollHeight="20rem"
+            minWidth="30rem"
+            ariaDescribedBy="desc"
         >
+            <div role="columnheader">Name</div>
+        </tumaet-ui-table-virtual-scroll>
+        <ng-template #rowTpl let-row let-index="index">
+            <div role="cell">{{ index }}. {{ row.name }}</div>
+        </ng-template>
     `,
     imports: [TumAetUiTableVirtualScrollComponent],
 })
 class HostComponent {
-    items: Row[] = Array.from({ length: 50 }, (_, i) => ({ name: `logger-${i}` }));
+    readonly size = signal(40);
+    readonly items = signal(Array.from({ length: 10_000 }, (_, i) => ({ name: `logger-${i}` })));
+    readonly trackBy = vi.fn((_index: number, row: Row) => row.name);
 }
 
 describe('TumAetUiTableVirtualScrollComponent', () => {
     let fixture: ComponentFixture<HostComponent>;
+    let table: HTMLElement;
+    let viewport: HTMLElement;
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
         fixture = TestBed.createComponent(HostComponent);
         fixture.detectChanges();
+        table = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[role="table"]')!;
+        viewport = table.querySelector<HTMLElement>('[role="rowgroup"]')!;
     });
 
-    it('renders the CDK virtual-scroll viewport and the projected header', () => {
-        const table = (fixture.nativeElement as HTMLElement).querySelector('[role="table"]');
-        const viewport = table?.querySelector<HTMLElement>('[role="rowgroup"]');
-        expect(table).not.toBeNull();
-        expect(viewport).not.toBeNull();
-        expect(viewport?.style.height).toBe('20rem');
-        expect(table?.querySelector('[role="row"]')?.textContent).toContain('Name');
-        expect(table?.getAttribute('aria-describedby')).toBe('desc');
-        expect(table?.getAttribute('aria-rowcount')).toBe('51');
-        expect(table?.querySelector('[role="row"]')?.getAttribute('aria-rowindex')).toBe('1');
-    });
-
-    it('forwards the fixed item size to the CDK fixed-size scroll strategy', () => {
-        const fixedSize = fixture.debugElement.query(By.directive(CdkFixedSizeVirtualScroll)).injector.get(CdkFixedSizeVirtualScroll);
-        expect(fixedSize.itemSize).toBe(40);
-    });
-
-    it('materializes rows from the row template for the visible window', () => {
-        const viewport = fixture.debugElement.query(By.directive(CdkVirtualScrollViewport)).componentInstance as CdkVirtualScrollViewport;
-        viewport.checkViewportSize();
+    function scrollToRow(index: number) {
+        viewport.scrollTop = index * 40;
+        viewport.dispatchEvent(new Event('scroll'));
         fixture.detectChanges();
+    }
 
-        const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('[role="rowgroup"] [role="row"]');
-        expect(rows.length).toBeGreaterThan(0);
-        expect(rows.length).toBeLessThan(50);
-        expect(rows[0].querySelector('.row-name')?.textContent).toContain('logger-0');
-        expect((rows[0] as HTMLElement).style.height).toBe('40px');
+    it('rejects a zero row height before it can create an unbounded window', () => {
+        fixture.componentInstance.size.set(0);
+        expect(() => fixture.detectChanges()).toThrow(/itemSize/);
+    });
+
+    it('counts the projected header and all data rows while mounting only a window', () => {
+        expect(viewport.style.height).toBe('20rem');
+        expect(table.getAttribute('aria-describedby')).toBe('desc');
+        expect(table.getAttribute('aria-rowcount')).toBe('10001');
+        expect(table.querySelector('[role="columnheader"]')?.textContent).toBe('Name');
+        expect(table.querySelector('[role="row"]')?.getAttribute('aria-rowindex')).toBe('1');
+        const rows = viewport.querySelectorAll<HTMLElement>('[role="row"]');
+        expect(rows.length).toBeLessThan(20);
+        expect(rows[0].style.height).toBe('40px');
         expect(rows[0].getAttribute('aria-rowindex')).toBe('2');
+        expect(rows[0].textContent).toContain('0. logger-0');
+    });
+
+    it('passes absolute indices to the template and trackBy and reuses keyed rows after a refresh', () => {
+        scrollToRow(8000);
+        const host = fixture.componentInstance;
+        const row = viewport.querySelector('[aria-rowindex="8002"]');
+        expect(row?.textContent).toContain('8000. logger-8000');
+        expect(host.trackBy).toHaveBeenCalledWith(8000, host.items()[8000]);
+        host.items.update((items) => items.map((item) => ({ ...item })));
+        fixture.detectChanges();
+        expect(viewport.querySelector('[aria-rowindex="8002"]')).toBe(row);
+    });
+
+    it('clamps a stale scroll offset immediately when the collection shrinks or empties', () => {
+        scrollToRow(9999);
+        const host = fixture.componentInstance;
+        host.items.update((items) => items.slice(0, 40));
+        fixture.detectChanges();
+        expect(viewport.querySelector('[aria-rowindex="41"]')?.textContent).toContain('39. logger-39');
+        host.items.set([]);
+        fixture.detectChanges();
+        expect(viewport.querySelector('[role="row"]')).toBeNull();
+        expect(table.getAttribute('aria-rowcount')).toBe('1');
     });
 });

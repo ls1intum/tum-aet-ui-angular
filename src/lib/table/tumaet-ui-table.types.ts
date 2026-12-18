@@ -1,8 +1,19 @@
 import { TemplateRef } from '@angular/core';
 
-export interface ColumnDef<T> {
-    /** Top-level property or nested path such as `owner.name` or `items[0].label`. */
-    field?: (keyof T & string) | (string & {});
+/**
+ * A plain column reads `row[field]` literally. Supply an `accessor` for a nested or computed value.
+ * With an accessor, `field` can be any column identifier, including a server's sort key.
+ * `sort: true` requires a field and emits that exact string in `dataRequest.sort.field`.
+ * A column without a field can still render an accessor or template.
+ */
+export type ColumnDef<T> = ColumnOptions<T> &
+    (
+        | { field: keyof T & string; accessor?: never; sort?: boolean }
+        | { field: string; accessor: (row: T) => unknown; sort?: boolean }
+        | { field?: never; accessor?: (row: T) => unknown; sort?: false }
+    );
+
+interface ColumnOptions<T> {
     header?: string;
     headerKey?: string;
     /** Translation key for a hint explaining a column whose heading alone is ambiguous, shown behind a help icon. */
@@ -16,15 +27,15 @@ export interface ColumnDef<T> {
      * and shares out whatever is left. Floors summing past the available width push the table into its scroller.
      */
     width?: string;
-    sort?: boolean;
     hideBelow?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+    /** Custom markup receiving the row and the resolved cell value in its implicit context. */
     templateRef?: CellTemplateRef<T>;
 }
 
 export interface CellRendererParams<T> {
     data: T;
     col: ColumnDef<T>;
-
+    /** The accessor result, the direct field value, or `undefined` for a template-only column. */
     value: unknown;
     rowIndex: number;
 }

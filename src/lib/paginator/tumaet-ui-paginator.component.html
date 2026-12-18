@@ -39,7 +39,7 @@
                                 <option [ngValue]="option">{{ option }}</option>
                             }
                         </select>
-                        <fa-icon [icon]="pageSizeIcon" aria-hidden="true" class="tumaet:pointer-events-none tumaet:absolute tumaet:end-2 tumaet:text-[10px]" />
+                        <tumaet-ui-icon [path]="pageSizeIcon" aria-hidden="true" class="tumaet:pointer-events-none tumaet:absolute tumaet:end-2 tumaet:text-[10px]" />
                     </span>
                 </label>
             }
@@ -51,7 +51,7 @@
                 (click)="goToFirst()"
                 [attr.aria-label]="'tumAetUi.paginator.first' | tumAetUiTranslate"
             >
-                <fa-icon [icon]="firstPageIcon" />
+                <tumaet-ui-icon [path]="firstPageIcon" />
             </button>
             <button
                 type="button"
@@ -60,7 +60,7 @@
                 (click)="goToPrevious()"
                 [attr.aria-label]="'tumAetUi.paginator.previous' | tumAetUiTranslate"
             >
-                <fa-icon [icon]="previousPageIcon" />
+                <tumaet-ui-icon [path]="previousPageIcon" />
             </button>
 
             <span class="tumaet:hidden tumaet:items-center tumaet:gap-0.5 tumaet:@xl:inline-flex">
@@ -85,7 +85,7 @@
                 (click)="goToNext()"
                 [attr.aria-label]="'tumAetUi.paginator.next' | tumAetUiTranslate"
             >
-                <fa-icon [icon]="nextPageIcon" />
+                <tumaet-ui-icon [path]="nextPageIcon" />
             </button>
             <button
                 type="button"
@@ -94,7 +94,7 @@
                 (click)="goToLast()"
                 [attr.aria-label]="'tumAetUi.paginator.last' | tumAetUiTranslate"
             >
-                <fa-icon [icon]="lastPageIcon" />
+                <tumaet-ui-icon [path]="lastPageIcon" />
             </button>
         </div>
     </div>

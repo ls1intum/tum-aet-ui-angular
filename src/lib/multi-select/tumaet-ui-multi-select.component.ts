@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, TemplateRef, computed, contentChild, forwardRef, input, output, signal } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, checkIcon, chevronDownIcon } from '../internal/icon';
 import { Select, SelectContent, SelectEmpty, SelectItem, SelectItemIndicator, SelectList, SelectTrigger } from '@ui-sdk/angular/select';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 import { SelectControl } from '../select/select-control';
@@ -21,7 +20,7 @@ export type TumAetUiMultiSelectVariant = 'default' | 'outlined';
 @Component({
     selector: 'tumaet-ui-multi-select',
     templateUrl: './tumaet-ui-multi-select.component.html',
-    imports: [FaIconComponent, NgTemplateOutlet, TumAetUiTranslatePipe, Select, SelectTrigger, SelectContent, SelectEmpty, SelectList, SelectItem, SelectItemIndicator],
+    imports: [TumAetUiIconComponent, NgTemplateOutlet, TumAetUiTranslatePipe, Select, SelectTrigger, SelectContent, SelectEmpty, SelectList, SelectItem, SelectItemIndicator],
     host: { class: 'tumaet-ui-multi-select tumaet:inline-flex tumaet:max-w-full' },
     providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => TumAetUiMultiSelectComponent), multi: true }],
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,8 +36,8 @@ export class TumAetUiMultiSelectComponent extends SelectControl<unknown[]> {
 
     protected readonly optionTemplate = contentChild<TemplateRef<unknown>>('option');
     protected readonly selectedItemsTemplate = contentChild<TemplateRef<unknown>>('selectedItems');
-    protected readonly faChevronDown = faChevronDown;
-    protected readonly faCheck = faCheck;
+    protected readonly chevronDownIcon = chevronDownIcon;
+    protected readonly checkIcon = checkIcon;
     protected readonly values = signal<unknown[]>([]);
     protected readonly items = computed(() => this.options().map((option) => ({ value: this.resolveValue(option), label: this.label(option), option })));
     protected readonly selectedOptions = computed(() => {

@@ -1,7 +1,5 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
-import { faList } from '@fortawesome/free-solid-svg-icons';
 import { By } from '@angular/platform-browser';
 
 import { TumAetUiEmptyStateComponent } from './tumaet-ui-empty-state.component';
@@ -12,11 +10,10 @@ describe('TumAetUiEmptyStateComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [TumAetUiEmptyStateComponent, FontAwesomeTestingModule],
+            imports: [TumAetUiEmptyStateComponent],
         }).compileComponents();
 
         fixture = TestBed.createComponent(TumAetUiEmptyStateComponent);
-        fixture.componentRef.setInput('icon', faList);
         fixture.componentRef.setInput('title', 'No exercises yet');
         fixture.componentRef.setInput('description', 'Exercises will be listed here.');
         fixture.detectChanges();
@@ -27,17 +24,8 @@ describe('TumAetUiEmptyStateComponent', () => {
         expect(fixture.nativeElement.querySelector('p')?.textContent.trim()).toBe('Exercises will be listed here.');
     });
 
-    it('renders the supplied icon as decorative content', () => {
-        const iconContainer = fixture.debugElement.query(By.css('[aria-hidden="true"]'));
-        expect(iconContainer).not.toBeNull();
-        expect(iconContainer.query(By.css('svg'))).not.toBeNull();
-    });
-
-    it('omits the decorative icon when no icon is supplied', () => {
-        fixture.componentRef.setInput('icon', undefined);
-        fixture.detectChanges();
-        expect(fixture.nativeElement.querySelector('[aria-hidden="true"]')).toBeNull();
-        expect(fixture.nativeElement.querySelector('h2')?.textContent.trim()).toBe('No exercises yet');
+    it('leaves the icon slot empty when no icon is supplied', () => {
+        expect(fixture.nativeElement.querySelector('.tumaet-ui-empty-state-icon:empty')).not.toBeNull();
     });
 
     it('omits the description when it is empty', () => {
@@ -77,17 +65,16 @@ describe('TumAetUiEmptyStateComponent', () => {
 
 @Component({
     template: `
-        <tumaet-ui-empty-state [icon]="icon" title="No content" description="Nothing has been added yet.">
+        <tumaet-ui-empty-state title="No content" description="Nothing has been added yet.">
+            <svg tumAetUiIcon viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></svg>
             <ng-template tumAetUiEmptyStateActions><button type="button">Add content</button></ng-template>
             <ng-template tumAetUiEmptyStateActions><button type="button">Import content</button></ng-template>
             <ng-template tumAetUiEmptyStateDocumentation><a href="/documentation">Documentation</a></ng-template>
         </tumaet-ui-empty-state>
     `,
-    imports: [TumAetUiEmptyStateActionsDirective, TumAetUiEmptyStateComponent, TumAetUiEmptyStateDocumentationDirective, FontAwesomeTestingModule],
+    imports: [TumAetUiEmptyStateActionsDirective, TumAetUiEmptyStateComponent, TumAetUiEmptyStateDocumentationDirective],
 })
-class EmptyStateHostComponent {
-    readonly icon = faList;
-}
+class EmptyStateHostComponent {}
 
 describe('TumAetUiEmptyStateComponent (content projection)', () => {
     let fixture: ComponentFixture<EmptyStateHostComponent>;
@@ -101,6 +88,12 @@ describe('TumAetUiEmptyStateComponent (content projection)', () => {
         fixture.detectChanges();
     });
 
+    it('renders the supplied icon as decorative content', () => {
+        const iconContainer = fixture.debugElement.query(By.css('[aria-hidden="true"]'));
+        expect(iconContainer).not.toBeNull();
+        expect(iconContainer.query(By.css('svg'))).not.toBeNull();
+    });
+
     it('projects actions and documentation links', () => {
         expect([...fixture.nativeElement.querySelectorAll('button')].map((button) => button.textContent.trim())).toEqual(['Add content', 'Import content']);
         expect(fixture.nativeElement.querySelector('a')?.textContent.trim()).toBe('Documentation');
@@ -110,7 +103,7 @@ describe('TumAetUiEmptyStateComponent (content projection)', () => {
 @Component({
     template: `
         @if (showView) {
-            <tumaet-ui-empty-state [icon]="icon" title="No content">
+            <tumaet-ui-empty-state title="No content">
                 <ng-template tumAetUiEmptyStateActions>
                     @if (showActions) {
                         <button type="button">Add content</button>
@@ -125,11 +118,10 @@ describe('TumAetUiEmptyStateComponent (content projection)', () => {
             </tumaet-ui-empty-state>
         }
     `,
-    imports: [TumAetUiEmptyStateActionsDirective, TumAetUiEmptyStateComponent, TumAetUiEmptyStateDocumentationDirective, FontAwesomeTestingModule],
+    imports: [TumAetUiEmptyStateActionsDirective, TumAetUiEmptyStateComponent, TumAetUiEmptyStateDocumentationDirective],
     preserveWhitespaces: true,
 })
 class ConditionalEmptyStateHostComponent {
-    readonly icon = faList;
     readonly showView = true;
     readonly showActions = true;
     readonly showDocumentation = true;

@@ -2,8 +2,6 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
-import { faBook } from '@fortawesome/free-solid-svg-icons';
 import { vi } from 'vitest';
 import { TumAetUiSelectComponent } from './tumaet-ui-select.component';
 
@@ -22,7 +20,7 @@ describe('TumAetUiSelectComponent', () => {
     let fixture: ComponentFixture<TumAetUiSelectComponent>;
 
     beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [TumAetUiSelectComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [TumAetUiSelectComponent] }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiSelectComponent);
         component = fixture.componentInstance;
         fixture.componentRef.setInput('ariaLabel', 'Letters');
@@ -91,19 +89,6 @@ describe('TumAetUiSelectComponent', () => {
         openPanel();
         expect(options()[0].getAttribute('data-value')).toBe('12');
         expect(options()[0].getAttribute('aria-selected')).toBe('true');
-    });
-
-    it('shows an optional decorative icon in the option and selected value', () => {
-        fixture.componentRef.setInput('options', [{ ...OPTIONS[0], glyph: faBook }, OPTIONS[1]]);
-        fixture.componentRef.setInput('optionIcon', 'glyph');
-        fixture.detectChanges();
-        openPanel();
-        const icon = 'fa-icon[aria-hidden="true"] svg[data-icon="book"]';
-        expect(options()[0].querySelector(icon)).not.toBeNull();
-        expect(options()[1].querySelector(icon)).toBeNull();
-        options()[0].click();
-        fixture.detectChanges();
-        expect(triggerButton().querySelector(icon)).not.toBeNull();
     });
 
     it('reports a choice once through the CVA and the output, then closes the list', () => {
@@ -261,7 +246,7 @@ describe('TumAetUiSelectComponent with [(ngModel)]', () => {
     }
 
     it('two-way binds the primitive value through ngModel', async () => {
-        await TestBed.configureTestingModule({ imports: [NgModelHostComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [NgModelHostComponent] }).compileComponents();
         const fixture = TestBed.createComponent(NgModelHostComponent);
         fixture.detectChanges();
         await fixture.whenStable();
@@ -291,7 +276,7 @@ describe('TumAetUiSelectComponent with reactive formControl', () => {
     }
 
     it('reflects and updates the FormControl value, and honors control.disable()', async () => {
-        await TestBed.configureTestingModule({ imports: [ReactiveHostComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [ReactiveHostComponent] }).compileComponents();
         const fixture = TestBed.createComponent(ReactiveHostComponent);
         fixture.detectChanges();
         await fixture.whenStable();
@@ -337,7 +322,7 @@ describe('TumAetUiSelectComponent with a FormControl updated on blur', () => {
     }
 
     it('commits the selection before it reports the search reset, so a server search can keep the selected option', async () => {
-        await TestBed.configureTestingModule({ imports: [BlurHostComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [BlurHostComponent] }).compileComponents();
         const fixture = TestBed.createComponent(BlurHostComponent);
         fixture.detectChanges();
         await fixture.whenStable();
@@ -356,4 +341,30 @@ describe('TumAetUiSelectComponent with a FormControl updated on blur', () => {
         expect(fixture.componentInstance.control.value).toBe('b');
         fixture.destroy();
     });
+});
+
+@Component({
+    imports: [TumAetUiSelectComponent],
+    template: `
+        <ng-template #mark let-option
+            ><span class="mark">{{ option.value }}</span></ng-template
+        >
+        <tumaet-ui-select ariaLabel="Code" [options]="options" optionLabel="label" optionValue="value" [optionIcon]="mark" />
+    `,
+})
+class OptionTemplateHost {
+    readonly options = OPTIONS;
+}
+
+it('renders the original option in the decorative template while the form uses its value', async () => {
+    const host = TestBed.createComponent(OptionTemplateHost);
+    await host.whenStable();
+    const trigger = host.nativeElement.querySelector('[role="combobox"]') as HTMLButtonElement;
+    trigger.click();
+    await host.whenStable();
+    const option = document.querySelector<HTMLElement>('[role="option"]')!;
+    expect(option.querySelector('[aria-hidden="true"] .mark')?.textContent).toBe('a');
+    option.click();
+    await host.whenStable();
+    expect(trigger.querySelector('[aria-hidden="true"] .mark')?.textContent).toBe('a');
 });

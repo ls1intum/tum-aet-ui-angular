@@ -248,7 +248,8 @@ describe('@tumaet/ui-angular package contract', () => {
             (node) => node.type === 'rule' && node.nodes.some((child) => child.type === 'decl' && child.prop === 'font' && child.value === 'inherit'),
         );
 
-        expect(ruleElementSelectors(typographyRule)).toEqual(packageElementSelectors);
+        // The decorative SVG uses em units and must inherit the size of its enclosing control.
+        expect(ruleElementSelectors(typographyRule)).toEqual(packageElementSelectors.filter((selector) => selector !== 'tumaet-ui-icon'));
         expect(ruleElementSelectors(nativeControlRule)).toEqual(expect.arrayContaining(packageElementsWithNativeControls));
     });
 

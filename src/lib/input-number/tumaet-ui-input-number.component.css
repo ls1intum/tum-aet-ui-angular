@@ -50,7 +50,7 @@
         cursor: auto;
     }
 
-    .tumaet-ui-input-number-button fa-icon {
+    .tumaet-ui-input-number-button tumaet-ui-icon {
         display: flex;
         align-items: center;
         justify-content: center;

@@ -4,7 +4,7 @@ import { TumAetUiButtonSeverity, TumAetUiButtonSize, TumAetUiButtonVariant, tumA
 /**
  * Apply `tumAetUiButton` to an `<a>` for a link that looks like a button, or to a native `<button>` that needs
  * other attributes or directives. Both accept the same `severity`, `variant`, `size` and `rounded` inputs as
- * `tumaet-ui-button`. Choose the component for a built-in icon or loading state.
+ * `tumaet-ui-button`. Choose the component for a built-in loading state.
  *
  * The directive preserves the native `type`. Inside a form, set `type="button"` on buttons that should never submit it.
  */

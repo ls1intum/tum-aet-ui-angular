@@ -1,4 +1,3 @@
-import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 import { moduleMetadata } from '@storybook/angular-vite';
 
 import { expect } from 'storybook/test';
@@ -27,7 +26,6 @@ const meta = preview.meta({
     },
     argTypes: {
         iconPosition: { control: 'inline-radio', options: ['left', 'right'] },
-        icon: { control: false },
     },
     decorators: [
         formStoryDecorator,
@@ -40,12 +38,15 @@ const meta = preview.meta({
             fieldId: storyId('course-search'),
             label: args.label,
             placeholder: args.placeholder,
-            icon: faMagnifyingGlass,
             iconPosition: args.iconPosition,
         },
         template: `
             <label [for]="fieldId">{{ label }}</label>
-            <tumaet-ui-icon-field [icon]="icon" [iconPosition]="iconPosition">
+            <tumaet-ui-icon-field [iconPosition]="iconPosition">
+                <svg tumAetUiIcon width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="10" cy="10" r="7" />
+                    <path d="m15 15 6 6" />
+                </svg>
                 <input [tumAetUiInputId]="fieldId" tumAetUiInput type="search" [placeholder]="placeholder" />
             </tumaet-ui-icon-field>
         `,
@@ -54,29 +55,33 @@ const meta = preview.meta({
 
 /** The magnifier gives a visual cue. Keep a visible label for the search input. */
 export const Default = meta.story({
+    play: async ({ canvas }) => {
+        const style = getComputedStyle(canvas.getByRole('searchbox', { name: 'Search courses' }));
+        await expect(parseFloat(style.paddingInlineStart)).toBeGreaterThan(parseFloat(style.paddingInlineEnd));
+    },
     parameters: {
         docs: {
             canvas: { sourceState: 'hidden' },
             source: {
-                code: `import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
+                code: `import { Component } from '@angular/core';
 import { TumAetUiIconFieldComponent } from '@tumaet/ui-angular/icon-field';
 import { TumAetUiInputDirective } from '@tumaet/ui-angular/input';
 
 @Component({
     selector: 'app-example',
-    standalone: true,
     imports: [TumAetUiIconFieldComponent, TumAetUiInputDirective],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    template:
-        '<label>Search courses <tumaet-ui-icon-field [icon]="searchIcon">' +
-        '<input tumAetUiInput type="search" placeholder="Course name or identifier" />' +
-        '</tumaet-ui-icon-field>' +
-        '</label>',
+    template: \`
+        <label for="course-search">Search courses</label>
+        <tumaet-ui-icon-field>
+            <svg tumAetUiIcon width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+            </svg>
+            <input id="course-search" tumAetUiInput type="search" placeholder="Course name or identifier" />
+        </tumaet-ui-icon-field>
+    \`,
 })
-export class ExampleComponent {
-    readonly searchIcon = faMagnifyingGlass;
-}`,
+export class ExampleComponent {}`,
             },
         },
     },
@@ -89,6 +94,9 @@ export const Trailing = meta.story({
     },
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(canvas.getByText('Search courses'));
-        await expect(canvas.getByRole('searchbox', { name: 'Search courses' })).toHaveFocus();
+        const input = canvas.getByRole('searchbox', { name: 'Search courses' });
+        await expect(input).toHaveFocus();
+        const style = getComputedStyle(input);
+        await expect(parseFloat(style.paddingInlineEnd)).toBeGreaterThan(parseFloat(style.paddingInlineStart));
     },
 });

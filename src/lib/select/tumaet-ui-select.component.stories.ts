@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import preview from '../../../.storybook/preview';
@@ -133,18 +132,26 @@ export const Selected = meta.story({
     },
 });
 
-/** Set `optionIcon` to the property holding each icon. Keep the text label beside it in both the list and the selected value. */
+/** Pass a template to `optionIcon`. The trigger and each option pair the same decorative symbol with a visible label. */
 export const WithOptionIcons = meta.story({
     render: (args) => ({
         props: { ...args, visibility: 'hidden' },
-        template: `<tumaet-ui-select ${argsToTemplate(args)} [(ngModel)]="visibility" />`,
+        template: `
+            <ng-template #mark let-option>
+                <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    @if (option.code === 'hidden') { <path d="M3 3l18 18" /> }
+                </svg>
+            </ng-template>
+            <tumaet-ui-select ${argsToTemplate(args)} [optionIcon]="mark" [(ngModel)]="visibility" />
+        `,
     }),
     args: {
         ariaLabel: 'Visibility',
-        optionIcon: 'icon',
         options: [
-            { code: 'visible', label: 'Visible', icon: faEye },
-            { code: 'hidden', label: 'Hidden', icon: faEyeSlash },
+            { code: 'visible', label: 'Visible' },
+            { code: 'hidden', label: 'Hidden' },
         ],
         placeholder: 'Choose visibility',
     },

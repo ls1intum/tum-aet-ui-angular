@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { TumAetUiSearchFieldComponent } from './tumaet-ui-search-field.component';
 
 describe('TumAetUiSearchFieldComponent', () => {
@@ -10,7 +9,7 @@ describe('TumAetUiSearchFieldComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [TumAetUiSearchFieldComponent, FontAwesomeTestingModule],
+            imports: [TumAetUiSearchFieldComponent],
         }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiSearchFieldComponent);
         component = fixture.componentInstance;

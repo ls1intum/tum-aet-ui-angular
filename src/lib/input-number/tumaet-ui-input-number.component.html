@@ -38,7 +38,7 @@
             data-testid="input-number-increment"
             (click)="onStep(step())"
         >
-            <fa-icon [icon]="horizontalButtons() ? faPlus : faChevronUp" />
+            <tumaet-ui-icon [path]="horizontalButtons() ? plusIcon : chevronUpIcon" />
         </button>
         @if (!horizontalButtons()) {
             <ng-container [ngTemplateOutlet]="decrementButton" />
@@ -58,6 +58,6 @@
         data-testid="input-number-decrement"
         (click)="onStep(-step())"
     >
-        <fa-icon [icon]="horizontalButtons() ? faMinus : faChevronDown" />
+        <tumaet-ui-icon [path]="horizontalButtons() ? minusIcon : chevronDownIcon" />
     </button>
 </ng-template>

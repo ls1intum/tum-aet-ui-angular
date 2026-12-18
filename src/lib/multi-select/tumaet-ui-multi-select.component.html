@@ -35,7 +35,7 @@
                 <span class="tumaet:truncate">{{ placeholder() }}</span>
             }
         </span>
-        <fa-icon [icon]="faChevronDown" aria-hidden="true" class="tumaet:text-xs" />
+        <tumaet-ui-icon [path]="chevronDownIcon" aria-hidden="true" class="tumaet:text-xs" />
     </button>
     <div *uiSelectContent="{ align: 'start', sideOffset: 4 }">
         <div uiSelectEmpty>{{ emptyMessage() ?? ('tumAetUi.select.empty' | tumAetUiTranslate) }}</div>
@@ -43,7 +43,7 @@
             @for (item of items(); track item.value) {
                 <div uiSelectItem #row="uiSelectItem" [value]="item.value" [label]="item.label">
                     <span aria-hidden="true" class="tumaet-ui-multi-select-box">
-                        <fa-icon *uiSelectItemIndicator [icon]="faCheck" />
+                        <tumaet-ui-icon *uiSelectItemIndicator [path]="checkIcon" />
                     </span>
                     @if (optionTemplate(); as template) {
                         <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: item.option, selected: row.state().selected }" />

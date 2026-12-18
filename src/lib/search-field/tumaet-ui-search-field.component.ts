@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, computed, input, model, viewChild } from '@angular/core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, closeIcon, searchIcon } from '../internal/icon';
 import { TumAetUiInputDirective } from '../input/tumaet-ui-input.directive';
 import { TumAetUiInputSize } from '../input/tumaet-ui-input.variants';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
@@ -15,7 +14,7 @@ import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
     selector: 'tumaet-ui-search-field',
     templateUrl: './tumaet-ui-search-field.component.html',
     styleUrl: './tumaet-ui-search-field.component.css',
-    imports: [FaIconComponent, TumAetUiInputDirective, TumAetUiTranslatePipe],
+    imports: [TumAetUiIconComponent, TumAetUiInputDirective, TumAetUiTranslatePipe],
     host: { class: 'tumaet-ui-search-field' },
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -33,8 +32,8 @@ export class TumAetUiSearchFieldComponent {
 
     readonly size = input<TumAetUiInputSize | undefined>(undefined);
 
-    protected readonly faMagnifyingGlass = faMagnifyingGlass;
-    protected readonly faXmark = faXmark;
+    protected readonly searchIcon = searchIcon;
+    protected readonly closeIcon = closeIcon;
 
     protected readonly accessibleNameKey = computed(() => this.ariaLabel() ?? this.placeholder());
 

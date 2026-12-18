@@ -24,15 +24,15 @@
         [attr.data-size]="size()"
         (blur)="!controller.isOpen() && onTouched()"
     >
-        @if (selected()?.icon; as icon) {
-            <fa-icon [icon]="icon" aria-hidden="true" />
+        @if (selected() && optionIcon(); as icon) {
+            <span aria-hidden="true" class="tumaet:inline-flex"><ng-container [ngTemplateOutlet]="icon" [ngTemplateOutletContext]="{ $implicit: selected()?.option }" /></span>
         }
         <span uiSelectValue [placeholder]="placeholder()"></span>
-        <fa-icon [icon]="faChevronDown" aria-hidden="true" class="tumaet:text-xs" />
+        <tumaet-ui-icon [path]="chevronDownIcon" aria-hidden="true" class="tumaet:text-xs" />
     </button>
     @if (showClear() && !isDisabled()) {
         <button *uiSelectClear type="button" [attr.aria-label]="clearAriaLabel() ?? ('tumAetUi.select.clear' | tumAetUiTranslate)">
-            <fa-icon [icon]="faXmark" aria-hidden="true" />
+            <tumaet-ui-icon [path]="closeIcon" aria-hidden="true" />
         </button>
     }
     <div *uiSelectContent="{ align: 'start', sideOffset: 4 }" [attr.data-match-width]="matchTriggerWidth() || null">
@@ -49,11 +49,11 @@
         <div uiSelectList>
             @for (item of items(); track item.value) {
                 <div uiSelectItem [value]="item.value" [attr.data-value]="item.dataValue" [label]="item.label" [disabled]="item.disabled">
-                    @if (item.icon; as icon) {
-                        <fa-icon [icon]="icon" aria-hidden="true" />
+                    @if (optionIcon(); as icon) {
+                        <span aria-hidden="true" class="tumaet:inline-flex"><ng-container [ngTemplateOutlet]="icon" [ngTemplateOutletContext]="{ $implicit: item.option }" /></span>
                     }
                     <span class="tumaet:min-w-0 tumaet:flex-1" [class]="matchTriggerWidth() ? 'tumaet:truncate' : 'tumaet:wrap-anywhere'">{{ item.label }}</span>
-                    <fa-icon *uiSelectItemIndicator [icon]="faCheck" aria-hidden="true" />
+                    <tumaet-ui-icon *uiSelectItemIndicator [path]="checkIcon" aria-hidden="true" />
                 </div>
             }
         </div>

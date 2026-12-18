@@ -8,6 +8,7 @@ import { TumAetUiConfirmationService } from './tumaet-ui-confirmation.service';
     template: `
         <tumaet-ui-confirm-dialog />
         <tumaet-ui-confirm-dialog key="group" />
+        <ng-template #icon><span>!</span></ng-template>
         <ng-template #details><code>12 students</code></ng-template>
     `,
     imports: [TumAetUiConfirmDialogComponent],
@@ -15,6 +16,7 @@ import { TumAetUiConfirmationService } from './tumaet-ui-confirmation.service';
 })
 class HostComponent {
     readonly details = viewChild.required('details', { read: TemplateRef });
+    readonly icon = viewChild.required('icon', { read: TemplateRef });
 }
 
 const question = {
@@ -41,18 +43,19 @@ describe('TumAetUiConfirmDialogComponent', () => {
             await fixture.whenStable();
         };
         fixture.detectChanges();
-        return { service, render, details: fixture.componentInstance.details() };
+        return { service, render, details: fixture.componentInstance.details(), icon: fixture.componentInstance.icon() };
     }
 
     it('uses the question and message as the accessible name and description, keeping structured details separate', async () => {
-        const { service, render, details } = setup();
+        const { service, render, details, icon } = setup();
         expect(dialogs()).toHaveLength(0);
-        service.confirm({ ...question, details, accept: vi.fn() });
+        service.confirm({ ...question, details, icon, accept: vi.fn() });
         await render();
         const [dialog] = dialogs();
         expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent).toBe(question.header);
         expect(document.getElementById(dialog.getAttribute('aria-describedby')!)?.textContent).toBe(question.message);
         expect(dialog.querySelector('code')?.textContent).toBe('12 students');
+        expect(dialog.querySelector('[aria-hidden="true"] > span')?.textContent).toBe('!');
     });
 
     it.each(['Delete', 'Cancel', 'Close', 'Escape'])('settles the request exactly once on %s', async (action) => {

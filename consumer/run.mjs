@@ -29,7 +29,6 @@ for (const name of ['@angular/compiler', '@angular/platform-browser']) {
     dependencies[name] = dependencies['@angular/core'];
 }
 const withExamples = process.argv.includes('--storybook');
-if (withExamples) dependencies['@fortawesome/free-solid-svg-icons'] = manifest.dependencies['@fortawesome/free-solid-svg-icons'];
 dependencies[manifest.name] = `file:${tarball}`;
 const devDependencies = {
     '@angular/build': mode === 'minimum' ? catalog['@angular/build'] : `^${catalog['@angular/build']}`,

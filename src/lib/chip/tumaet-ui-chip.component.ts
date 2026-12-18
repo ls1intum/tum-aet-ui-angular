@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, output } from '@angular/core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, closeIcon } from '../internal/icon';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 
 export type TumAetUiChipSize = 'small';
@@ -16,7 +15,7 @@ export type TumAetUiChipSize = 'small';
     selector: 'tumaet-ui-chip',
     templateUrl: './tumaet-ui-chip.component.html',
     styleUrl: './tumaet-ui-chip.component.css',
-    imports: [FaIconComponent, TumAetUiTranslatePipe],
+    imports: [TumAetUiIconComponent, TumAetUiTranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiChipComponent {
@@ -36,7 +35,7 @@ export class TumAetUiChipComponent {
      */
     readonly removed = output<Event>();
 
-    protected readonly faXmark = faXmark;
+    protected readonly closeIcon = closeIcon;
 
     protected readonly chipClasses = computed(() => {
         const small = this.size() === 'small';

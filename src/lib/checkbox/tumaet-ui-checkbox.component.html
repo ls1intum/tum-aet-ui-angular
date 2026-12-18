@@ -13,8 +13,8 @@
 />
 <span class="tumaet-ui-checkbox-box" aria-hidden="true">
     @if (indeterminate()) {
-        <fa-icon [icon]="faMinus" class="tumaet-ui-checkbox-icon" />
+        <tumaet-ui-icon [path]="minusIcon" class="tumaet-ui-checkbox-icon" />
     } @else if (checked()) {
-        <fa-icon [icon]="faCheck" class="tumaet-ui-checkbox-icon" />
+        <tumaet-ui-icon [path]="checkIcon" class="tumaet-ui-checkbox-icon" />
     }
 </span>

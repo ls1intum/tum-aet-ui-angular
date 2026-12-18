@@ -10,10 +10,8 @@
     [attr.aria-describedby]="ariaDescribedBy()"
     (click)="onClick($event)"
 >
+    <span class="tumaet:inline-flex tumaet:items-center tumaet:gap-2"><ng-content /></span>
     @if (loading()) {
-        <fa-icon [icon]="faSpinner" class="tumaet:animate-spin tumaet:motion-reduce:animate-none" />
-    } @else if (icon(); as buttonIcon) {
-        <fa-icon [icon]="buttonIcon" />
+        <tumaet-ui-icon [path]="spinnerIcon" class="tumaet:absolute tumaet:animate-spin tumaet:motion-reduce:animate-none" />
     }
-    <ng-content />
 </button>

@@ -19,10 +19,7 @@ import {
     untracked,
     viewChild,
 } from '@angular/core';
-import { get } from 'lodash-es';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
-import { faCircleQuestion, faMagnifyingGlass, faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, helpIcon, searchIcon, sortDownIcon, sortIcon, sortUpIcon } from '../internal/icon';
 import { TumAetUiPaginatorComponent } from '../paginator/tumaet-ui-paginator.component';
 import { CellRendererParams, ColumnDef, TumAetUiSortDirection, TumAetUiSortState, TumAetUiTableQueryEvent } from './tumaet-ui-table.types';
 import { TumAetUiTableLayoutComponent } from '../table-layout/tumaet-ui-table-layout.component';
@@ -46,18 +43,22 @@ const HIDE_BELOW_CLASSES: Record<NonNullable<ColumnDef<unknown>['hideBelow']>, s
  * Respond to `dataRequest` with the requested page of `rows` and the matching `totalRecords` count. The table never sorts,
  * filters or pages `rows` itself.
  *
+ * A column with `field: 'name'` reads `row.name`. Use `accessor: row => row.owner?.name` for nested data.
+ * Add `field: 'owner.name', sort: true` to that accessor to request sorting by the server key `owner.name`.
+ * Use `templateRef` for custom cell markup. Its implicit context includes `data` (the row) and `value` (the resolved cell).
+ *
  * Project extra controls beside the search field with `[tumAetUiTableToolbar]`.
  */
 @Component({
     selector: 'tumaet-ui-table',
     templateUrl: './tumaet-ui-table.component.html',
     styleUrl: './tumaet-ui-table.component.css',
-    imports: [NgTemplateOutlet, FaIconComponent, TumAetUiTranslatePipe, TumAetUiPaginatorComponent, TumAetUiTableLayoutComponent, Tooltip, TooltipContent, TooltipTrigger],
+    imports: [NgTemplateOutlet, TumAetUiIconComponent, TumAetUiTranslatePipe, TumAetUiPaginatorComponent, TumAetUiTableLayoutComponent, Tooltip, TooltipContent, TooltipTrigger],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiTableComponent<T> {
     private readonly destroyRef = inject(DestroyRef);
-    /** Columns displayed in declaration order. Nested field paths use lodash path syntax. */
+    /** Columns in display order. Use a literal row key in `field` or supply an `accessor` for the cell value. */
     readonly columns = input.required<ColumnDef<T>[]>();
     /** Rows for the current page. Sorting and filtering are not applied locally. */
     readonly rows = input.required<T[]>();
@@ -97,11 +98,8 @@ export class TumAetUiTableComponent<T> {
      */
     readonly dataRequest = output<TumAetUiTableQueryEvent>();
 
-    protected readonly faCircleQuestion = faCircleQuestion;
-    protected readonly faMagnifyingGlass = faMagnifyingGlass;
-    protected readonly faSort = faSort;
-    protected readonly faSortDown = faSortDown;
-    protected readonly faSortUp = faSortUp;
+    protected readonly helpIcon = helpIcon;
+    protected readonly searchIcon = searchIcon;
 
     private readonly table = viewChild<ElementRef<HTMLTableElement>>('table');
     private readonly page = signal(0);
@@ -174,7 +172,10 @@ export class TumAetUiTableComponent<T> {
     }
 
     protected resolveValue(row: T, col: ColumnDef<T>): unknown {
-        return col.field ? get(row, col.field) : undefined;
+        if (col.accessor) {
+            return col.accessor(row);
+        }
+        return col.field === undefined ? undefined : row[col.field];
     }
 
     protected cellParams(row: T, col: ColumnDef<T>, rowIndex: number): CellRendererParams<T> {
@@ -200,22 +201,15 @@ export class TumAetUiTableComponent<T> {
         }
         return sort.direction === 'asc' ? 'ascending' : 'descending';
     }
-    protected sortDirection(col: ColumnDef<T>): 'none' | TumAetUiSortDirection {
-        const sort = this.sortState();
-        if (!sort || sort.field !== col.field) {
-            return 'none';
-        }
-        return sort.direction;
-    }
 
-    protected sortIcon(col: ColumnDef<T>): IconDefinition {
-        switch (this.sortDirection(col)) {
-            case 'asc':
-                return this.faSortUp;
-            case 'desc':
-                return this.faSortDown;
+    protected sortIconFor(col: ColumnDef<T>): string {
+        switch (this.ariaSortFor(col)) {
+            case 'ascending':
+                return sortUpIcon;
+            case 'descending':
+                return sortDownIcon;
             default:
-                return this.faSort;
+                return sortIcon;
         }
     }
 

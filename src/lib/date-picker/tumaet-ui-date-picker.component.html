@@ -26,13 +26,11 @@
                     <ng-content select="[tumAetUiDatePickerLabelAddon]" />
                 }
                 @if (shouldDisplayTimeZoneWarning()) {
-                    <!-- Font Awesome sizes `.fa-stack` in a stylesheet outside the cascade layers, so the size has to be important. -->
                     <ng-container uiTooltip>
                         @let warning = 'tumAetUi.datePicker.timeZoneWarning' | tumAetUiTranslate: { timeZone: currentTimeZone };
-                        <fa-stack uiTooltipTrigger class="tumaet:h-4! tumaet:w-4!" tabindex="0" role="img" [attr.aria-label]="warning">
-                            <fa-icon [icon]="faGlobe" stackItemSize="1x" class="tumaet:text-muted" />
-                            <fa-icon [icon]="faClock" stackItemSize="1x" transform="shrink-6 down-5 right-5" class="tumaet:text-muted" />
-                        </fa-stack>
+                        <span uiTooltipTrigger tabindex="0" role="img" [attr.aria-label]="warning" class="tumaet:inline-flex tumaet:text-muted">
+                            <tumaet-ui-icon [path]="timeZoneIcon" />
+                        </span>
                         <div *uiTooltipContent>{{ warning }}</div>
                     </ng-container>
                 }
@@ -70,7 +68,7 @@
                     (click)="clear()"
                     [attr.aria-label]="'tumAetUi.datePicker.clear' | tumAetUiTranslate"
                 >
-                    <fa-icon [icon]="faXmark" />
+                    <tumaet-ui-icon [path]="closeIcon" />
                 </button>
             }
             <button
@@ -81,7 +79,7 @@
                 uiPopoverTrigger
                 [attr.aria-label]="openLabelKey() | tumAetUiTranslate"
             >
-                <fa-icon [icon]="timeOnly() ? faClock : faCalendar" />
+                <tumaet-ui-icon [path]="timeOnly() ? clockIcon : calendarIcon" />
             </button>
             <div
                 *uiPopoverContent="{ anchor: triggerWrapper, side: 'bottom', align: 'start', sideOffset: 4, initialFocus: initialFocus() }"
@@ -147,7 +145,7 @@
                 (click)="stepHour(1)"
                 [attr.aria-label]="'tumAetUi.datePicker.incrementHour' | tumAetUiTranslate"
             >
-                <fa-icon [icon]="faChevronUp" />
+                <tumaet-ui-icon [path]="chevronUpIcon" />
             </button>
             <input
                 #hourInput
@@ -171,7 +169,7 @@
                 (click)="stepHour(-1)"
                 [attr.aria-label]="'tumAetUi.datePicker.decrementHour' | tumAetUiTranslate"
             >
-                <fa-icon [icon]="faChevronDown" />
+                <tumaet-ui-icon [path]="chevronDownIcon" />
             </button>
         </div>
         <span class="tumaet:pb-0.5 tumaet:font-semibold tumaet:text-text">:</span>
@@ -183,7 +181,7 @@
                 (click)="stepMinute(1)"
                 [attr.aria-label]="'tumAetUi.datePicker.incrementMinute' | tumAetUiTranslate"
             >
-                <fa-icon [icon]="faChevronUp" />
+                <tumaet-ui-icon [path]="chevronUpIcon" />
             </button>
             <input
                 #minuteInput
@@ -206,7 +204,7 @@
                 (click)="stepMinute(-1)"
                 [attr.aria-label]="'tumAetUi.datePicker.decrementMinute' | tumAetUiTranslate"
             >
-                <fa-icon [icon]="faChevronDown" />
+                <tumaet-ui-icon [path]="chevronDownIcon" />
             </button>
         </div>
     </div>

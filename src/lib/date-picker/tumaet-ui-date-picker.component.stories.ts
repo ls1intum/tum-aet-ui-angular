@@ -1,5 +1,3 @@
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCircleQuestion } from '@fortawesome/free-solid-svg-icons';
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import dayjs from 'dayjs/esm';
 import { expect, fn, screen, waitFor, waitForElementToBeRemoved, within } from 'storybook/test';
@@ -118,13 +116,13 @@ export const LimitedRange = meta.story({
         min: dayjs('2026-06-10'),
         max: dayjs('2026-06-20'),
     },
-    decorators: [moduleMetadata({ imports: [FaIconComponent, Tooltip, TooltipContent, TooltipTrigger] })],
+    decorators: [moduleMetadata({ imports: [Tooltip, TooltipContent, TooltipTrigger] })],
     render: (args) => ({
-        props: { ...args, faCircleQuestion },
+        props: args,
         template: `
             <tumaet-ui-date-picker ${argsToTemplate(args)}>
                 <ng-container tumAetUiDatePickerLabelAddon uiTooltip>
-                    <fa-icon uiTooltipTrigger [icon]="faCircleQuestion" tabindex="0" role="img" aria-label="Help" />
+                    <span uiTooltipTrigger tabindex="0" role="img" aria-label="Help">ⓘ</span>
                     <div *uiTooltipContent>Choose a day from 10 to 20 June.</div>
                 </ng-container>
             </tumaet-ui-date-picker>

@@ -4,6 +4,7 @@
     }
 
     .tumaet-ui-empty-state-icon {
+        display: flex;
         width: calc(var(--tumaet-ui-spacing) * 14);
         height: calc(var(--tumaet-ui-spacing) * 14);
         border: 1px solid var(--tumaet-ui-control-border-color);
@@ -11,6 +12,10 @@
         background-color: var(--tumaet-ui-content-background);
         color: var(--tumaet-ui-primary-color);
         font-size: var(--tumaet-ui-font-size-lg);
+    }
+
+    .tumaet-ui-empty-state-icon:empty {
+        display: none;
     }
 
     :host([data-variant='solid']) .tumaet-ui-empty-state-icon {

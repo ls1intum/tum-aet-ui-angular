@@ -3,7 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { FormField, form, required } from '@angular/forms/signals';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import dayjs from 'dayjs/esm';
 import utc from 'dayjs/esm/plugin/utc';
 import { TumAetUiDatePickerComponent } from './tumaet-ui-date-picker.component';
@@ -43,7 +42,7 @@ describe('TumAetUiDatePickerComponent', () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-07-15T12:00:00'));
         await TestBed.configureTestingModule({
-            imports: [TumAetUiDatePickerComponent, FontAwesomeTestingModule],
+            imports: [TumAetUiDatePickerComponent],
         }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiDatePickerComponent);
         component = fixture.componentInstance;

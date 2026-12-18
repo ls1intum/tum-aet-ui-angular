@@ -3,6 +3,15 @@
         display: inline-flex;
     }
 
+    button[aria-busy='true'] {
+        position: relative;
+    }
+
+    /* Keep the projected label accessible and reserve its space while the spinner is visible. */
+    button[aria-busy='true'] > span {
+        opacity: 0;
+    }
+
     .tumaet-ui-btn.tumaet-ui-btn-rounded {
         border-radius: 9999px;
     }

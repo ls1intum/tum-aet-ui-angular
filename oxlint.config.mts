@@ -13,7 +13,6 @@ const baseRestrictedImportPaths = [
         message: 'Define CSF 4 stories with the shared preview.meta() and meta.story().',
     },
     { name: 'dayjs', message: "Import from 'dayjs/esm' instead." },
-    { name: 'lodash', message: "Import from 'lodash-es' instead." },
     {
         name: '@angular/core',
         importNames: ['NgZone'],

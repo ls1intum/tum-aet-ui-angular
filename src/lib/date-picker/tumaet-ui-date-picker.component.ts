@@ -4,8 +4,7 @@ import { Popover, PopoverClose, PopoverContent, PopoverTrigger, createPopoverCon
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/angular/tooltip';
 import type { FormValueControl } from '@angular/forms/signals';
 import dayjs from 'dayjs/esm';
-import { FaIconComponent, FaStackComponent, FaStackItemSizeDirective } from '@fortawesome/angular-fontawesome';
-import { faCalendar, faChevronDown, faChevronUp, faClock, faGlobe, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, calendarIcon, chevronDownIcon, chevronUpIcon, clockIcon, closeIcon, timeZoneIcon } from '../internal/icon';
 import { TumAetUiButtonDirective } from '../button/tumaet-ui-button.directive';
 import { TumAetUiCalendarComponent } from './tumaet-ui-calendar.component';
 import {
@@ -67,9 +66,7 @@ const INPUT_SIZE_NORMAL = 'tumaet:py-2 tumaet:ps-3 tumaet:pe-17';
         Tooltip,
         TooltipContent,
         TooltipTrigger,
-        FaIconComponent,
-        FaStackComponent,
-        FaStackItemSizeDirective,
+        TumAetUiIconComponent,
         NgTemplateOutlet,
         TumAetUiButtonDirective,
         TumAetUiCalendarComponent,
@@ -154,12 +151,12 @@ export class TumAetUiDatePickerComponent implements FormValueControl<dayjs.Dayjs
     /** Emits when the text input loses focus. */
     readonly touch = output<void>();
 
-    protected readonly faCalendar = faCalendar;
-    protected readonly faXmark = faXmark;
-    protected readonly faGlobe = faGlobe;
-    protected readonly faClock = faClock;
-    protected readonly faChevronUp = faChevronUp;
-    protected readonly faChevronDown = faChevronDown;
+    protected readonly calendarIcon = calendarIcon;
+    protected readonly closeIcon = closeIcon;
+    protected readonly timeZoneIcon = timeZoneIcon;
+    protected readonly clockIcon = clockIcon;
+    protected readonly chevronUpIcon = chevronUpIcon;
+    protected readonly chevronDownIcon = chevronDownIcon;
     protected get currentTimeZone(): string {
         return Intl.DateTimeFormat().resolvedOptions().timeZone;
     }

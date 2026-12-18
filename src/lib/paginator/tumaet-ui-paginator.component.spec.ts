@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { TumAetUiPaginatorComponent } from './tumaet-ui-paginator.component';
 
 describe('TumAetUiPaginatorComponent', () => {
@@ -10,7 +9,7 @@ describe('TumAetUiPaginatorComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [TumAetUiPaginatorComponent, FontAwesomeTestingModule],
+            imports: [TumAetUiPaginatorComponent],
         }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiPaginatorComponent);
         component = fixture.componentInstance;

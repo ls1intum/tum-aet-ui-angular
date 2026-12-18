@@ -25,7 +25,7 @@ test('contains wide tables without creating page-level horizontal scrolling', as
     const virtualTable = page.getByRole('table');
     await expect(virtualTable).toBeVisible();
     const participantHeader = page.getByRole('columnheader', { name: 'Participant' });
-    const participantCell = page.getByRole('cell', { name: 'Participant 1' });
+    const participantCell = page.getByRole('cell', { name: 'Participant 1', exact: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
     expect(await virtualTable.evaluate((element) => element.parentElement!.scrollWidth)).toBeGreaterThan(
         await virtualTable.evaluate((element) => element.parentElement!.clientWidth),
@@ -34,6 +34,14 @@ test('contains wide tables without creating page-level horizontal scrolling', as
         element.parentElement!.scrollLeft = 100;
     });
     await expect.poll(async () => (await participantHeader.boundingBox())?.x).toBe((await participantCell.boundingBox())?.x);
+
+    const viewport = virtualTable.getByRole('rowgroup');
+    await viewport.focus();
+    await page.keyboard.press('End');
+    await expect(virtualTable.getByRole('cell', { name: 'Participant 1000', exact: true })).toBeInViewport();
+    await expect(viewport).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(participantCell).toBeInViewport();
 });
 
 test('keeps tab navigation inside a compact viewport and reveals the focused tab', async ({ page }) => {
@@ -94,7 +102,7 @@ test('keeps select text and controls separate at compact widths in both directio
     const trigger = root.getByRole('combobox', { name: 'Course language' });
     const label = trigger.locator("[data-slot='select-value']");
     const clear = root.getByRole('button', { name: 'Clear selection' });
-    const indicator = trigger.locator('fa-icon').last();
+    const indicator = trigger.locator('tumaet-ui-icon').last();
 
     const overlap = async (first: Locator, second: Locator) => {
         const firstBox = (await first.boundingBox())!;

@@ -1,7 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { vi } from 'vitest';
 import { TumAetUiChipComponent } from './tumaet-ui-chip.component';
 
@@ -10,7 +9,7 @@ describe('TumAetUiChipComponent', () => {
     let fixture: ComponentFixture<TumAetUiChipComponent>;
 
     beforeEach(async () => {
-        await TestBed.configureTestingModule({ imports: [TumAetUiChipComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [TumAetUiChipComponent] }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiChipComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
@@ -82,7 +81,7 @@ class ChipHostComponent {}
 
 describe('TumAetUiChipComponent (content projection)', () => {
     it('projects content when no label input is set', async () => {
-        await TestBed.configureTestingModule({ imports: [ChipHostComponent, FontAwesomeTestingModule] }).compileComponents();
+        await TestBed.configureTestingModule({ imports: [ChipHostComponent] }).compileComponents();
         const fixture = TestBed.createComponent(ChipHostComponent);
         fixture.detectChanges();
         const projected = fixture.debugElement.query(By.css('.projected'));

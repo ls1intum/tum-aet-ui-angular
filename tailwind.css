@@ -241,11 +241,11 @@
         width: 100%;
     }
 
-    .tumaet-ui-icon-field[data-has-icon][data-position='left'] > .tumaet-ui-input {
+    .tumaet-ui-icon-field[data-position='left'] > .tumaet-ui-input-icon:not(:empty) ~ .tumaet-ui-input {
         padding-inline-start: calc(var(--tumaet-ui-spacing) * 10);
     }
 
-    .tumaet-ui-icon-field[data-has-icon][data-position='right'] > .tumaet-ui-input {
+    .tumaet-ui-icon-field[data-position='right'] > .tumaet-ui-input-icon:not(:empty) ~ .tumaet-ui-input {
         padding-inline-end: calc(var(--tumaet-ui-spacing) * 10);
     }
 

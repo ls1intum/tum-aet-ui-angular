@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, TemplateRef, afterRenderEffect, booleanAttribute, computed, contentChild, input, model, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, type DialogOpenChange, DialogTitle } from '@ui-sdk/angular/dialog';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, closeIcon } from '../internal/icon';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 
 export type TumAetUiDialogSize = 'small' | 'medium' | 'large' | 'full';
@@ -19,7 +18,7 @@ export type TumAetUiDialogSize = 'small' | 'medium' | 'large' | 'full';
 @Component({
     selector: 'tumaet-ui-dialog',
     templateUrl: './tumaet-ui-dialog.component.html',
-    imports: [Dialog, DialogBackdrop, DialogContent, DialogTitle, DialogClose, NgTemplateOutlet, FaIconComponent, TumAetUiTranslatePipe],
+    imports: [Dialog, DialogBackdrop, DialogContent, DialogTitle, DialogClose, NgTemplateOutlet, TumAetUiIconComponent, TumAetUiTranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { 'data-tumaet': '' },
 })
@@ -56,7 +55,7 @@ export class TumAetUiDialogComponent {
 
     protected readonly headerTemplate = contentChild('header', { read: TemplateRef });
     protected readonly footerTemplate = contentChild('footer', { read: TemplateRef });
-    protected readonly faXmark = faXmark;
+    protected readonly closeIcon = closeIcon;
     protected readonly hasTitle = computed(() => this.showHeader() && !!(this.header()?.trim() || this.headerTemplate()));
 
     protected readonly open = computed(() => {

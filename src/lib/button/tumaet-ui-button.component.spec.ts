@@ -1,8 +1,7 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
-import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { TumAetUiButtonComponent } from './tumaet-ui-button.component';
 
 describe('TumAetUiButtonComponent', () => {
@@ -11,7 +10,7 @@ describe('TumAetUiButtonComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [TumAetUiButtonComponent, FontAwesomeTestingModule],
+            imports: [TumAetUiButtonComponent],
         }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiButtonComponent);
         component = fixture.componentInstance;
@@ -60,19 +59,6 @@ describe('TumAetUiButtonComponent', () => {
         expect(nativeButton().getAttribute('type')).toBe('submit');
     });
 
-    it('renders an icon when provided', () => {
-        fixture.componentRef.setInput('icon', faCheck);
-        fixture.detectChanges();
-        expect(fixture.debugElement.query(By.css('fa-icon'))).toBeTruthy();
-    });
-
-    it('forwards ariaLabel to the inner native button so icon-only buttons are named', () => {
-        fixture.componentRef.setInput('icon', faCheck);
-        fixture.componentRef.setInput('ariaLabel', 'Confirm');
-        fixture.detectChanges();
-        expect(nativeButton().getAttribute('aria-label')).toBe('Confirm');
-    });
-
     it('shows a spinner, disables, and blocks clicks while loading', () => {
         const emitSpy = vi.spyOn(component.clicked, 'emit');
         fixture.componentRef.setInput('loading', true);
@@ -80,8 +66,29 @@ describe('TumAetUiButtonComponent', () => {
         const button = nativeButton();
         expect(button.disabled).toBe(true);
         expect(button.getAttribute('aria-busy')).toBe('true');
-        expect(fixture.debugElement.query(By.css('fa-icon'))).toBeTruthy();
+        expect(button.querySelector('tumaet-ui-icon[aria-hidden="true"] svg')).not.toBeNull();
         button.click();
         expect(emitSpy).not.toHaveBeenCalled();
+    });
+});
+
+@Component({
+    imports: [TumAetUiButtonComponent],
+    template: `
+        <tumaet-ui-button ariaLabel="Confirm">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" /></svg>
+        </tumaet-ui-button>
+    `,
+})
+class IconButtonHostComponent {}
+
+describe('TumAetUiButtonComponent (content projection)', () => {
+    it('projects an icon directly and forwards its action name to the native button', () => {
+        const fixture = TestBed.createComponent(IconButtonHostComponent);
+        fixture.detectChanges();
+        const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+        expect(button.getAttribute('aria-label')).toBe('Confirm');
+        expect(button.querySelector('svg[aria-hidden="true"] path')).not.toBeNull();
+        expect(button.querySelector('tumaet-ui-icon')).toBeNull();
     });
 });

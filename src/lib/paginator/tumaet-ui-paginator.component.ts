@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, numberAttribute, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faAngleLeft, faAngleRight, faAnglesLeft, faAnglesRight, faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { TumAetUiIconComponent, chevronDownIcon, chevronLeftIcon, chevronRightIcon, firstIcon, lastIcon } from '../internal/icon';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
 
 const PAGE_LINK_SIZE = 3;
@@ -21,7 +20,7 @@ const NAV_BUTTON_CLASSES =
     selector: 'tumaet-ui-paginator',
     templateUrl: './tumaet-ui-paginator.component.html',
     styleUrl: './tumaet-ui-paginator.component.css',
-    imports: [FaIconComponent, FormsModule, TumAetUiTranslatePipe],
+    imports: [TumAetUiIconComponent, FormsModule, TumAetUiTranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TumAetUiPaginatorComponent {
@@ -51,11 +50,11 @@ export class TumAetUiPaginatorComponent {
     /** Requests a page size without mutating `pageSize`. It does not request a page, so reset `page`, usually to 0, as well. */
     readonly pageSizeChange = output<number>();
 
-    protected readonly firstPageIcon = faAnglesLeft;
-    protected readonly previousPageIcon = faAngleLeft;
-    protected readonly nextPageIcon = faAngleRight;
-    protected readonly lastPageIcon = faAnglesRight;
-    protected readonly pageSizeIcon = faChevronDown;
+    protected readonly firstPageIcon = firstIcon;
+    protected readonly previousPageIcon = chevronLeftIcon;
+    protected readonly nextPageIcon = chevronRightIcon;
+    protected readonly lastPageIcon = lastIcon;
+    protected readonly pageSizeIcon = chevronDownIcon;
 
     protected readonly navButtonClasses = NAV_BUTTON_CLASSES;
     protected readonly selectedPageClasses = NAV_BUTTON_CLASSES.replace('tumaet:bg-transparent', 'tumaet:bg-primary/15').replace(

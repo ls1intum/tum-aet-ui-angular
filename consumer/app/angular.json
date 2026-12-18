@@ -13,7 +13,7 @@
                         "tsConfig": "tsconfig.json",
                         "outputPath": "dist",
                         "styles": ["@tumaet/ui-angular/styles.css"],
-                        "budgets": [{ "type": "initial", "maximumWarning": "600kB", "maximumError": "670kB" }]
+                        "budgets": [{ "type": "initial", "maximumError": "600kB" }]
                     }
                 }
             }

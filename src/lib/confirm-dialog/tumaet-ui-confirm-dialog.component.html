@@ -5,12 +5,14 @@
             <header>
                 <h2 uiAlertDialogTitle>{{ req.header }}</h2>
                 <button uiAlertDialogClose type="button" class="tumaet-ui-dialog-close" [attr.aria-label]="'tumAetUi.dialog.close' | tumAetUiTranslate">
-                    <fa-icon [icon]="faXmark" />
+                    <tumaet-ui-icon [path]="closeIcon" />
                 </button>
             </header>
             <div class="tumaet:flex tumaet:items-center tumaet:gap-4">
                 @if (req.icon) {
-                    <fa-icon [icon]="req.icon" class="tumaet:size-8 tumaet:shrink-0 tumaet:text-2xl tumaet:text-muted" />
+                    <span aria-hidden="true" class="tumaet:inline-flex tumaet:shrink-0 tumaet:text-2xl tumaet:text-muted">
+                        <ng-container [ngTemplateOutlet]="req.icon" />
+                    </span>
                 }
                 <p uiAlertDialogDescription class="tumaet:whitespace-pre-line">{{ req.message }}</p>
             </div>

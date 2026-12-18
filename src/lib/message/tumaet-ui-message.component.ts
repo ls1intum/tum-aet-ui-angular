@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, output } from '@angular/core';
-import { IconProp } from '@fortawesome/fontawesome-svg-core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import { TumAetUiTranslatePipe } from '../i18n/tumaet-ui-translate.pipe';
+import { TumAetUiIconComponent, closeIcon } from '../internal/icon';
 
 export type TumAetUiMessageSeverity = 'info' | 'success' | 'warn' | 'error' | 'secondary' | 'contrast';
 
@@ -22,12 +20,13 @@ const MESSAGE_SEVERITY: Record<TumAetUiMessageSeverity, string> = {
  * Other messages use `status`.
  *
  * Pass plain text through `text` or project content when the message needs markup such as a link.
+ * Add `tumAetUiIcon` to a projected element to display it as a decorative icon before either kind of message.
  */
 @Component({
     selector: 'tumaet-ui-message',
     templateUrl: './tumaet-ui-message.component.html',
     styleUrl: './tumaet-ui-message.component.css',
-    imports: [FaIconComponent, TumAetUiTranslatePipe],
+    imports: [TumAetUiIconComponent, TumAetUiTranslatePipe],
     host: {
         '[attr.role]': 'messageRole()',
         '[class]': 'hostClasses()',
@@ -42,9 +41,6 @@ export class TumAetUiMessageComponent {
     /** Message text. While it is empty, the projected content is shown instead. */
     readonly text = input<string>();
 
-    /** Font Awesome icon before the text. No severity brings an icon of its own. */
-    readonly icon = input<IconProp>();
-
     /** Show a dismiss button. Remove the message when it emits `dismissed`. */
     readonly dismissible = input(false, { transform: booleanAttribute });
 
@@ -53,7 +49,7 @@ export class TumAetUiMessageComponent {
 
     readonly dismissed = output<void>();
 
-    protected readonly faXmark = faXmark;
+    protected readonly closeIcon = closeIcon;
 
     protected readonly messageRole = computed(() => (this.severity() === 'error' ? 'alert' : 'status'));
 

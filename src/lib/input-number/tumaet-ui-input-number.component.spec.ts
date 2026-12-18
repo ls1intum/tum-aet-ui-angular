@@ -3,7 +3,6 @@ import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { Component, signal } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { FontAwesomeTestingModule } from '@fortawesome/angular-fontawesome/testing';
 import { TumAetUiInputNumberComponent } from './tumaet-ui-input-number.component';
 
 describe('TumAetUiInputNumberComponent', () => {
@@ -11,7 +10,7 @@ describe('TumAetUiInputNumberComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [TumAetUiInputNumberComponent, FontAwesomeTestingModule],
+            imports: [TumAetUiInputNumberComponent],
         }).compileComponents();
         fixture = TestBed.createComponent(TumAetUiInputNumberComponent);
         fixture.detectChanges();
@@ -98,7 +97,7 @@ describe('TumAetUiInputNumberComponent', () => {
         [useGrouping]="grouping()"
         [locale]="locale()"
     />`,
-    imports: [TumAetUiInputNumberComponent, FormsModule, FontAwesomeTestingModule],
+    imports: [TumAetUiInputNumberComponent, FormsModule],
 })
 class HostComponent {
     value?: number;
@@ -290,7 +289,7 @@ describe('TumAetUiInputNumberComponent (ngModel + formatting)', () => {
 
 @Component({
     template: `<tumaet-ui-input-number [formControl]="control" [min]="1" [max]="5000" [showButtons]="true" locale="en" />`,
-    imports: [TumAetUiInputNumberComponent, ReactiveFormsModule, FontAwesomeTestingModule],
+    imports: [TumAetUiInputNumberComponent, ReactiveFormsModule],
 })
 class ReactiveHostComponent {
     readonly control = new FormControl<number | undefined>(undefined);
@@ -365,7 +364,7 @@ describe('TumAetUiInputNumberComponent (external CVA writes)', () => {
         [locale]="locale()"
         [showButtons]="true"
     />`,
-    imports: [TumAetUiInputNumberComponent, FormsModule, FontAwesomeTestingModule],
+    imports: [TumAetUiInputNumberComponent, FormsModule],
 })
 class DecimalHostComponent {
     value?: number;
