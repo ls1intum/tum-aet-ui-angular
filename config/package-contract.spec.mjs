@@ -24,17 +24,18 @@ const packageTemplates = globSync('src/**/*.html', { cwd: repoRoot }).map((file)
 const packageStyles = globSync(['src/**/*.css', 'tailwind.css', 'tailwind-theme.css', 'themes.css'], { cwd: repoRoot })
     .map((file) => read(file))
     .join('\n');
-const storybookTheme = read('themes.css');
+const referenceTheme = postcss.parse(read('themes.css'));
 
-function customProperties(marker) {
-    const start = storybookTheme.indexOf(marker);
-    const openingBrace = storybookTheme.indexOf('{', start);
-    const closingBrace = storybookTheme.indexOf('}', openingBrace);
-    return Object.fromEntries(
-        [...storybookTheme.slice(openingBrace + 1, closingBrace).matchAll(/(--[\w-]+):\s*([^;]+);/g)]
-            .map((match) => [match[1], [...match[2].matchAll(/#[\da-f]{3}(?:[\da-f]{3})?/gi)].at(-1)?.[0]])
-            .filter((entry) => entry[1]),
-    );
+function themeProperties(selector) {
+    const properties = {};
+    referenceTheme.walkRules((rule) => {
+        if (rule.selectors.includes(selector)) {
+            rule.walkDecls(/^--tumaet-ui-/, ({ prop, value }) => {
+                properties[prop] = value;
+            });
+        }
+    });
+    return properties;
 }
 
 function uniqueSorted(values) {
@@ -271,22 +272,21 @@ describe('@tumaet/ui-angular package contract', () => {
             ...new Set([...`${packageRuntimeSources}\n${packageTailwind}\n${packageTailwindTheme}`.matchAll(/var\((--tumaet-ui-[\w-]+)/g)].map((match) => match[1])),
         ].sort();
         const packageProperties = [...new Set([...packageStyles.matchAll(/--tumaet-ui-[\w-]+/g)].map((match) => match[0]))].sort();
-        const referenceProperties = [...new Set([...storybookTheme.matchAll(/--tumaet-ui-[\w-]+/g)].map((match) => match[0]))].sort();
-        const tailwindProperties = [...new Set([...packageTailwindTheme.matchAll(/var\((--tumaet-ui-[\w-]+)/g)].map((match) => match[1]))].sort();
+        // A reference or a dark override cannot supply the default value of a token.
+        const defaults = Object.keys(themeProperties(':root')).sort();
 
         expect(packageStyles).not.toContain('--artemis-');
         expect(packageRuntimeSources).not.toContain('--artemis-');
         expect(packageRuntimeSources).not.toContain('tumaet:dark:');
         expect(packageRuntimeSources).not.toContain(':host-context(');
         expect(consumedProperties).toEqual(packageProperties);
-        expect(referenceProperties).toEqual(packageProperties);
-        expect(tailwindProperties.every((property) => packageProperties.includes(property))).toBe(true);
+        expect(defaults).toEqual(packageProperties);
     });
 
     it('keeps the reference themes readable', () => {
         const themes = {
-            light: customProperties("[data-theme='light']"),
-            dark: customProperties("[data-theme='dark']"),
+            light: themeProperties("[data-theme='light']"),
+            dark: themeProperties("[data-theme='dark']"),
         };
         const pairs = [
             ['--tumaet-ui-primary-contrast-color', '--tumaet-ui-primary-color', 4.5],
